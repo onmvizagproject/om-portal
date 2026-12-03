@@ -70,8 +70,9 @@ input:focus,textarea:focus,select:focus{outline:2px solid #7fb0ec;border-color:#
 .hint{font-size:12.5px;color:var(--mut);margin:4px 0 10px}.pill{display:inline-block;padding:2px 9px;border-radius:99px;background:#e6effa;color:var(--brand);font-size:12px;font-weight:700}
 .docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.dk{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:11px;padding:9px;background:#fff}.dk.on{border-color:var(--brand);background:#f2f7fe}.dk span{flex:1;font-size:13.5px;font-weight:600;cursor:pointer}
 .pv{background:#cfd6e2;border-radius:12px;padding:8px;overflow:hidden;margin-top:6px}.pvin{transform-origin:0 0}
-.pvbar{position:sticky;top:var(--topH,62px);z-index:15;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 2px;background:var(--bg);border-bottom:1px solid var(--line);margin-top:6px}
-.pvbar .dk{flex:1 1 180px}.pvbar .pvbtns{flex:1 1 180px;display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.dcard{padding-bottom:0!important;margin-bottom:0;box-shadow:none;border-radius:16px 16px 0 0!important}
+.pvbar{position:sticky;top:var(--topH,62px);z-index:15;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;align-items:center;background:var(--card);border-radius:0 0 16px 16px;box-shadow:0 1px 3px #0001;padding:8px 12px 12px;margin:0 0 12px}
+.pvbar .pvbtns{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
 #toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:#16794c;color:#fff;padding:8px 16px;border-radius:99px;font-size:13px;opacity:0;transition:.3s;z-index:50;pointer-events:none}#toast.on{opacity:1}
 #toast.warn{background:#b45309!important}
 .warn{background:#fff4e5;border:1px solid #f5c27a;color:#7a4b00;border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:10px}
@@ -875,7 +876,7 @@ let curDoc='check',sel=new Set(DOCS.map(d=>d[0]));
 function drawDocs(){
  /* r11242: last checkbox row (Recovery/Invoice/Self Declaration) IS the sticky bar; small Print / Print All at its right end */
  const dkH=(d,i)=>`<div class="dk ${d[0]===curDoc?'on':''}"><input type="checkbox" data-s="${d[0]}" ${sel.has(d[0])?'checked':''}><span data-v="${d[0]}">${i+1}. ${esc(nm(R(),d[0]))}</span></div>`;
- $('#tab-docs').innerHTML=`<div class="card"><h3>Printouts - RA ${esc(R().t.raNo)}<label class="sal"><input type="checkbox" id="sAll"${sel.size===DOCS.length?' checked':''}><span>Select All</span></label></h3><div class="docs">${DOCS.slice(0,-3).map(dkH).join('')}</div></div><div class="pvbar" id="pvbar">${DOCS.slice(-3).map((d,i)=>dkH(d,i+DOCS.length-3)).join('')}<div class="pvbtns"><button class="btn org sm" id="pOne">Print</button><button class="btn sm" id="pSel">Print All</button></div></div><div class="pv" id="pv"><div class="pvin" id="pvin"></div></div>`;
+ $('#tab-docs').innerHTML=`<div class="card dcard"><h3>Printouts - RA ${esc(R().t.raNo)}<label class="sal"><input type="checkbox" id="sAll"${sel.size===DOCS.length?' checked':''}><span>Select All</span></label></h3><div class="docs">${DOCS.slice(0,-3).map(dkH).join('')}</div></div><div class="pvbar" id="pvbar">${DOCS.slice(-3).map((d,i)=>dkH(d,i+DOCS.length-3)).join('')}<div class="pvbtns"><button class="btn org sm" id="pOne">Print</button><button class="btn sm" id="pSel">Print All</button></div></div><div class="pv" id="pv"><div class="pvin" id="pvin"></div></div>`;
  $$('[data-s]').forEach(el=>el.onchange=()=>{el.checked?sel.add(el.dataset.s):sel.delete(el.dataset.s);if(curDoc==='check')showDoc('check')});
  const sa=$('#sAll');if(sa)sa.onchange=()=>{sel=sa.checked?new Set(DOCS.map(d=>d[0])):new Set();showDoc(curDoc)};
  $$('[data-v]').forEach(el=>el.onclick=()=>showDoc(el.dataset.v));
@@ -5790,7 +5791,7 @@ function loginLabels147(){const select=document.getElementById('prl');if(!select
 
 <script>
 /* Item148: one visible-screen update owner, bounded checks and safe automatic refresh. */
-window.__APP_REV148='iocl-portal-shell-v5.99.15-r11242';
+window.__APP_REV148='iocl-portal-shell-v5.99.15-r11243';
 const UPDATE148=(()=>{if(!('serviceWorker' in navigator)||location.protocol==='file:')return null;let reg=null,job=null,reloading=false,ready=false,changed=false,newer148=false;
  function paint(text,percent){document.getElementById('updateGate94')?.remove();let box=document.getElementById('update54');if(!box){box=document.createElement('div');box.id='update54';box.setAttribute('role','status');document.body.appendChild(box);}box.hidden=false;progressBar74(box,text,percent);}
  function safe(){if(document.hidden||p96Connecting||window.__wfWorking140||window.__wfWorking104||window.__wfWorking135||drSaveSend122Busy||b99Busy||b99Running)return false;if(document.querySelector('[role=dialog],[role=alertdialog],dialog[open],#fmtview,#drlocmodal82'))return false;const pcn148=document.querySelector('#pcn');if(pcn148&&!pcn148.hidden&&[...pcn148.querySelectorAll('input,textarea')].some(x=>x.dataset.u148&&(x.value||'').trim()))return false;if(document.querySelector('#ppw')?.value||document.querySelector('#pgo')?.disabled)return false;if(document.body.classList.contains('inra'))return false;if(window.__ptPage==='_admin'||window.__ptPage==='_orgedit')return false;if(document.querySelector('#drshift')){try{drCapture();if(drDirty())return false;}catch(e){return false;}}if(document.querySelector('iframe[title="Pipeline Locator"]'))return false;if(document.querySelector('#fmtmain textarea,#fmtmain input:not([type=checkbox]),#patmain input[type=file]'))return false;return true;}
