@@ -68,7 +68,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid #7fb0ec;border-color:#
 .tbl tr.has td{background:#f0fbf4}.tbl .d{max-width:420px}.tbl .d .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}.tbl .d .t.open{-webkit-line-clamp:unset}
 .tbl td.r{text-align:right;white-space:nowrap}
 .hint{font-size:12.5px;color:var(--mut);margin:4px 0 10px}.pill{display:inline-block;padding:2px 9px;border-radius:99px;background:#e6effa;color:var(--brand);font-size:12px;font-weight:700}
-.docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.dk{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:11px;padding:9px;background:#fff}.dk.on{border-color:var(--brand);background:#f2f7fe}.dk span{flex:1;font-size:13.5px;font-weight:600;cursor:pointer}
+.docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.dk{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:11px;padding:9px;background:#fff;cursor:pointer;user-select:none;-webkit-user-select:none}.dk input,.dk span{cursor:pointer}.dk.on{border-color:var(--brand);background:#f2f7fe}.dk span{flex:1;font-size:13.5px;font-weight:600;cursor:pointer}
 .pv{background:#cfd6e2;border-radius:12px;padding:8px;overflow:hidden;margin-top:6px}.pvin{transform-origin:0 0}
 .docs .pvbtns{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
 .docs .pv{grid-column:1/-1}
@@ -649,7 +649,7 @@ function HEADER(site,title,ra){
  const right=''; /* r11235: North Star logo only on the Invoice; all other printouts carry IndianOil only */
  return `<table class="hd"><tr><td class="lg">${left}</td><td class="ct">${esc(m.org1)}<br>${esc(m.org2)}<br>${esc(site)}</td><td class="lg rl">${right}</td></tr></table><h2>${esc(title)}</h2>`;
 }
-function sigBlock(ra,cls){return `<div class="sig ${cls||''}"><br><br>${esc(ra.t.eicName)} / EIC</div>`}
+function sigBlock(ra,cls){return `<div class="sig ${cls||''}"><br><br><br><b>${esc(ra.t.eicName)}</b><br>M (CGD)<br>Engineer-In-Charge</div>`}
 function infoGrid(rows){ // rows: [[l,v,l2,v2]]
  /* r11240: left and right blocks row-aligned as one grid; extra right rows span under the longest left value (Name of Work); blank rows dropped */
  const L=rows.filter(r=>r[0]!==''||r[1]!==''),Rr=rows.filter(r=>r.length>2&&(r[2]!==''||r[3]!==''));
@@ -676,20 +676,25 @@ function hdrFields(ra,c,extra){
 const D={};
 /* r11234: checklist Status follows the Printouts ticks (mapped rows); unmapped rows keep stored values */
 const CHECK2DOC=['check','summary','master','prereq','mb','abs','p12','p3','rec','inv','ses','decl'];
-function chkStat(ra,i){const k=CHECK2DOC[i];return k?(sel.has(k)?'Yes':''):(ra.chk[i]||'')}
+function chkStat(ra,i){const k=CHECK2DOC[i],bt=ra.billType||'man';/* r11248: SES/MES + Self Declaration always Yes; S.No 13-17 (PF/manpower) always Yes for a man bill, merged Not Applicable for an expense bill */
+ if(k==='ses'||k==='decl')return 'Yes';
+ if(i>=12&&i<=16)return bt==='expense'?'':'Yes';
+ if(i>=17&&i<=20)return ra.first?'Yes':'';
+ if(i===21)return ra.first?'Yes':(String(ra.wcSub)===String(ra.t.raNo)?'Submitted in this bill':'');
+ return k?(sel.has(k)?'Yes':''):(ra.chk[i]||'')}
 D.check=ra=>{const m=ra.m;
- return HEADER(m.siteA,hd(ra,'check'),ra)+`<table><tr><td class="b">Work Order No &amp; Date</td><td>${esc(m.woNo)}</td><td>${esc(fd(m.woDate))}</td><td class="b">RA No.</td><td>${esc(ra.t.raNo)}</td></tr></table><table style="margin-top:6px"><thead><tr><th style="width:8%">S.No</th><th>Description</th><th style="width:16%">Status</th></tr></thead><tbody>`+
- CHECK.map((c,i)=>`<tr><td class="c">${i+1}</td><td>${nl(c)}</td><td class="c">${esc(chkStat(ra,i))}</td></tr>`).join('')+`</tbody></table>`+sigBlock(ra)};
+ return HEADER(m.siteA,hd(ra,'check'),ra)+`<table><tr><td class="b" style="width:34%">Work Order No &amp; Date</td><td class="b">${esc(m.woNo)} &amp; ${esc(fd(m.woDate))}</td><td class="b" style="width:12%">RA No.</td><td class="b" style="width:8%">${esc(ra.t.raNo)}</td></tr></table><table style="margin-top:6px"><thead><tr><th style="width:8%">S.No</th><th>Description</th><th style="width:16%">Status</th></tr></thead><tbody>`+
+ CHECK.map((c,i)=>{if(i>=17&&i<=21&&!ra.first){const wc=String(ra.wcSub)===String(ra.t.raNo),sp=wc?4:5;if(i===17)return `<tr><td class="c">18</td><td>${nl(c)}</td><td class="c" rowspan="${sp}" style="vertical-align:middle">Already Submitted in RA ${esc(String(ra.sub18||1))}</td></tr>`;if(i<17+sp)return `<tr><td class="c">${i+1}</td><td>${nl(c)}</td></tr>`}if(i>=12&&i<=16&&(ra.billType||'man')==='expense')return i===12?`<tr><td class="c">${i+1}</td><td>${nl(c)}</td><td class="c" rowspan="5" style="vertical-align:middle">Not Applicable</td></tr>`:`<tr><td class="c">${i+1}</td><td>${nl(c)}</td></tr>`;return `<tr><td class="c">${i+1}</td><td>${nl(c)}</td><td class="c">${esc(chkStat(ra,i))}</td></tr>`}).join('')+`</tbody></table>`+sigBlock(ra)};
 D.summary=(ra,c)=>{const m=ra.m,t=ra.t;
  const rows=[['Gross Value executed in work Order',c.E10],['Total Taxable Value for executed SOR items in RA Bill',c.E12],[`Tax Payable GST @ ${m.gst}%`,c.E13],['Total RA Bill Amount',c.E12+c.E13],['Deductions as per Recovery sheet',c.recE],['Net amount payable',c.sumNet]];
  return HEADER(m.siteB,hd(ra,'summary'),ra)+infoGrid([
   ['Ref No',esc(m.refNo),'Bill Date',fd(t.billDate)],['Name of Department',esc(m.dept),'Bill No',esc(billNo(ra))],['Name of Work',esc(m.work),'Work Order No',esc(m.woNo)],['Name of Contractor',esc(m.contractor),'Work Order Date',esc(fd(m.woDate))],['Date of Measurement',fd(measDate(ra)),'Vendor Code',esc(m.vendor)],['Bill Period From',fd(t.start)+' &nbsp; <b>To</b> '+fd(t.end),'Contract Value',money(m.woValue)],['','','Contract Completion Date',fd(m.extension)],['','','PO Number',esc(t.po)]])+
  `<table><thead><tr><th colspan="3">Summary of the Payment</th></tr><tr><th style="width:7%">S.No</th><th>Description</th><th style="width:20%">Amount</th></tr></thead><tbody>`+rows.map((r,i)=>`<tr><td class="c">${i+1}</td><td>${r[0]}</td><td class="r b">${money(r[1])}</td></tr>`).join('')+`</tbody></table>`+
  `<p class="b" style="margin:8px 0 3px">Enclosed Signed copy of SES No. ${esc(t.sesNo)}</p><p style="margin:3px 0"><b>This is hereby certify that –</b></p><table class="nb">`+
- ['Measurement has been checked of the above works and found in order.','This bill is duly verified and signed by contractor & Site Engineer.','Contractor has submitted duly signed supporting document for measurement and pertaining to contractual manpower norms.','Executed billed value is within the overall contract amount and period is within the contractual period.','Submitted for further processing and release of payment please.'].map((x,i)=>`<tr><td style="width:3%;border:0">${i+1}</td><td style="border:0">${x}</td></tr>`).join('')+`</table>`+sigBlock(ra)};
+ ['Measurement has been checked of the above works and found in order.','This bill is duly verified and signed by contractor & Site Engineer.','Contractor has submitted duly signed supporting document for measurement and pertaining to contractual manpower norms.','Executed billed value is within the overall contract amount and period is within the contractual period.','Submitted for further processing and release of payment please.'].map((x,i)=>`<tr><td style="width:3%;border:0">${i+1}</td><td style="border:0">${x}</td></tr>`).join('')+`</table><table style="margin-top:14px;margin-left:auto;width:45%"><tr><td style="height:95px;vertical-align:bottom;text-align:center;padding-bottom:8px"><b>${esc(t.eicName)}</b><br>M (CGD)<br>Engineer-In-Charge</td></tr></table>`};
 D.master=ra=>{const m=ra.m,t=ra.t;
  const L=[['Name of the Contractor',m.contractor],['Vendor No.',m.vendor],['LOA Amount (inclusive of GST)',money(m.woValue)],['GST Rate as per Contract:',m.gst+'%'],['Name of Work',m.work],['Work Order No',m.woNo],['Work Order Date',fd(m.woDate)],['Power of Attorney',m.poa],['Commencement Date',fd(m.commence)],['Completion Date/period',fd(m.completion)],['EIC',t.eicName+' / EIC'],['ISD Details',m.isd],['SD/PBG Details',m.sdpbg],['PD Details',m.pd],['Indemnity Bond Value',m.indem],['Labour Licence',m.labLic],['PF No.',m.pf],['PAN No.',m.pan],['GST No.',m.gstin],['Applicable Builders CESS',m.cess],['Insurance against Owner Supplied Material',m.insOwner],['Transit Insurance/Marine Cargo Insurance',m.transit],['Workmen Compensation Policy',m.wcp],['Third Party Insurance',m.thirdParty],['Bank Account',m.bank],['IFSC Code',m.ifsc],['Account Holder',m.holder]];
- return HEADER(m.siteA,hd(ra,'master'),ra)+`<table>`+L.map(r=>`<tr><td class="b" style="width:42%">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')+`</table><table style="margin-top:14px"><tr><td class="b" style="width:42%;height:60px">Signature &amp; Date of Contractor</td><td></td></tr></table>`+sigBlock(ra)};
+ return HEADER(m.siteA,hd(ra,'master'),ra)+`<table>`+L.map(r=>`<tr><td class="b" style="width:42%">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')+`</table><table style="margin-top:14px"><tr><td class="b" style="width:50%;height:95px;vertical-align:bottom;padding-bottom:8px">Signature &amp; Date of<br>${esc(m.contractor)}</td><td style="width:50%;vertical-align:bottom;text-align:center;padding-bottom:8px"><b>${esc(t.eicName)}</b><br>M (CGD)<br>Engineer-In-Charge</td></tr></table>`};
 D.prereq=ra=>{const m=ra.m,t=ra.t;
  const L=[['RA BILL NO',t.raNo,'Date',fd(t.billDate)],['Name of the Department',m.dept],['Name of the work',m.work],['Name of the Contractor',m.contractor],['Vender No',m.vendor],['L.O.A No',m.woNo],['L.O.A Date',fd(m.woDate)],['Percentage checked by EIC',t.pctChecked+'%'],['Date of Commencement of the work',fd(m.commence)],['Date of Commencement as per L.O.A/Contract',fd(m.extension)],['Actual date of Completion',fd(t.actualCompl)],['Extension Granted, If any',t.extGranted]];
  return HEADER(m.siteA,hd(ra,'prereq'),ra)+`<table>`+L.map(r=>r.length>2?`<tr><td class="b" style="width:42%">${r[0]}</td><td>${esc(r[1])}</td><td class="b" style="width:10%">${r[2]}</td><td style="width:20%">${r[3]}</td></tr>`:`<tr><td class="b" style="width:42%">${r[0]}</td><td colspan="3">${esc(r[1])}</td></tr>`).join('')+`</table>`+sigBlock(ra)};
@@ -757,7 +762,8 @@ D.decl=(ra,c)=>{const m=ra.m,t=ra.t;const rows=manRows(ra,c).filter(x=>x.mm>0||x
 /* r11244: signature/date block as on the signed paper - contractor bottom-left, EIC bottom-right, Signature/Date labels at far left */
 function sigBlockL(m,t){return `<table class="sig sigt"><tr><td class="sl"><b>Signature</b><br><br><br><br><br><b>Date</b></td><td class="nm"><b>${esc(m.contractor)}</b></td><td class="nm"><b>${esc(t.eicName)}</b><br>M (CGD)<br>Engineer-In-Charge</td></tr></table>`}
 
-/* r11247: Abstract total row highlight + MB Qty column centered - label right-aligned, amount merged across Remarks, taller, +1pt
+/* r11248: visible rev marker, button-like doc cards, structural 14mm stamp space on every printed page
+   r11247: Abstract total row highlight + MB Qty column centered - label right-aligned, amount merged across Remarks, taller, +1pt
    r11246: merge the Line Item No cell across each group run - the number shows once, centered, and is rebuilt on every printed page */
 function mergeGroupCells(rows, enter){
  let start=0;
@@ -780,7 +786,7 @@ function paginatePrintArea(){
  try{$$('#print-area section.doc').forEach(sec=>{try{paginateL(sec)}catch(e){console.warn('paginateL',e)}})}finally{pa.style.display=sd;pa.style.visibility='';pa.style.position='';pa.style.left='';pa.style.top=''}
 }
 function paginateL(sec){
- const MM=96/25.4,LAND=sec.classList.contains('L'),PAGE_H=((LAND?210:297)-16)*MM,SIG_H=14*MM;
+ const MM=96/25.4,LAND=sec.classList.contains('L'),PAGE_H=((LAND?210:297)-16)*MM,SIG_H=18*MM;
  const tbl=[...sec.querySelectorAll('table')].find(t=>t.tHead&&/Line Item No/.test(t.tHead.textContent));
  if(!tbl)return;
  const padTop=parseFloat(getComputedStyle(sec).paddingTop)||0;
@@ -827,7 +833,7 @@ function paginateL(sec){
  if(last.rows.length===0&&pages.length>1){const prev=pages[pages.length-2];const mv=Math.min(2,prev.rows.length);last.rows.unshift(...prev.rows.splice(prev.rows.length-mv,mv));if(!prev.rows.length&&pages.length>2)pages.splice(pages.length-2,1)}
  pages.forEach(pg=>mergeGroupCells(pg.rows,pg.enter));
  const frag=document.createDocumentFragment();
- pages.forEach((pg,i)=>{const d=document.createElement('div');if(i<pages.length-1)d.style.breakAfter='page';const nt=tbl.cloneNode(false);nt.appendChild(tbl.tHead.cloneNode(true));const nb=document.createElement('tbody');pg.rows.forEach(r=>nb.appendChild(r));nt.appendChild(nb);d.appendChild(nt);frag.appendChild(d)});
+ pages.forEach((pg,i)=>{const d=document.createElement('div');d.style.paddingBottom='14mm';if(i<pages.length-1)d.style.breakAfter='page';const nt=tbl.cloneNode(false);nt.appendChild(tbl.tHead.cloneNode(true));const nb=document.createElement('tbody');pg.rows.forEach(r=>nb.appendChild(r));nt.appendChild(nb);d.appendChild(nt);frag.appendChild(d)});
  const lastDiv=frag.lastChild;tail.forEach(r=>lastDiv.querySelector('tbody').appendChild(r));footers.forEach(f=>lastDiv.appendChild(f));
  mtbl.remove();tbl.parentNode.insertBefore(frag,tbl);tbl.remove();
 }
@@ -848,7 +854,7 @@ function bindAll(root){$$('[data-b]',root).forEach(el=>{const v=getP(el.dataset.
  if(el.dataset.b==='t.raNo')el.onchange=()=>{const old=raKey(R()),nk=String(parseInt(el.value));if(!/^\d+$/.test(nk)||nk===old)return;if(DB.ras[nk]){toast('RA '+nk+' already exists');el.value=R().t.raNo=old;return}const ra=R();delete DB.ras[old];DB.ras[nk]=ra;ra.t.raNo=nk;DB.cur=nk;save();hdrBadge();bar();toast('RA number set to '+nk+(predOf(ra)?' - upto previous now auto from RA '+(nk-1):''))};})}
 function onChange(p){save();bar();hdrBadge();if(p==='t.raNo'||p==='t.billFmt'){}}
 function toast(t){const e=$('#toast');e.classList.remove('warn');e.textContent=t;e.classList.add('on');clearTimeout(window.__toastT218);window.__toastT218=setTimeout(()=>e.classList.remove('on'),Math.min(6000,1800+String(t).length*35))}
-function hdrBadge(){const ra=R();const ks=Object.keys(DB.ras).map(Number).sort((a,b)=>b-a);$('#badge').textContent='RA '+ra.t.raNo;$('#sub').textContent='Current: RA '+ra.t.raNo+(ks.length&&ks[0]!=+ra.t.raNo?' | Last: RA '+ks[0]:'')+' | '+billNo(ra)+' | '+APP_VER}
+function hdrBadge(){const ra=R();const ks=Object.keys(DB.ras).map(Number).sort((a,b)=>b-a);$('#badge').textContent='RA '+ra.t.raNo;$('#sub').textContent='Current: RA '+ra.t.raNo+(ks.length&&ks[0]!=+ra.t.raNo?' | Last: RA '+ks[0]:'')+' | '+billNo(ra)+' | '+APP_VER+' '+APP_REV}
 function bar(){const c=calc(R());$('#bar').innerHTML=`<div>This bill (taxable)<b>₹ ${money(c.E12)}</b></div><div class="hm">GST<b>₹ ${money(c.E13)}</b></div><div>Net payable<b>₹ ${money(c.net)}</b></div><div>Invoice total<b>₹ ${money(c.invTot)}</b></div><div><span id="sv" style="opacity:.8">${storageOK?'Saved':'Not saved - use Backup'}</span><br><span id="sy" style="opacity:.8;font-size:11px">${esc(syncLabel())}</span></div>`}
 const LBL=()=>({l:'PSU name',r:'Contractor company'});
 function setLogos(){
@@ -880,7 +886,10 @@ function nextRaNo(){/* v5.18: last existing bill + 1. Bills in Temporarily Delet
  const nums=Object.keys(DB.ras).map(Number);
  trGet().forEach(x=>{if(!DB.ras[x.n]&&!(SC.perm||{})[x.n])nums.push(+x.n)});
  return Math.max(0,...nums.filter(Number.isFinite))+1}
-function newRA(){
+function askBillType(cb){const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:#13253d88;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px';o.innerHTML=`<div style="background:#fff;color:#15253b;border-radius:14px;padding:22px;max-width:360px;text-align:center"><h3 style="margin:0 0 8px">New RA bill</h3><p style="margin:0 0 16px;color:#556">Is this a Man bill or an Expense bill?</p><div style="display:flex;gap:10px;justify-content:center"><button class="btn" data-t="man">Man bill</button><button class="btn sec" data-t="expense">Expense bill</button></div></div>`;document.body.appendChild(o);o.querySelectorAll('button').forEach(b=>b.onclick=()=>{o.remove();cb(b.dataset.t)})}
+function askWC(cb){const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:#13253d88;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px';o.innerHTML=`<div style="background:#fff;color:#15253b;border-radius:14px;padding:22px;max-width:380px;text-align:center"><h3 style="margin:0 0 8px">Workmen Compensation Policy</h3><p style="margin:0 0 16px;color:#556">Is a NEW or updated WC policy being submitted with this bill?</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn sec" data-t="same">Same policy continuing</button><button class="btn" data-t="new">New policy in this bill</button></div></div>`;document.body.appendChild(o);o.querySelectorAll('button').forEach(b=>b.onclick=()=>{o.remove();cb(b.dataset.t==='new')})}
+function newRA(){askBillType(bt=>{if(Object.keys(DB.ras).length===0)newRA2(bt,true,false);else askWC(wcNew=>newRA2(bt,false,wcNew))})}
+function newRA2(bt,first,wcNew){
  const lastK=Object.keys(DB.ras).sort((a,b)=>b-a)[0];const cur=(DB.ras[String((+R().t.raNo||0)+1)]||!lastK)?R():DB.ras[lastK];let no=(DB.ras[String((+R().t.raNo||0)+1)])?(+R().t.raNo||0)+1:nextRaNo();
  if(DB.ras[no]){DB.cur=String(no);save();hdrBadge();bar();tab('mb');toast('RA '+no+' already exists - opened it');return}
  const n=JSON.parse(JSON.stringify(cur));
@@ -891,6 +900,9 @@ function newRA(){
  n.t.start=st;const e=new Date(st+'T00:00:00Z');e.setUTCMonth(e.getUTCMonth()+2);e.setUTCDate(0);n.t.end=e.toISOString().slice(0,10);
  n.prevManual=false;n.rem={};n.t.measDate='';n.t.billDate='';n.t.invNo='';n.manp={};
  n.t.adhocSD=cur.t.adhocSD;
+ n.billType=bt;n.first=!!first;
+ if(first){n.sub18=String(no);n.wcSub=String(no)}
+ else{const pk=Object.keys(DB.ras).sort((a,b)=>b-a)[0],pr=pk?DB.ras[pk]:null;n.sub18=pr&&pr.sub18?pr.sub18:'1';n.wcSub=wcNew?String(no):(pr&&pr.wcSub?pr.wcSub:n.sub18)}
  n.createdAt=Date.now();if(SC.perm&&SC.perm[String(no)]){delete SC.perm[String(no)];scSave()}/* v5.19: number re-used after a permanent delete */
  DB.ras[no]=n;DB.cur=String(no);save();hdrBadge();bar();tab('mb');toast('RA '+no+' ready: upto previous filled automatically, this bill qty = 0. Check dates, PO, invoice no. in Details.');
 }
@@ -960,13 +972,13 @@ function drawDocs(){
  $('#tab-docs').innerHTML=`<div class="card"><h3>Printouts - RA ${esc(R().t.raNo)}<label class="sal"><input type="checkbox" id="sAll"${sel.size===DOCS.length?' checked':''}><span>Select All</span></label></h3><div class="docs" id="docsGrid">${DOCS.map(dkH).join('')}<div class="pvbtns"><button class="btn org sm" id="pOne">Print</button><button class="btn sm" id="pSel">Print All</button></div><div class="pv" id="pv"><div class="pvin" id="pvin"></div></div></div></div>`;
  $$('[data-s]').forEach(el=>el.onchange=()=>{el.checked?sel.add(el.dataset.s):sel.delete(el.dataset.s);if(curDoc==='check')showDoc('check')});
  const sa=$('#sAll');if(sa)sa.onchange=()=>{sel=sa.checked?new Set(DOCS.map(d=>d[0])):new Set();showDoc(curDoc)};
- $$('[data-v]').forEach(el=>el.onclick=()=>showDoc(el.dataset.v));
+ $$('[data-v]').forEach(el=>el.onclick=()=>showDoc(el.dataset.v));$$('.dk').forEach(el=>el.onclick=e=>{if(e.target.closest('input'))return;const sp=el.querySelector('[data-v]');if(sp)showDoc(sp.dataset.v)});
  $('#pOne').onclick=()=>printDocs([curDoc]);$('#pSel').onclick=()=>printDocs(DOCS.map(d=>d[0]).filter(k=>sel.has(k)));
  stickLastRow();
 }
 function showDoc(k){curDoc=k;drawDocs();const ra=R(),c=calc(ra);$('#pvin').innerHTML=docHTML(ra,k,c);const pt=[...document.querySelectorAll('#pvin table')].find(x=>x.tHead&&/Line Item No/.test(x.tHead.textContent));if(pt)mergeGroupCells([...pt.tBodies[0].rows],'');fit()}
 function fit(){const pv=$('#pv'),inn=$('#pvin');if(!pv||!inn)return;inn.style.transform='none';const d=inn.firstElementChild;if(!d)return;const w=d.offsetWidth+0,avail=pv.clientWidth-16,s=Math.min(1,avail/w);inn.style.transform=`scale(${s})`;inn.style.width=w+'px';pv.style.height=(inn.offsetHeight*s+16)+'px'}
-function printDocs(keys){if(!keys.length)return toast('Tick at least one document');const ra=R(),c=calc(ra);$('#print-area').innerHTML=keys.map(k=>docHTML(ra,k,c)).join('');paginatePrintArea();setTimeout(()=>window.print(),150)}
+function printDocs(keys){if(!keys.length)return toast('Tick at least one document');const ra=R(),c=calc(ra);const pa=$('#print-area');pa.innerHTML=keys.map(k=>docHTML(ra,k,c)).join('');pa.dataset.paged='';paginatePrintArea();setTimeout(()=>window.print(),150)}
 window.addEventListener('resize',fit);
 const APPS_SCRIPT="Backend code is not included in the hosted app. Keep your private Apps Script separately.";
 /* ===== v3: password gate ===== */
@@ -1061,12 +1073,12 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.15';
+const APP_VER='v5.99.15',APP_REV='r11248';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
 const hsh=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return h+':'+s.length};
-function syncLabel(){const v=' ['+APP_VER+']';if(!SC.url)return'Sheet sync: off'+v;if(SC.err)return'Sheet: '+SC.err+v;return(SC.last?'Sheet synced '+SC.last:'Sheet: waiting')+v}
+function syncLabel(){const v=' ['+APP_VER+' '+APP_REV+']';if(!SC.url)return'Sheet sync: off'+v;if(SC.err)return'Sheet: '+SC.err+v;return(SC.last?'Sheet synced '+SC.last:'Sheet: waiting')+v}
 function setSy(t){const e=$('#sy');if(e)e.textContent=t||syncLabel();const e2=$('#syl');if(e2)e2.textContent=t||syncLabel()}
 function scDel(id,txt){if(!SC.url)return;if(!SC.pdel.includes(id))SC.pdel.push(id);SC.pdata=SC.pdata||{};SC.pdata[id]=(SC.perm||{})[id.slice(3)]?'':(txt||'');scSave();scheduleSync(1500)}
 /* v5.99.15: bounded synchronization, operation names and fail-closed cancellation. */
@@ -5873,7 +5885,7 @@ function loginLabels147(){const select=document.getElementById('prl');if(!select
 
 <script>
 /* Item148: one visible-screen update owner, bounded checks and safe automatic refresh. */
-window.__APP_REV148='iocl-portal-shell-v5.99.15-r11247';
+window.__APP_REV148='iocl-portal-shell-'+APP_VER+'-'+APP_REV;
 const UPDATE148=(()=>{if(!('serviceWorker' in navigator)||location.protocol==='file:')return null;let reg=null,job=null,reloading=false,ready=false,changed=false,newer148=false;
  function paint(text,percent){document.getElementById('updateGate94')?.remove();let box=document.getElementById('update54');if(!box){box=document.createElement('div');box.id='update54';box.setAttribute('role','status');document.body.appendChild(box);}box.hidden=false;progressBar74(box,text,percent);}
  function safe(){if(document.hidden||p96Connecting||window.__wfWorking140||window.__wfWorking104||window.__wfWorking135||drSaveSend122Busy||b99Busy||b99Running)return false;if(document.querySelector('[role=dialog],[role=alertdialog],dialog[open],#fmtview,#drlocmodal82'))return false;const pcn148=document.querySelector('#pcn');if(pcn148&&!pcn148.hidden&&[...pcn148.querySelectorAll('input,textarea')].some(x=>x.dataset.u148&&(x.value||'').trim()))return false;if(document.querySelector('#ppw')?.value||document.querySelector('#pgo')?.disabled)return false;if(document.body.classList.contains('inra'))return false;if(window.__ptPage==='_admin'||window.__ptPage==='_orgedit')return false;if(document.querySelector('#drshift')){try{drCapture();if(drDirty())return false;}catch(e){return false;}}if(document.querySelector('iframe[title="Pipeline Locator"]'))return false;if(document.querySelector('#fmtmain textarea,#fmtmain input:not([type=checkbox]),#patmain input[type=file]'))return false;return true;}
