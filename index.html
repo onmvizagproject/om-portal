@@ -38,7 +38,7 @@ nav#side button.on{background:#e6effa;color:var(--brand)}
 #ov{position:fixed;inset:var(--topH,62px) 0 0 0;background:#0005;z-index:24;display:none}#ov.on{display:block}
 .menu{border:0;background:#ffffff26;color:#fff;font-size:22px;width:40px;height:40px;border-radius:10px;cursor:pointer;flex:none}
 #main{padding-bottom:0}
-@media(min-width:900px){nav#side{transform:none;box-shadow:none}#ov{display:none!important}.menu{display:none}#main{margin-left:230px}.bar{left:230px!important}}
+@media(min-width:900px){nav#side{transform:none;box-shadow:none}#ov{display:none!important}.menu{display:none}#main{margin-left:230px}}
 #gate{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#0b3d78,#0b4f9c 55%,#1769c2);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 #gate .gc{background:#fff;border-radius:20px;max-width:420px;width:100%;padding:22px 20px;text-align:center;box-shadow:0 10px 40px #0006}
 #gate .gl{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
@@ -70,9 +70,11 @@ input:focus,textarea:focus,select:focus{outline:2px solid #7fb0ec;border-color:#
 .hint{font-size:12.5px;color:var(--mut);margin:4px 0 10px}.pill{display:inline-block;padding:2px 9px;border-radius:99px;background:#e6effa;color:var(--brand);font-size:12px;font-weight:700}
 .docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.dk{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:11px;padding:9px;background:#fff}.dk.on{border-color:var(--brand);background:#f2f7fe}.dk span{flex:1;font-size:13.5px;font-weight:600;cursor:pointer}
 .pv{background:#cfd6e2;border-radius:12px;padding:8px;overflow:hidden;margin-top:6px}.pvin{transform-origin:0 0}
-.dcard{padding-bottom:0!important;margin-bottom:0;box-shadow:none;border-radius:16px 16px 0 0!important}
-.pvbar{position:sticky;top:var(--topH,62px);z-index:15;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;align-items:center;background:var(--card);border-radius:0 0 16px 16px;box-shadow:0 1px 3px #0001;padding:8px 12px 12px;margin:0 0 12px}
-.pvbar .pvbtns{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.docs .pvbtns{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.docs .pv{grid-column:1/-1}
+.docs .stick{position:sticky;top:calc(var(--topH,62px) + 3px);z-index:15;box-shadow:0 0 0 5px var(--card)}
+.docs .pvbtns.stick{background:var(--card);border-radius:11px;padding:4px}
+
 #toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:#16794c;color:#fff;padding:8px 16px;border-radius:99px;font-size:13px;opacity:0;transition:.3s;z-index:50;pointer-events:none}#toast.on{opacity:1}
 #toast.warn{background:#b45309!important}
 .warn{background:#fff4e5;border:1px solid #f5c27a;color:#7a4b00;border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:10px}
@@ -115,7 +117,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid #7fb0ec;border-color:#
 }
 #print-area{display:none}
 @media(max-width:700px){.bar{padding:6px 8px;gap:10px;font-size:11px}.bar b{font-size:13px}.bar .hm{display:none}}
-.doc .sig{break-inside:avoid}
+.doc .sig{break-inside:avoid}.doc table.sig{margin-top:10px;text-align:left;width:100%}.doc table.sig td{height:88px;vertical-align:bottom;text-align:left}.doc table.sig td.sl{vertical-align:top;width:12%}.lfoot{break-inside:avoid}
 .doc.L{font-size:11px}.doc.L .sig{margin-top:10px;line-height:1.35}.doc.L h2{margin:3px 0}.doc.L .sig br:first-child{display:none}
 
 #portal{display:none;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1c2430}
@@ -698,7 +700,7 @@ D.mb=(ra,c)=>{const m=ra.m,t=ra.t;
   else if(it.k==='H')body+=`<tr class="ph"><td></td><td class="c">${esc(it.s)}</td><td colspan="4">${esc(it.d||'')}</td></tr>`;
   else body+=`<tr><td></td><td class="c">${esc(it.s)}</td><td>${esc(it.d)}</td><td class="c">${esc(it.u)}</td><td class="r">${q?fq(q):''}</td><td class="c">${q>0?'Report attached':'-'}</td></tr>`;});
  return HEADER(m.siteB,hd(ra,'mb'),ra)+infoGrid([['Name of Department',esc(m.dept),'RA Bill No',esc(t.raNo)+' &nbsp; <b>Bill Date</b> '+fd(t.billDate)],['Name of Work',esc(m.work),'Bill No',esc(billNo(ra))],['Name of contractor',esc(m.contractor),'Period of work',fd(t.start)+' to '+fd(t.end)],['Date of measurement',fd(measDate(ra)),'Work Order No / Date',esc(m.woNo)+' / '+esc(fd(m.woDate))],['','','PO Number',esc(t.po)]])+
- `<table><thead><tr><th style="width:6%">Line Item No</th><th style="width:7%">Service No</th><th>Item description</th><th style="width:6%">Unit</th><th style="width:9%">Qty</th><th style="width:12%">Remarks Qty (Ref)</th></tr></thead><tbody>${body}</tbody></table>`+`<div class="sig"><br>Signature / Date<br><br>${esc(m.contractor)}<br>${esc(t.eicName)} / EIC</div>`};
+ `<table><thead><tr><th style="width:6%">Line Item No</th><th style="width:7%">Service No</th><th>Item description</th><th style="width:6%">Unit</th><th style="width:9%">Qty</th><th style="width:12%">Remarks Qty (Ref)</th></tr></thead><tbody>${body}</tbody></table>`+sigBlockL(m,t)};
 D.abs=(ra,c)=>{const m=ra.m,t=ra.t;
  let body='';itemsFor98(ra).forEach((it,i)=>{if(it.k==='B'&&DB.print.only&&!(+ra.qty[it.id]>0))return;if(it.k==='H'&&DB.print.only)return;
   const r=c.rows[i];
@@ -706,7 +708,7 @@ D.abs=(ra,c)=>{const m=ra.m,t=ra.t;
   else if(it.k==='H')body+=`<tr class="ph"><td></td><td class="c">${esc(it.s)}</td><td colspan="6">${esc(it.d||'')}</td></tr>`;
   else body+=`<tr><td></td><td class="c">${esc(it.s)}</td><td>${esc(it.d)}</td><td class="c">${esc(it.u)}</td><td class="r">${money(r.rate)}</td><td class="r">${r.q?fq(r.q):''}</td><td class="r">${r.q?money(r.ab):''}</td><td class="c">${r.q>0?'Report attached':'-'}</td></tr>`;});
  return HEADER(m.siteB,hd(ra,'abs'),ra)+hdrFields(ra)+
- `<table><thead><tr><th style="width:6%">Line Item No</th><th style="width:7%">Service No</th><th>Item description</th><th style="width:5%">Unit</th><th style="width:9%">Rate</th><th style="width:8%">Quantity</th><th style="width:12%">Amount</th><th style="width:10%">Remarks</th></tr></thead><tbody>${body}<tr class="gr"><td colspan="6" class="b">Total Value of work done in This RA Bill</td><td class="r b">${money(c.absT)}</td><td></td></tr></tbody></table>`+`<div class="sig"><br>Signature / Date<br><br>${esc(m.contractor)}<br>${esc(t.eicName)} / EIC</div>`};
+ `<table><thead><tr><th style="width:6%">Line Item No</th><th style="width:7%">Service No</th><th>Item description</th><th style="width:5%">Unit</th><th style="width:9%">Rate</th><th style="width:8%">Quantity</th><th style="width:12%">Amount</th><th style="width:10%">Remarks</th></tr></thead><tbody>${body}<tr class="gr"><td colspan="6" class="b">Total Value of work done in This RA Bill</td><td class="r b">${money(c.absT)}</td><td></td></tr></tbody></table>`+sigBlockL(m,t)};
 D.p12=(ra,c)=>{const m=ra.m,t=ra.t;
  let body='';itemsFor98(ra).forEach((it,i)=>{if(it.k==='B'&&DB.print.only&&!(+ra.qty[it.id]>0))return;if(it.k==='H'&&DB.print.only)return;
   const r=c.rows[i];
@@ -715,8 +717,7 @@ D.p12=(ra,c)=>{const m=ra.m,t=ra.t;
   else body+=`<tr><td></td><td class="c">${esc(it.s)}</td><td>${esc(it.d)}</td><td class="c">${esc(it.u)}</td><td class="r">${money(r.rate)}</td><td class="r">${fq(r.p)}</td><td class="r">${money(r.pa)}</td><td class="r">${r.q?fq(r.q):''}</td><td class="r">${r.q?money(r.ta):''}</td><td class="r">${fq(r.uq)}</td><td class="r">${money(r.ua)}</td><td class="c">${r.q>0?'Report Attached':'-'}</td></tr>`;});
  return HEADER(m.siteB,hd(ra,'p12'),ra)+hdrFields(ra)+
  `<table><thead><tr><th rowspan="2" style="width:4%">Line Item No</th><th rowspan="2" style="width:5%">Service No</th><th rowspan="2">Item description</th><th rowspan="2" style="width:4%">Unit</th><th rowspan="2" style="width:7%">Rate</th><th colspan="2">Upto previous RA Bill</th><th colspan="2">This RA Bill</th><th colspan="2">Upto date</th><th rowspan="2" style="width:7%">Remarks</th></tr><tr><th style="width:5%">Qty</th><th style="width:8%">Amount</th><th style="width:5%">Qty</th><th style="width:8%">Amount</th><th style="width:5%">Qty</th><th style="width:8%">Amount</th></tr></thead><tbody>${body}<tr class="gr"><td colspan="6" class="b">Total Value</td><td class="r">${money(c.prevT)}</td><td></td><td class="r">${money(c.thisT)}</td><td></td><td class="r">${money(c.uptoT)}</td><td></td></tr></tbody></table>`+
- `<table style="margin-top:8px;width:60%"><tr><td>Entered in SAP: ${esc(t.sesNo)}</td><td class="b">Total Value of work done Upto Date RA Bill Rs.</td><td class="r b">${money(c.E10)}</td></tr><tr><td></td><td class="b">Total Value of work done previous RA Bill Rs.</td><td class="r b">${money(c.E11)}</td></tr><tr><td></td><td class="b">Total Value of work done This RA Bill Rs.</td><td class="r b">${money(c.E12)}</td></tr></table>`+
- `<div class="sig"><br>Signature / Date<br><br>${esc(m.contractor)}<br>${esc(t.eicName)} / EIC</div>`};
+ `<div class="lfoot"><table style="margin-top:8px;width:60%;font-weight:700"><tr><td>Entered in SAP: ${esc(t.sesNo)}</td><td>Total Value of work done Upto Date RA Bill Rs.</td><td class="r">${money(c.E10)}</td></tr><tr><td></td><td>Total Value of work done previous RA Bill Rs.</td><td class="r">${money(c.E11)}</td></tr><tr><td></td><td>Total Value of work done This RA Bill Rs.</td><td class="r">${money(c.E12)}</td></tr></table>`+sigBlockL(m,t)+`</div>`};
 D.p3=(ra,c)=>{const m=ra.m,t=ra.t;const dd=k=>{const v=+ra.ded[k]||0;return v?money(v):''};
  const rows=[['Total upto date value of work done',c.E10],['Total value of work done as per Previous RA bill',c.E11],['Total Value of work done in this RA bill (1 - 2)',c.E12],[`Tax payable as per tax invoice. (IGST ${m.gst} %)`,c.E13]];
  const ded=[[`Deduction against Security Deposit @ ${t.sdPct}% of value of work executed.`,c.sd],['Recovery against Mobilisation advance',dd('mob')],[`Income tax, TDS @ ${t.tdsPct}% of total bill`,c.tds],[`GST TDS @ ${t.gstTdsPct}% of total bill`,c.gtds],['Labour Cess @ 1% of total bill',dd('lab')],['Building and construction cess @ 1% of value of civil work executed.',dd('bocw')],['Recovery against materials',dd('mat')],['Water charges',dd('wat')],['Electricity Charges',dd('ele')],[DEDK[7][1],dd('oth')],['Any other deductions (if applicable)',c.p3other?money(c.p3other):'']];
@@ -752,6 +753,67 @@ D.decl=(ra,c)=>{const m=ra.m,t=ra.t;const rows=manRows(ra,c).filter(x=>x.mm>0||x
  return HEADER(m.siteB,hd(ra,'decl'),ra)+`<p>I / We, authorised signatory of <b>${esc(m.contractor)}</b> (PAN ${esc(m.pan)}, GSTIN ${esc(m.gstin)}), do hereby declare in respect of Work Order No. <b>${esc(m.woNo)}</b> dated <b>${esc(fd(m.woDate))}</b> (PO No. ${esc(t.po)}), RA Bill No. <b>${esc(t.raNo)}</b> (${esc(billNo(ra))}) for the period <b>${fd(t.start)}</b> to <b>${fd(t.end)}</b>, that the following manpower was deployed at site:</p>`+
  (rows.length?`<table><thead><tr><th>S.No</th><th>Category of manpower</th><th>Service No</th><th>Man-months billed (as per MB)</th><th>Avg. nos. deployed</th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td class="c">${i+1}</td><td>${esc(x.it.d)}</td><td class="c">${esc(x.it.s)}</td><td class="r">${fq(x.mm)}</td><td class="r">${fq(x.nos)}</td></tr>`).join('')}<tr class="gr"><td colspan="3">Total</td><td class="r">${fq(rows.reduce((a,x)=>a+x.mm,0))}</td><td class="r">${fq(rows.reduce((a,x)=>a+x.nos,0))}</td></tr></tbody></table>`:`<p><i>No manpower quantities entered in the Measurement Book for this bill.</i></p>`)+
  `<p style="margin-top:10px">I / We further declare that:</p><ol style="line-height:1.6"><li>The manpower billed has actually been deployed as per the contractual manpower norms and the Engineer-In-Charge's instructions.</li><li>Wages have been paid to all workers not less than the minimum wages applicable under the Minimum Wages Act, and wage registers are maintained.</li><li>PF and ESIC contributions (or Workmen Compensation insurance) have been deducted and deposited for all eligible employees.</li><li>Every worker is enrolled under PMJJBY and PMSBY.</li><li>There is no dues pending to the workers for the period of this bill.</li>${ra.declExtra?ra.declExtra.split('\n').filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join(''):''}</ol><div style="display:flex;justify-content:space-between;margin-top:40px"><div>Date: ${fd(t.billDate)}<br>Place: ${esc(t.sigPlace)}</div><div style="text-align:right">Signature of Authorised Signatory<br><b>For ${esc(m.contractor)}</b></div></div>`};
+/* r11244: signature/date block as on the signed paper - contractor bottom-left, EIC bottom-right, Signature/Date labels at far left */
+function sigBlockL(m,t){return `<table class="sig sigt"><tr><td class="sl"><b>Signature</b><br><br><br><br><br><b>Date</b></td><td><b>${esc(m.contractor)}</b></td><td><b>${esc(t.eicName)}</b><br>M (CGD)<br>Engineer-In-Charge</td></tr></table>`}
+
+/* r11244: landscape print paginator - the line-item number repeats (centered) on every page a table continues onto, every page keeps blank stamp/sign space at the bottom, and the signature block never stands alone on a page */
+function paginatePrintArea(){
+ const pa=$('#print-area');if(!pa||pa.dataset.paged==='1')return;pa.dataset.paged='1';
+ const sd=pa.style.display;pa.style.display='block';pa.style.visibility='hidden';pa.style.position='absolute';pa.style.left='0';pa.style.top='0';
+ try{$$('#print-area section.doc.L').forEach(sec=>{try{paginateL(sec)}catch(e){console.warn('paginateL',e)}})}finally{pa.style.display=sd;pa.style.visibility='';pa.style.position='';pa.style.left='';pa.style.top=''}
+}
+function paginateL(sec){
+ const MM=96/25.4,PAGE_H=(210-16)*MM,SIG_H=22*MM;
+ const tbl=[...sec.querySelectorAll('table')].find(t=>t.tHead&&/Line Item No/.test(t.tHead.textContent));
+ if(!tbl)return;
+ const padTop=parseFloat(getComputedStyle(sec).paddingTop)||0;
+ const headerH=tbl.getBoundingClientRect().top-sec.getBoundingClientRect().top-padTop;
+ const theadH=tbl.tHead.offsetHeight;
+ const capF=PAGE_H-headerH-theadH-SIG_H,capR=PAGE_H-theadH-SIG_H;
+ const mtbl=tbl.cloneNode(false);mtbl.style.cssText+=';position:absolute;visibility:hidden;top:0;left:0';mtbl.style.width=tbl.offsetWidth+'px';
+ mtbl.appendChild(tbl.tHead.cloneNode(true));const mtb=document.createElement('tbody');mtbl.appendChild(mtb);sec.appendChild(mtbl);
+ const mh=r=>{mtb.innerHTML='';mtb.appendChild(r);const h=r.offsetHeight;mtb.innerHTML='';return h};
+ /* split a too-tall row into page-sized chunks; the line-item number stays on every chunk */
+ const chop=(r,firstAvail)=>{
+  const cells=[...r.cells];let di=0,best=-1;cells.forEach((td,i)=>{const l=td.textContent.length;if(l>best){best=l;di=i}});
+  const words=cells[di].textContent.split(/(\s+)/);const out=[];let avail=firstAvail,idx=0,first=true;
+  const mk=(cnt,cont)=>{const c=r.cloneNode(true);c.cells[di].textContent=words.slice(idx,idx+cnt).join('');if(cont)[...c.cells].forEach((td,i)=>{if(i!==di&&i>1)td.textContent=''});return c};
+  while(idx<words.length){
+   let lo=1,hi=words.length-idx,ok=0;
+   while(lo<=hi){const mid=(lo+hi)>>1;if(mh(mk(mid,!first))<=avail){ok=mid;lo=mid+1}else hi=mid-1}
+   if(ok===0){if(first)return null;ok=1}
+   out.push(mk(ok,!first));idx+=ok;first=false;avail=capR;
+  }
+  return out;
+ };
+ const body=tbl.tBodies[0],rows=[...body.rows];
+ const tail=[];while(rows.length&&/Total Value/.test(rows[rows.length-1].textContent))tail.unshift(rows.pop());
+ const footers=[];let n=tbl.nextSibling;while(n){const nx=n.nextSibling;footers.push(n);n=nx;}
+ const footerH=tail.reduce((a,r)=>a+r.offsetHeight,0)+footers.reduce((a,f)=>a+(f.nodeType===1?f.offsetHeight:0),0);
+ const pages=[{rows:[],enter:''}];let rem=capF,groupNo='';
+ const newPage=()=>{pages.push({rows:[],enter:groupNo});rem=capR};
+ const put=(r,h)=>{
+  if(h>rem&&pages[pages.length-1].rows.length>0)newPage();
+  pages[pages.length-1].rows.push(r);rem-=h;
+  if(r.classList.contains('gr'))groupNo=r.cells[0].textContent.trim();
+ };
+ rows.forEach(r=>{
+  const h=r.offsetHeight;
+  if(h>capR){
+   let pieces=chop(r,rem);
+   if(!pieces){newPage();pieces=chop(r,capR)}
+   if(pieces)pieces.forEach(p=>put(p,mh(p)));else put(r,h);
+  }else put(r,h);
+ });
+ if(footerH>rem)newPage();
+ const last=pages[pages.length-1];
+ if(last.rows.length===0&&pages.length>1){const prev=pages[pages.length-2];const mv=Math.min(2,prev.rows.length);last.rows.unshift(...prev.rows.splice(prev.rows.length-mv,mv));if(!prev.rows.length&&pages.length>2)pages.splice(pages.length-2,1)}
+ pages.forEach((pg,i)=>{if(!i)return;const f=pg.rows[0];if(f&&!f.classList.contains('gr')&&pg.enter){f.cells[0].textContent=pg.enter;f.cells[0].classList.add('c')}});
+ const frag=document.createDocumentFragment();
+ pages.forEach((pg,i)=>{const d=document.createElement('div');if(i<pages.length-1)d.style.breakAfter='page';const nt=tbl.cloneNode(false);nt.appendChild(tbl.tHead.cloneNode(true));const nb=document.createElement('tbody');pg.rows.forEach(r=>nb.appendChild(r));nt.appendChild(nb);d.appendChild(nt);frag.appendChild(d)});
+ const lastDiv=frag.lastChild;tail.forEach(r=>lastDiv.querySelector('tbody').appendChild(r));footers.forEach(f=>lastDiv.appendChild(f));
+ mtbl.remove();tbl.parentNode.insertBefore(frag,tbl);tbl.remove();
+}
 function docHTML(ra,key,c){const d=DOCS.find(x=>x[0]===key);return `<section class="doc ${d[3]}" data-k="${key}">${D[key](ra,c)}</section>`}
 
 /* ---------- UI ---------- */
@@ -873,18 +935,21 @@ function drawItems(){
 }
 /* Documents */
 let curDoc='check',sel=new Set(DOCS.map(d=>d[0]));
+/* r11244: one auto-fit grid for all printouts; whatever boxes land in the last row (incl. Print/Print All) stick under the header at any width */
+function stickLastRow(){const g=$('#docsGrid');if(!g)return;const cs=[...g.children].filter(c=>!c.classList.contains('pv'));cs.forEach(c=>c.classList.remove('stick'));if(!cs.length)return;const top=Math.max(...cs.map(c=>c.offsetTop));cs.forEach(c=>{if(Math.abs(c.offsetTop-top)<2)c.classList.add('stick')})}
 function drawDocs(){
  /* r11242: last checkbox row (Recovery/Invoice/Self Declaration) IS the sticky bar; small Print / Print All at its right end */
  const dkH=(d,i)=>`<div class="dk ${d[0]===curDoc?'on':''}"><input type="checkbox" data-s="${d[0]}" ${sel.has(d[0])?'checked':''}><span data-v="${d[0]}">${i+1}. ${esc(nm(R(),d[0]))}</span></div>`;
- $('#tab-docs').innerHTML=`<div class="card dcard"><h3>Printouts - RA ${esc(R().t.raNo)}<label class="sal"><input type="checkbox" id="sAll"${sel.size===DOCS.length?' checked':''}><span>Select All</span></label></h3><div class="docs">${DOCS.slice(0,-3).map(dkH).join('')}</div></div><div class="pvbar" id="pvbar">${DOCS.slice(-3).map((d,i)=>dkH(d,i+DOCS.length-3)).join('')}<div class="pvbtns"><button class="btn org sm" id="pOne">Print</button><button class="btn sm" id="pSel">Print All</button></div></div><div class="pv" id="pv"><div class="pvin" id="pvin"></div></div>`;
+ $('#tab-docs').innerHTML=`<div class="card"><h3>Printouts - RA ${esc(R().t.raNo)}<label class="sal"><input type="checkbox" id="sAll"${sel.size===DOCS.length?' checked':''}><span>Select All</span></label></h3><div class="docs" id="docsGrid">${DOCS.map(dkH).join('')}<div class="pvbtns"><button class="btn org sm" id="pOne">Print</button><button class="btn sm" id="pSel">Print All</button></div><div class="pv" id="pv"><div class="pvin" id="pvin"></div></div></div></div>`;
  $$('[data-s]').forEach(el=>el.onchange=()=>{el.checked?sel.add(el.dataset.s):sel.delete(el.dataset.s);if(curDoc==='check')showDoc('check')});
  const sa=$('#sAll');if(sa)sa.onchange=()=>{sel=sa.checked?new Set(DOCS.map(d=>d[0])):new Set();showDoc(curDoc)};
  $$('[data-v]').forEach(el=>el.onclick=()=>showDoc(el.dataset.v));
  $('#pOne').onclick=()=>printDocs([curDoc]);$('#pSel').onclick=()=>printDocs(DOCS.map(d=>d[0]).filter(k=>sel.has(k)));
+ stickLastRow();
 }
 function showDoc(k){curDoc=k;drawDocs();const ra=R(),c=calc(ra);$('#pvin').innerHTML=docHTML(ra,k,c);fit()}
 function fit(){const pv=$('#pv'),inn=$('#pvin');if(!pv||!inn)return;inn.style.transform='none';const d=inn.firstElementChild;if(!d)return;const w=d.offsetWidth+0,avail=pv.clientWidth-16,s=Math.min(1,avail/w);inn.style.transform=`scale(${s})`;inn.style.width=w+'px';pv.style.height=(inn.offsetHeight*s+16)+'px'}
-function printDocs(keys){if(!keys.length)return toast('Tick at least one document');const ra=R(),c=calc(ra);$('#print-area').innerHTML=keys.map(k=>docHTML(ra,k,c)).join('');setTimeout(()=>window.print(),150)}
+function printDocs(keys){if(!keys.length)return toast('Tick at least one document');const ra=R(),c=calc(ra);$('#print-area').innerHTML=keys.map(k=>docHTML(ra,k,c)).join('');paginatePrintArea();setTimeout(()=>window.print(),150)}
 window.addEventListener('resize',fit);
 const APPS_SCRIPT="Backend code is not included in the hosted app. Keep your private Apps Script separately.";
 /* ===== v3: password gate ===== */
@@ -1123,8 +1188,8 @@ function init(){
  $$('nav#side button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
  setLogos();hdrBadge();bar();tab('bills');
  /* r11242: sidebar + sticky offsets follow the real top-bar height (no gap, no overlap at any font/scale) */
- const topEl=$('#app .top'),setTopH=()=>{if(topEl)document.documentElement.style.setProperty('--topH',topEl.offsetHeight+'px')};setTopH();window.addEventListener('resize',setTopH);if(window.ResizeObserver&&topEl)new ResizeObserver(setTopH).observe(topEl);
- const h=location.hash.slice(1);if(h.startsWith('print')){const ks=h.split(':')[1];const ra=R(),c=calc(ra);$('#print-area').innerHTML=(ks?ks.split(','):DOCS.map(d=>d[0])).map(k=>docHTML(ra,k,c)).join('')}else if(h.startsWith('doc:')){tab('docs');showDoc(h.slice(4))}else if(h)tab(h);
+ const topEl=$('#app .top'),setTopH=()=>{if(topEl)document.documentElement.style.setProperty('--topH',topEl.offsetHeight+'px')};setTopH();window.addEventListener('resize',()=>{setTopH();stickLastRow()});if(window.ResizeObserver&&topEl)new ResizeObserver(setTopH).observe(topEl);
+ const h=location.hash.slice(1);if(h.startsWith('print')){const ks=h.split(':')[1];const ra=R(),c=calc(ra);$('#print-area').innerHTML=(ks?ks.split(','):DOCS.map(d=>d[0])).map(k=>docHTML(ra,k,c)).join('');if(document.readyState==='complete')paginatePrintArea();else window.addEventListener('load',paginatePrintArea)}else if(h.startsWith('doc:')){tab('docs');showDoc(h.slice(4))}else if(h)tab(h);
 }
 
 /* ===== Patroller dashboard (v5.27): own left menu; each section is an embedded tool. To add a section, add one entry to PAT_SECS and one <script type="text/plain" id="..."> holding the tool's HTML in base64. ===== */
@@ -5791,7 +5856,7 @@ function loginLabels147(){const select=document.getElementById('prl');if(!select
 
 <script>
 /* Item148: one visible-screen update owner, bounded checks and safe automatic refresh. */
-window.__APP_REV148='iocl-portal-shell-v5.99.15-r11243';
+window.__APP_REV148='iocl-portal-shell-v5.99.15-r11244';
 const UPDATE148=(()=>{if(!('serviceWorker' in navigator)||location.protocol==='file:')return null;let reg=null,job=null,reloading=false,ready=false,changed=false,newer148=false;
  function paint(text,percent){document.getElementById('updateGate94')?.remove();let box=document.getElementById('update54');if(!box){box=document.createElement('div');box.id='update54';box.setAttribute('role','status');document.body.appendChild(box);}box.hidden=false;progressBar74(box,text,percent);}
  function safe(){if(document.hidden||p96Connecting||window.__wfWorking140||window.__wfWorking104||window.__wfWorking135||drSaveSend122Busy||b99Busy||b99Running)return false;if(document.querySelector('[role=dialog],[role=alertdialog],dialog[open],#fmtview,#drlocmodal82'))return false;const pcn148=document.querySelector('#pcn');if(pcn148&&!pcn148.hidden&&[...pcn148.querySelectorAll('input,textarea')].some(x=>x.dataset.u148&&(x.value||'').trim()))return false;if(document.querySelector('#ppw')?.value||document.querySelector('#pgo')?.disabled)return false;if(document.body.classList.contains('inra'))return false;if(window.__ptPage==='_admin'||window.__ptPage==='_orgedit')return false;if(document.querySelector('#drshift')){try{drCapture();if(drDirty())return false;}catch(e){return false;}}if(document.querySelector('iframe[title="Pipeline Locator"]'))return false;if(document.querySelector('#fmtmain textarea,#fmtmain input:not([type=checkbox]),#patmain input[type=file]'))return false;return true;}
