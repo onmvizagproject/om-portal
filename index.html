@@ -699,7 +699,7 @@ D.mb=(ra,c)=>{const m=ra.m,t=ra.t;
   const q=+ra.qty[it.id]||0;
   if(it.k==='G')body+=`<tr class="gr"><td class="c">${esc(it.s)}</td><td colspan="5">${esc(it.d)}</td></tr>`;
   else if(it.k==='H')body+=`<tr class="ph"><td></td><td class="c">${esc(it.s)}</td><td colspan="4">${esc(it.d||'')}</td></tr>`;
-  else body+=`<tr><td></td><td class="c">${esc(it.s)}</td><td>${esc(it.d)}</td><td class="c">${esc(it.u)}</td><td class="r">${q?fq(q):''}</td><td class="c">${q>0?'Report attached':'-'}</td></tr>`;});
+  else body+=`<tr><td></td><td class="c">${esc(it.s)}</td><td>${esc(it.d)}</td><td class="c">${esc(it.u)}</td><td class="c">${q?fq(q):''}</td><td class="c">${q>0?'Report attached':'-'}</td></tr>`;});
  return HEADER(m.siteB,hd(ra,'mb'),ra)+infoGrid([['Name of Department',esc(m.dept),'RA Bill No',esc(t.raNo)+' &nbsp; <b>Bill Date</b> '+fd(t.billDate)],['Name of Work',esc(m.work),'Bill No',esc(billNo(ra))],['Name of contractor',esc(m.contractor),'Period of work',fd(t.start)+' to '+fd(t.end)],['Date of measurement',fd(measDate(ra)),'Work Order No / Date',esc(m.woNo)+' / '+esc(fd(m.woDate))],['','','PO Number',esc(t.po)]])+
  `<table><thead><tr><th style="width:6%">Line Item No</th><th style="width:7%">Service No</th><th>Item description</th><th style="width:6%">Unit</th><th style="width:9%">Qty</th><th style="width:12%">Remarks Qty (Ref)</th></tr></thead><tbody>${body}</tbody></table>`+sigBlockL(m,t)};
 D.abs=(ra,c)=>{const m=ra.m,t=ra.t;
@@ -709,7 +709,7 @@ D.abs=(ra,c)=>{const m=ra.m,t=ra.t;
   else if(it.k==='H')body+=`<tr class="ph"><td></td><td class="c">${esc(it.s)}</td><td colspan="6">${esc(it.d||'')}</td></tr>`;
   else body+=`<tr><td></td><td class="c">${esc(it.s)}</td><td>${esc(it.d)}</td><td class="c">${esc(it.u)}</td><td class="r">${money(r.rate)}</td><td class="r">${r.q?fq(r.q):''}</td><td class="r">${r.q?money(r.ab):''}</td><td class="c">${r.q>0?'Report attached':'-'}</td></tr>`;});
  return HEADER(m.siteB,hd(ra,'abs'),ra)+hdrFields(ra)+
- `<table><thead><tr><th style="width:6%">Line Item No</th><th style="width:7%">Service No</th><th>Item description</th><th style="width:5%">Unit</th><th style="width:9%">Rate</th><th style="width:8%">Quantity</th><th style="width:12%">Amount</th><th style="width:10%">Remarks</th></tr></thead><tbody>${body}<tr class="gr"><td colspan="6" class="b">Total Value of work done in This RA Bill</td><td class="r b">${money(c.absT)}</td><td></td></tr></tbody></table>`+sigBlockL(m,t)};
+ `<table><thead><tr><th style="width:6%">Line Item No</th><th style="width:7%">Service No</th><th>Item description</th><th style="width:5%">Unit</th><th style="width:9%">Rate</th><th style="width:8%">Quantity</th><th style="width:12%">Amount</th><th style="width:10%">Remarks</th></tr></thead><tbody>${body}<tr class="gr"><td colspan="6" class="b" style="text-align:right;font-size:13px;padding:12px 8px">Total Value of work done in This RA Bill</td><td colspan="2" class="r b" style="font-size:13px;padding:12px 8px">${money(c.absT)}</td></tr></tbody></table>`+sigBlockL(m,t)};
 D.p12=(ra,c)=>{const m=ra.m,t=ra.t;
  let body='';itemsFor98(ra).forEach((it,i)=>{if(it.k==='B'&&DB.print.only&&!(+ra.qty[it.id]>0))return;if(it.k==='H'&&DB.print.only)return;
   const r=c.rows[i];
@@ -745,7 +745,7 @@ D.ses=(ra,c)=>{const m=ra.m,t=ra.t;const [S,M]=sesLists(ra,c);
  const tbl=(L,none)=>L.length?`<table><thead><tr><th>S.No</th><th>Service No</th><th>Description</th><th>Unit</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${L.map(([it,r],i)=>`<tr><td class="c">${i+1}</td><td class="c">${esc(it.s)}</td><td>${esc(it.d)}</td><td class="c">${esc(it.u)}</td><td class="r">${fq(r.q)}</td><td class="r">${money(r.rate)}</td><td class="r">${money(r.ta)}</td></tr>`).join('')}<tr class="gr"><td colspan="6">Total</td><td class="r">${money(L.reduce((a,x)=>a+x[1].ta,0))}</td></tr></tbody></table>`:`<p>${none}</p>`;
  return HEADER(m.siteB,hd(ra,'ses'),ra)+infoGrid([['SES No',esc(t.sesNo),'Bill No',esc(billNo(ra))],['Work Order No / Date',esc(m.woNo)+' / '+esc(fd(m.woDate)),'PO Number',esc(t.po)],['Name of Contractor',esc(m.contractor),'Vendor Code',esc(m.vendor)],['Name of Work',esc(m.work),'Period',fd(t.start)+' to '+fd(t.end)]])+
  `<p class="b" style="margin:8px 0 3px">A. Service Entry Sheet (SES) - services executed this bill</p>`+tbl(S,'No services executed in this bill.')+`<p class="b" style="margin:10px 0 3px">B. Material Entry Sheet (MES) - materials supplied under contractor's scope this bill</p>`+tbl(M,'No materials supplied in this bill.')+
- `<table style="margin-top:8px"><tr><td class="b">Total (A + B) before GST</td><td class="r b" style="width:22%">${money(c.E12)}</td></tr></table><div style="display:flex;justify-content:space-between;margin-top:34px"><div>Contractor's Signature &amp; Date<br>${esc(m.contractor)}</div><div style="text-align:right">${esc(t.eicName)} / EIC</div></div>`};
+ `<table style="margin-top:8px"><tr><td class="b">Total (A + B) before GST</td><td class="r b" style="width:22%">${money(c.E12)}</td></tr></table>`+sigBlockL(m,t)};
 function manRows(ra,c){
  const months=(()=>{const a=new Date(ra.t.start),b=new Date(ra.t.end);if(isNaN(a)||isNaN(b))return 1;return Math.max(1,Math.round(((b-a)/864e5+1)/30.4))})();
  return itemsFor98(ra).map((it,i)=>[it,i]).filter(([it])=>it.k==='B'&&MANP.includes(+it.s)).map(([it,i])=>{const r=c.rows[i];const ov=ra.manp[it.id];const nos=(ov!==undefined&&ov!=='')?+ov:(r.q>0?Math.round(r.q/months*100)/100:0);return{it,mm:r.q,nos,months}});
@@ -757,14 +757,30 @@ D.decl=(ra,c)=>{const m=ra.m,t=ra.t;const rows=manRows(ra,c).filter(x=>x.mm>0||x
 /* r11244: signature/date block as on the signed paper - contractor bottom-left, EIC bottom-right, Signature/Date labels at far left */
 function sigBlockL(m,t){return `<table class="sig sigt"><tr><td class="sl"><b>Signature</b><br><br><br><br><br><b>Date</b></td><td class="nm"><b>${esc(m.contractor)}</b></td><td class="nm"><b>${esc(t.eicName)}</b><br>M (CGD)<br>Engineer-In-Charge</td></tr></table>`}
 
+/* r11247: Abstract total row highlight + MB Qty column centered - label right-aligned, amount merged across Remarks, taller, +1pt
+   r11246: merge the Line Item No cell across each group run - the number shows once, centered, and is rebuilt on every printed page */
+function mergeGroupCells(rows, enter){
+ let start=0;
+ for(let i=1;i<=rows.length;i++){
+  if(i===rows.length||(rows[i].classList.contains('gr')&&!rows[i].classList.contains('cont'))){
+   const first=rows[start],c0=first.cells[0];
+   if(c0&&(first.classList.contains('gr')||enter)){
+    if(!c0.textContent.trim()&&enter){c0.textContent=enter;c0.classList.add('c')}
+    if(i-start>1){c0.rowSpan=i-start;c0.style.verticalAlign='middle';for(let j=start+1;j<i;j++)rows[j].deleteCell(0)}
+   }
+   start=i;
+  }
+ }
+}
+
 /* r11244: landscape print paginator - the line-item number repeats (centered) on every page a table continues onto, every page keeps blank stamp/sign space at the bottom, and the signature block never stands alone on a page */
 function paginatePrintArea(){
  const pa=$('#print-area');if(!pa||pa.dataset.paged==='1')return;pa.dataset.paged='1';
  const sd=pa.style.display;pa.style.display='block';pa.style.visibility='hidden';pa.style.position='absolute';pa.style.left='0';pa.style.top='0';
- try{$$('#print-area section.doc.L').forEach(sec=>{try{paginateL(sec)}catch(e){console.warn('paginateL',e)}})}finally{pa.style.display=sd;pa.style.visibility='';pa.style.position='';pa.style.left='';pa.style.top=''}
+ try{$$('#print-area section.doc').forEach(sec=>{try{paginateL(sec)}catch(e){console.warn('paginateL',e)}})}finally{pa.style.display=sd;pa.style.visibility='';pa.style.position='';pa.style.left='';pa.style.top=''}
 }
 function paginateL(sec){
- const MM=96/25.4,PAGE_H=(210-16)*MM,SIG_H=14*MM;
+ const MM=96/25.4,LAND=sec.classList.contains('L'),PAGE_H=((LAND?210:297)-16)*MM,SIG_H=14*MM;
  const tbl=[...sec.querySelectorAll('table')].find(t=>t.tHead&&/Line Item No/.test(t.tHead.textContent));
  if(!tbl)return;
  const padTop=parseFloat(getComputedStyle(sec).paddingTop)||0;
@@ -809,20 +825,7 @@ function paginateL(sec){
  if(footerH>rem)newPage();
  const last=pages[pages.length-1];
  if(last.rows.length===0&&pages.length>1){const prev=pages[pages.length-2];const mv=Math.min(2,prev.rows.length);last.rows.unshift(...prev.rows.splice(prev.rows.length-mv,mv));if(!prev.rows.length&&pages.length>2)pages.splice(pages.length-2,1)}
- /* merge the Line Item No cell across each group run on every page; the number shows once, centered, on every page */
- pages.forEach(pg=>{
-  const rs=pg.rows;let start=0;
-  for(let i=1;i<=rs.length;i++){
-   if(i===rs.length||(rs[i].classList.contains('gr')&&!rs[i].classList.contains('cont'))){
-    const first=rs[start],c0=first.cells[0];
-    if(c0&&(first.classList.contains('gr')||pg.enter)){
-     if(!c0.textContent.trim()&&pg.enter){c0.textContent=pg.enter;c0.classList.add('c')}
-     if(i-start>1){c0.rowSpan=i-start;c0.style.verticalAlign='middle';for(let j=start+1;j<i;j++)rs[j].deleteCell(0)}
-    }
-    start=i;
-   }
-  }
- });
+ pages.forEach(pg=>mergeGroupCells(pg.rows,pg.enter));
  const frag=document.createDocumentFragment();
  pages.forEach((pg,i)=>{const d=document.createElement('div');if(i<pages.length-1)d.style.breakAfter='page';const nt=tbl.cloneNode(false);nt.appendChild(tbl.tHead.cloneNode(true));const nb=document.createElement('tbody');pg.rows.forEach(r=>nb.appendChild(r));nt.appendChild(nb);d.appendChild(nt);frag.appendChild(d)});
  const lastDiv=frag.lastChild;tail.forEach(r=>lastDiv.querySelector('tbody').appendChild(r));footers.forEach(f=>lastDiv.appendChild(f));
@@ -961,7 +964,7 @@ function drawDocs(){
  $('#pOne').onclick=()=>printDocs([curDoc]);$('#pSel').onclick=()=>printDocs(DOCS.map(d=>d[0]).filter(k=>sel.has(k)));
  stickLastRow();
 }
-function showDoc(k){curDoc=k;drawDocs();const ra=R(),c=calc(ra);$('#pvin').innerHTML=docHTML(ra,k,c);fit()}
+function showDoc(k){curDoc=k;drawDocs();const ra=R(),c=calc(ra);$('#pvin').innerHTML=docHTML(ra,k,c);const pt=[...document.querySelectorAll('#pvin table')].find(x=>x.tHead&&/Line Item No/.test(x.tHead.textContent));if(pt)mergeGroupCells([...pt.tBodies[0].rows],'');fit()}
 function fit(){const pv=$('#pv'),inn=$('#pvin');if(!pv||!inn)return;inn.style.transform='none';const d=inn.firstElementChild;if(!d)return;const w=d.offsetWidth+0,avail=pv.clientWidth-16,s=Math.min(1,avail/w);inn.style.transform=`scale(${s})`;inn.style.width=w+'px';pv.style.height=(inn.offsetHeight*s+16)+'px'}
 function printDocs(keys){if(!keys.length)return toast('Tick at least one document');const ra=R(),c=calc(ra);$('#print-area').innerHTML=keys.map(k=>docHTML(ra,k,c)).join('');paginatePrintArea();setTimeout(()=>window.print(),150)}
 window.addEventListener('resize',fit);
@@ -5870,7 +5873,7 @@ function loginLabels147(){const select=document.getElementById('prl');if(!select
 
 <script>
 /* Item148: one visible-screen update owner, bounded checks and safe automatic refresh. */
-window.__APP_REV148='iocl-portal-shell-v5.99.15-r11245';
+window.__APP_REV148='iocl-portal-shell-v5.99.15-r11247';
 const UPDATE148=(()=>{if(!('serviceWorker' in navigator)||location.protocol==='file:')return null;let reg=null,job=null,reloading=false,ready=false,changed=false,newer148=false;
  function paint(text,percent){document.getElementById('updateGate94')?.remove();let box=document.getElementById('update54');if(!box){box=document.createElement('div');box.id='update54';box.setAttribute('role','status');document.body.appendChild(box);}box.hidden=false;progressBar74(box,text,percent);}
  function safe(){if(document.hidden||p96Connecting||window.__wfWorking140||window.__wfWorking104||window.__wfWorking135||drSaveSend122Busy||b99Busy||b99Running)return false;if(document.querySelector('[role=dialog],[role=alertdialog],dialog[open],#fmtview,#drlocmodal82'))return false;const pcn148=document.querySelector('#pcn');if(pcn148&&!pcn148.hidden&&[...pcn148.querySelectorAll('input,textarea')].some(x=>x.dataset.u148&&(x.value||'').trim()))return false;if(document.querySelector('#ppw')?.value||document.querySelector('#pgo')?.disabled)return false;if(document.body.classList.contains('inra'))return false;if(window.__ptPage==='_admin'||window.__ptPage==='_orgedit')return false;if(document.querySelector('#drshift')){try{drCapture();if(drDirty())return false;}catch(e){return false;}}if(document.querySelector('iframe[title="Pipeline Locator"]'))return false;if(document.querySelector('#fmtmain textarea,#fmtmain input:not([type=checkbox]),#patmain input[type=file]'))return false;return true;}
