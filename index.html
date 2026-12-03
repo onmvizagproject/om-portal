@@ -103,6 +103,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid #7fb0ec;border-color:#
 .doc .lh-f .lh-cin{font-size:10.5px;margin-top:.8mm}
 .doc .lh-f .lh-ad{font-size:11.5px;font-weight:700;margin-top:.5mm}
 .sal{float:right;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--brand);user-select:none}
+.doc th.cg1,.doc td.cg1{background:#edf2f8}.doc th.cg2,.doc td.cg2{background:#fbf3e4}.doc th.cg3,.doc td.cg3{background:#ecf6ee}
 .doc .nb td,.doc table.nb{border:0}.doc .r{text-align:right}.doc .c{text-align:center}.doc .b{font-weight:700}
 .doc tr{page-break-inside:avoid}.doc thead{display:table-header-group}
 .doc .sig{margin-top:26px;text-align:right;line-height:1.5}.doc .sig.l{text-align:left}
@@ -117,7 +118,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid #7fb0ec;border-color:#
 }
 #print-area{display:none}
 @media(max-width:700px){.bar{padding:6px 8px;gap:10px;font-size:11px}.bar b{font-size:13px}.bar .hm{display:none}}
-.doc .sig{break-inside:avoid}.doc table.sig{margin-top:10px;text-align:left;width:100%}.doc table.sig td{height:88px;vertical-align:bottom;text-align:left}.doc table.sig td.sl{vertical-align:top;width:12%}.lfoot{break-inside:avoid}
+.doc .sig{break-inside:avoid}.doc table.sig{margin-top:10px;text-align:left;width:100%}.doc table.sig td{height:112px;vertical-align:bottom;text-align:center;padding-bottom:10px}.doc table.sig td.sl{vertical-align:top;text-align:left;width:10%}.doc table.sig td.nm{width:45%}.lfoot{break-inside:avoid}
 .doc.L{font-size:11px}.doc.L .sig{margin-top:10px;line-height:1.35}.doc.L h2{margin:3px 0}.doc.L .sig br:first-child{display:none}
 
 #portal{display:none;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1c2430}
@@ -714,10 +715,10 @@ D.p12=(ra,c)=>{const m=ra.m,t=ra.t;
   const r=c.rows[i];
   if(it.k==='G')body+=`<tr class="gr"><td class="c">${esc(it.s)}</td><td colspan="11">${esc(it.d)}</td></tr>`;
   else if(it.k==='H')body+=`<tr class="ph"><td></td><td class="c">${esc(it.s)}</td><td colspan="10">${esc(it.d||'')}</td></tr>`;
-  else body+=`<tr><td></td><td class="c">${esc(it.s)}</td><td>${esc(it.d)}</td><td class="c">${esc(it.u)}</td><td class="r">${money(r.rate)}</td><td class="r">${fq(r.p)}</td><td class="r">${money(r.pa)}</td><td class="r">${r.q?fq(r.q):''}</td><td class="r">${r.q?money(r.ta):''}</td><td class="r">${fq(r.uq)}</td><td class="r">${money(r.ua)}</td><td class="c">${r.q>0?'Report Attached':'-'}</td></tr>`;});
+  else body+=`<tr><td></td><td class="c">${esc(it.s)}</td><td>${esc(it.d)}</td><td class="c">${esc(it.u)}</td><td class="r">${money(r.rate)}</td><td class="r cg1">${fq(r.p)}</td><td class="r cg1">${money(r.pa)}</td><td class="r cg2">${r.q?fq(r.q):''}</td><td class="r cg2">${r.q?money(r.ta):''}</td><td class="r cg3">${fq(r.uq)}</td><td class="r cg3">${money(r.ua)}</td><td class="c">${r.q>0?'Report Attached':'-'}</td></tr>`;});
  return HEADER(m.siteB,hd(ra,'p12'),ra)+hdrFields(ra)+
- `<table><thead><tr><th rowspan="2" style="width:4%">Line Item No</th><th rowspan="2" style="width:5%">Service No</th><th rowspan="2">Item description</th><th rowspan="2" style="width:4%">Unit</th><th rowspan="2" style="width:7%">Rate</th><th colspan="2">Upto previous RA Bill</th><th colspan="2">This RA Bill</th><th colspan="2">Upto date</th><th rowspan="2" style="width:7%">Remarks</th></tr><tr><th style="width:5%">Qty</th><th style="width:8%">Amount</th><th style="width:5%">Qty</th><th style="width:8%">Amount</th><th style="width:5%">Qty</th><th style="width:8%">Amount</th></tr></thead><tbody>${body}<tr class="gr"><td colspan="6" class="b">Total Value</td><td class="r">${money(c.prevT)}</td><td></td><td class="r">${money(c.thisT)}</td><td></td><td class="r">${money(c.uptoT)}</td><td></td></tr></tbody></table>`+
- `<div class="lfoot"><table style="margin-top:8px;width:60%;font-weight:700"><tr><td>Entered in SAP: ${esc(t.sesNo)}</td><td>Total Value of work done Upto Date RA Bill Rs.</td><td class="r">${money(c.E10)}</td></tr><tr><td></td><td>Total Value of work done previous RA Bill Rs.</td><td class="r">${money(c.E11)}</td></tr><tr><td></td><td>Total Value of work done This RA Bill Rs.</td><td class="r">${money(c.E12)}</td></tr></table>`+sigBlockL(m,t)+`</div>`};
+ `<table><thead><tr><th rowspan="2" style="width:4%">Line Item No</th><th rowspan="2" style="width:5%">Service No</th><th rowspan="2">Item description</th><th rowspan="2" style="width:4%">Unit</th><th rowspan="2" style="width:7%">Rate</th><th colspan="2" class="cg1">Upto previous RA Bill</th><th colspan="2" class="cg2">This RA Bill</th><th colspan="2" class="cg3">Upto date</th><th rowspan="2" style="width:7%">Remarks</th></tr><tr><th style="width:5%" class="cg1">Qty</th><th style="width:8%" class="cg1">Amount</th><th style="width:5%" class="cg2">Qty</th><th style="width:8%" class="cg2">Amount</th><th style="width:5%" class="cg3">Qty</th><th style="width:8%" class="cg3">Amount</th></tr></thead><tbody>${body}<tr class="gr"><td colspan="6" class="b">Total Value</td><td class="r cg1">${money(c.prevT)}</td><td></td><td class="r cg2">${money(c.thisT)}</td><td></td><td class="r cg3">${money(c.uptoT)}</td><td></td></tr></tbody></table>`+
+ `<div class="lfoot"><table style="margin-top:8px;font-weight:700"><tr><td rowspan="3" style="width:52%;vertical-align:top">Entered in SAP: ${esc(t.sesNo)}</td><td>Total Value of work done Upto Date RA Bill Rs.</td><td class="r" style="width:13%">${money(c.E10)}</td></tr><tr><td>Total Value of work done previous RA Bill Rs.</td><td class="r">${money(c.E11)}</td></tr><tr><td>Total Value of work done This RA Bill Rs.</td><td class="r">${money(c.E12)}</td></tr></table>`+sigBlockL(m,t)+`</div>`};
 D.p3=(ra,c)=>{const m=ra.m,t=ra.t;const dd=k=>{const v=+ra.ded[k]||0;return v?money(v):''};
  const rows=[['Total upto date value of work done',c.E10],['Total value of work done as per Previous RA bill',c.E11],['Total Value of work done in this RA bill (1 - 2)',c.E12],[`Tax payable as per tax invoice. (IGST ${m.gst} %)`,c.E13]];
  const ded=[[`Deduction against Security Deposit @ ${t.sdPct}% of value of work executed.`,c.sd],['Recovery against Mobilisation advance',dd('mob')],[`Income tax, TDS @ ${t.tdsPct}% of total bill`,c.tds],[`GST TDS @ ${t.gstTdsPct}% of total bill`,c.gtds],['Labour Cess @ 1% of total bill',dd('lab')],['Building and construction cess @ 1% of value of civil work executed.',dd('bocw')],['Recovery against materials',dd('mat')],['Water charges',dd('wat')],['Electricity Charges',dd('ele')],[DEDK[7][1],dd('oth')],['Any other deductions (if applicable)',c.p3other?money(c.p3other):'']];
@@ -754,7 +755,7 @@ D.decl=(ra,c)=>{const m=ra.m,t=ra.t;const rows=manRows(ra,c).filter(x=>x.mm>0||x
  (rows.length?`<table><thead><tr><th>S.No</th><th>Category of manpower</th><th>Service No</th><th>Man-months billed (as per MB)</th><th>Avg. nos. deployed</th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td class="c">${i+1}</td><td>${esc(x.it.d)}</td><td class="c">${esc(x.it.s)}</td><td class="r">${fq(x.mm)}</td><td class="r">${fq(x.nos)}</td></tr>`).join('')}<tr class="gr"><td colspan="3">Total</td><td class="r">${fq(rows.reduce((a,x)=>a+x.mm,0))}</td><td class="r">${fq(rows.reduce((a,x)=>a+x.nos,0))}</td></tr></tbody></table>`:`<p><i>No manpower quantities entered in the Measurement Book for this bill.</i></p>`)+
  `<p style="margin-top:10px">I / We further declare that:</p><ol style="line-height:1.6"><li>The manpower billed has actually been deployed as per the contractual manpower norms and the Engineer-In-Charge's instructions.</li><li>Wages have been paid to all workers not less than the minimum wages applicable under the Minimum Wages Act, and wage registers are maintained.</li><li>PF and ESIC contributions (or Workmen Compensation insurance) have been deducted and deposited for all eligible employees.</li><li>Every worker is enrolled under PMJJBY and PMSBY.</li><li>There is no dues pending to the workers for the period of this bill.</li>${ra.declExtra?ra.declExtra.split('\n').filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join(''):''}</ol><div style="display:flex;justify-content:space-between;margin-top:40px"><div>Date: ${fd(t.billDate)}<br>Place: ${esc(t.sigPlace)}</div><div style="text-align:right">Signature of Authorised Signatory<br><b>For ${esc(m.contractor)}</b></div></div>`};
 /* r11244: signature/date block as on the signed paper - contractor bottom-left, EIC bottom-right, Signature/Date labels at far left */
-function sigBlockL(m,t){return `<table class="sig sigt"><tr><td class="sl"><b>Signature</b><br><br><br><br><br><b>Date</b></td><td><b>${esc(m.contractor)}</b></td><td><b>${esc(t.eicName)}</b><br>M (CGD)<br>Engineer-In-Charge</td></tr></table>`}
+function sigBlockL(m,t){return `<table class="sig sigt"><tr><td class="sl"><b>Signature</b><br><br><br><br><br><b>Date</b></td><td class="nm"><b>${esc(m.contractor)}</b></td><td class="nm"><b>${esc(t.eicName)}</b><br>M (CGD)<br>Engineer-In-Charge</td></tr></table>`}
 
 /* r11244: landscape print paginator - the line-item number repeats (centered) on every page a table continues onto, every page keeps blank stamp/sign space at the bottom, and the signature block never stands alone on a page */
 function paginatePrintArea(){
@@ -763,7 +764,7 @@ function paginatePrintArea(){
  try{$$('#print-area section.doc.L').forEach(sec=>{try{paginateL(sec)}catch(e){console.warn('paginateL',e)}})}finally{pa.style.display=sd;pa.style.visibility='';pa.style.position='';pa.style.left='';pa.style.top=''}
 }
 function paginateL(sec){
- const MM=96/25.4,PAGE_H=(210-16)*MM,SIG_H=22*MM;
+ const MM=96/25.4,PAGE_H=(210-16)*MM,SIG_H=14*MM;
  const tbl=[...sec.querySelectorAll('table')].find(t=>t.tHead&&/Line Item No/.test(t.tHead.textContent));
  if(!tbl)return;
  const padTop=parseFloat(getComputedStyle(sec).paddingTop)||0;
@@ -777,7 +778,7 @@ function paginateL(sec){
  const chop=(r,firstAvail)=>{
   const cells=[...r.cells];let di=0,best=-1;cells.forEach((td,i)=>{const l=td.textContent.length;if(l>best){best=l;di=i}});
   const words=cells[di].textContent.split(/(\s+)/);const out=[];let avail=firstAvail,idx=0,first=true;
-  const mk=(cnt,cont)=>{const c=r.cloneNode(true);c.cells[di].textContent=words.slice(idx,idx+cnt).join('');if(cont)[...c.cells].forEach((td,i)=>{if(i!==di&&i>1)td.textContent=''});return c};
+  const mk=(cnt,cont)=>{const c=r.cloneNode(true);c.cells[di].textContent=words.slice(idx,idx+cnt).join('');if(cont){c.classList.add('cont');[...c.cells].forEach((td,i)=>{if(i!==di&&i>1)td.textContent=''})}return c};
   while(idx<words.length){
    let lo=1,hi=words.length-idx,ok=0;
    while(lo<=hi){const mid=(lo+hi)>>1;if(mh(mk(mid,!first))<=avail){ok=mid;lo=mid+1}else hi=mid-1}
@@ -808,7 +809,20 @@ function paginateL(sec){
  if(footerH>rem)newPage();
  const last=pages[pages.length-1];
  if(last.rows.length===0&&pages.length>1){const prev=pages[pages.length-2];const mv=Math.min(2,prev.rows.length);last.rows.unshift(...prev.rows.splice(prev.rows.length-mv,mv));if(!prev.rows.length&&pages.length>2)pages.splice(pages.length-2,1)}
- pages.forEach((pg,i)=>{if(!i)return;const f=pg.rows[0];if(f&&!f.classList.contains('gr')&&pg.enter){f.cells[0].textContent=pg.enter;f.cells[0].classList.add('c')}});
+ /* merge the Line Item No cell across each group run on every page; the number shows once, centered, on every page */
+ pages.forEach(pg=>{
+  const rs=pg.rows;let start=0;
+  for(let i=1;i<=rs.length;i++){
+   if(i===rs.length||(rs[i].classList.contains('gr')&&!rs[i].classList.contains('cont'))){
+    const first=rs[start],c0=first.cells[0];
+    if(c0&&(first.classList.contains('gr')||pg.enter)){
+     if(!c0.textContent.trim()&&pg.enter){c0.textContent=pg.enter;c0.classList.add('c')}
+     if(i-start>1){c0.rowSpan=i-start;c0.style.verticalAlign='middle';for(let j=start+1;j<i;j++)rs[j].deleteCell(0)}
+    }
+    start=i;
+   }
+  }
+ });
  const frag=document.createDocumentFragment();
  pages.forEach((pg,i)=>{const d=document.createElement('div');if(i<pages.length-1)d.style.breakAfter='page';const nt=tbl.cloneNode(false);nt.appendChild(tbl.tHead.cloneNode(true));const nb=document.createElement('tbody');pg.rows.forEach(r=>nb.appendChild(r));nt.appendChild(nb);d.appendChild(nt);frag.appendChild(d)});
  const lastDiv=frag.lastChild;tail.forEach(r=>lastDiv.querySelector('tbody').appendChild(r));footers.forEach(f=>lastDiv.appendChild(f));
@@ -5856,7 +5870,7 @@ function loginLabels147(){const select=document.getElementById('prl');if(!select
 
 <script>
 /* Item148: one visible-screen update owner, bounded checks and safe automatic refresh. */
-window.__APP_REV148='iocl-portal-shell-v5.99.15-r11244';
+window.__APP_REV148='iocl-portal-shell-v5.99.15-r11245';
 const UPDATE148=(()=>{if(!('serviceWorker' in navigator)||location.protocol==='file:')return null;let reg=null,job=null,reloading=false,ready=false,changed=false,newer148=false;
  function paint(text,percent){document.getElementById('updateGate94')?.remove();let box=document.getElementById('update54');if(!box){box=document.createElement('div');box.id='update54';box.setAttribute('role','status');document.body.appendChild(box);}box.hidden=false;progressBar74(box,text,percent);}
  function safe(){if(document.hidden||p96Connecting||window.__wfWorking140||window.__wfWorking104||window.__wfWorking135||drSaveSend122Busy||b99Busy||b99Running)return false;if(document.querySelector('[role=dialog],[role=alertdialog],dialog[open],#fmtview,#drlocmodal82'))return false;const pcn148=document.querySelector('#pcn');if(pcn148&&!pcn148.hidden&&[...pcn148.querySelectorAll('input,textarea')].some(x=>x.dataset.u148&&(x.value||'').trim()))return false;if(document.querySelector('#ppw')?.value||document.querySelector('#pgo')?.disabled)return false;if(document.body.classList.contains('inra'))return false;if(window.__ptPage==='_admin'||window.__ptPage==='_orgedit')return false;if(document.querySelector('#drshift')){try{drCapture();if(drDirty())return false;}catch(e){return false;}}if(document.querySelector('iframe[title="Pipeline Locator"]'))return false;if(document.querySelector('#fmtmain textarea,#fmtmain input:not([type=checkbox]),#patmain input[type=file]'))return false;return true;}
