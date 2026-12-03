@@ -646,9 +646,17 @@ function HEADER(site,title,ra){
 }
 function sigBlock(ra,cls){return `<div class="sig ${cls||''}"><br><br>${esc(ra.t.eicName)} / EIC</div>`}
 function infoGrid(rows){ // rows: [[l,v,l2,v2]]
- /* r11239: right bill/PO block = independent compact rows in its own panel; blank rows dropped */
+ /* r11240: left and right blocks row-aligned as one grid; extra right rows span under the longest left value (Name of Work); blank rows dropped */
  const L=rows.filter(r=>r[0]!==''||r[1]!==''),Rr=rows.filter(r=>r.length>2&&(r[2]!==''||r[3]!==''));
- return `<table style="margin-bottom:6px"><tr><td style="border:0;padding:0;width:66%;vertical-align:top"><table style="margin:0">${L.map(r=>`<tr><td class="b" style="width:27%">${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table></td><td style="border:0;padding:0;width:34%;vertical-align:top"><table style="margin:0;margin-left:-1px">${Rr.map(r=>`<tr><td class="b" style="width:52%">${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</table></td></tr></table>`;
+ const n=L.length;let left=Rr.length;const spans=new Array(n).fill(0);
+ for(let i=0;i<n&&left>0;i++){spans[i]=1;left--}
+ while(left>0){let bi=0;for(let i=1;i<n;i++)if(String(L[i][1]).length>String(L[bi][1]).length)bi=i;spans[bi]++;left--}
+ let ri=0,out='';
+ L.forEach((lr,i)=>{const sp=spans[i]||1;
+  for(let k=0;k<sp;k++){const rr=Rr[ri++];out+='<tr>';
+   if(k===0)out+=`<td class="b" style="width:18%" rowspan="${sp}">${lr[0]}</td><td style="width:48%" rowspan="${sp}">${lr[1]}</td>`;
+   out+=`<td class="b" style="width:17%">${rr?rr[2]:''}</td><td style="width:17%">${rr?rr[3]:''}</td></tr>`}});
+ return `<table style="margin-bottom:6px">${out}</table>`;
 }
 function hdrFields(ra,c,extra){
  const m=ra.m,t=ra.t;
@@ -5777,7 +5785,7 @@ function loginLabels147(){const select=document.getElementById('prl');if(!select
 
 <script>
 /* Item148: one visible-screen update owner, bounded checks and safe automatic refresh. */
-window.__APP_REV148='iocl-portal-shell-v5.99.15-r11239';
+window.__APP_REV148='iocl-portal-shell-v5.99.15-r11240';
 const UPDATE148=(()=>{if(!('serviceWorker' in navigator)||location.protocol==='file:')return null;let reg=null,job=null,reloading=false,ready=false,changed=false,newer148=false;
  function paint(text,percent){document.getElementById('updateGate94')?.remove();let box=document.getElementById('update54');if(!box){box=document.createElement('div');box.id='update54';box.setAttribute('role','status');document.body.appendChild(box);}box.hidden=false;progressBar74(box,text,percent);}
  function safe(){if(document.hidden||p96Connecting||window.__wfWorking140||window.__wfWorking104||window.__wfWorking135||drSaveSend122Busy||b99Busy||b99Running)return false;if(document.querySelector('[role=dialog],[role=alertdialog],dialog[open],#fmtview,#drlocmodal82'))return false;const pcn148=document.querySelector('#pcn');if(pcn148&&!pcn148.hidden&&[...pcn148.querySelectorAll('input,textarea')].some(x=>x.dataset.u148&&(x.value||'').trim()))return false;if(document.querySelector('#ppw')?.value||document.querySelector('#pgo')?.disabled)return false;if(document.body.classList.contains('inra'))return false;if(window.__ptPage==='_admin'||window.__ptPage==='_orgedit')return false;if(document.querySelector('#drshift')){try{drCapture();if(drDirty())return false;}catch(e){return false;}}if(document.querySelector('iframe[title="Pipeline Locator"]'))return false;if(document.querySelector('#fmtmain textarea,#fmtmain input:not([type=checkbox]),#patmain input[type=file]'))return false;return true;}
