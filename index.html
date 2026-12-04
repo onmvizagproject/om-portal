@@ -941,7 +941,7 @@ function importDB(){const i=document.createElement('input');i.type='file';i.acce
 /* Details */
 function drawDetails(){
  const ra=R();const c=calc(ra);
- $('#tab-details').innerHTML=`<div class="card"><h3>This bill - temporary details</h3><div class="grid">${TF.map(f=>field('t.'+f[0],f[1],f[2])).join('')}</div><div class="grid" style="margin-top:8px"><label class="f">Bill type<select data-bt><option value="man">Man bill</option><option value="expense">Expense bill</option><option value="manexp">Man and Expense</option></select></label><label class="f">Workmen Compensation Policy submitted in RA No<select data-wc>${wcOpts(ra)}</select></label></div><p class="hint">Bill number: <b>${esc(billNo(ra))}</b> &nbsp;|&nbsp; Checklist prints "Submitted in this bill" for WC when the selected RA is this bill, else "Already Submitted in RA n".</p></div>
+ $('#tab-details').innerHTML=`<div class="card"><h3>This bill - temporary details</h3><div class="grid">${TF.map(f=>field('t.'+f[0],f[1],f[2])).join('')}</div><div class="grid" style="margin-top:8px"><label class="f">Bill type<select data-bt><option value="man">Manpower Bill</option><option value="expense">Expense Bill</option><option value="manexp">Manpower and Expense</option></select></label><label class="f">Workmen Compensation Policy submitted in RA No<select data-wc>${wcOpts(ra)}</select></label></div><p class="hint">Bill number: <b>${esc(billNo(ra))}</b> &nbsp;|&nbsp; Checklist prints "Submitted in this bill" for WC when the selected RA is this bill, else "Already Submitted in RA n".</p></div>
  <div class="card"><h3>Deductions</h3><div class="grid">${DF.map(f=>field('t.'+f[0],f[1])).join('')}</div><p class="hint">Other deductions (amount in Rs). Leave 0 if not applicable.</p><div class="grid">${DEDK.map(([k,l])=>`<div style="border:1px solid var(--line);border-radius:10px;padding:8px"><div style="font-size:12px;font-weight:700;margin-bottom:4px">${esc(l.length>60?l.slice(0,58)+'...':l)}</div><div class="row"><label class="f" style="flex:1">This bill<input inputmode="decimal" data-d="ded.${k}"></label><label class="f" style="flex:1">Already made<input inputmode="decimal" data-d="dedPrev.${k}"></label></div></div>`).join('')}</div></div>
  <div class="card"><h3>Checklist status</h3><div class="grid">${CHECK.map((c,i)=>`<label class="f">${i+1}. ${esc(c.split('\n')[0].slice(0,60))}<select data-c="${i}">${['','Yes','No','N/A'].map(o=>`<option>${o}</option>`).join('')}</select></label>`).join('')}</div></div>
  <div class="card" id="mpc"><h3>Manpower (for Self Declaration)</h3><p class="hint">Auto from Measurement Book man-months. Type a number to override average nos. deployed.</p><div class="grid" id="mpg"></div><label class="f wide" style="margin-top:10px">Extra declaration points (one per line)<textarea rows="3" data-x="declExtra"></textarea></label></div>
@@ -1002,12 +1002,12 @@ function stickLastRow(){const g=$('#docsGrid');if(!g)return;const cs=[...g.child
 function drawDocs(){
  /* r11242: last checkbox row (Recovery/Invoice/Self Declaration) IS the sticky bar; small Print / Print All at its right end */
  const dkH=(d,i)=>`<div class="dk ${d[0]===curDoc?'on':''}"><input type="checkbox" data-s="${d[0]}" ${sel.has(d[0])?'checked':''}><span data-v="${d[0]}">${i+1}. ${esc(nm(R(),d[0]))}</span></div>`;
- $('#tab-docs').innerHTML=`<div class="card"><h3>Printouts - RA ${esc(R().t.raNo)}<label class="sal"><input type="checkbox" id="sAll"${sel.size===DOCS.length?' checked':''}><span>Select All</span></label></h3><div class="docs" id="docsGrid">${DOCS.map(dkH).join('')}<div class="pvbtns"><button class="btn org sm" id="pOne">Print</button><button class="btn sm" id="pSel">Print All</button></div><div class="pv" id="pv"><div class="pvin" id="pvin"></div></div></div></div>${raDocsCard()}`;
+ $('#tab-docs').innerHTML=`<div class="card"><h3>Printouts - RA ${esc(R().t.raNo)}<label class="sal"><input type="checkbox" id="sAll"${sel.size===DOCS.length?' checked':''}><span>Select All</span></label></h3><div class="docs" id="docsGrid">${DOCS.map(dkH).join('')}<div class="dk up52" id="upPo52"><span>&#8682; Upload PO</span>${(R().docs&&R().docs.po)?`<span class="upf">${esc(R().docs.po.name)}</span>`:''}</div><div class="dk up52" id="upSes52"><span>&#8682; Upload SES &amp; MES</span></div><input type="file" id="raPoInp" accept="application/pdf,.pdf" style="display:none"><input type="file" id="raSesInp" accept="application/pdf,.pdf" style="display:none"><div class="pvbtns"><button class="btn org sm" id="pOne">Print</button><button class="btn sm" id="pSel">Print All</button></div><div class="pv" id="pv"><div class="pvin" id="pvin"></div></div></div></div>`;
  $$('[data-s]').forEach(el=>el.onchange=()=>{el.checked?sel.add(el.dataset.s):sel.delete(el.dataset.s);if(curDoc==='check')showDoc('check')});
  const sa=$('#sAll');if(sa)sa.onchange=()=>{sel=sa.checked?new Set(DOCS.map(d=>d[0])):new Set();showDoc(curDoc)};
  $$('[data-v]').forEach(el=>el.onclick=()=>showDoc(el.dataset.v));$$('.dk').forEach(el=>el.onclick=e=>{if(e.target.closest('input'))return;const sp=el.querySelector('[data-v]');if(sp)showDoc(sp.dataset.v)});
  $('#pOne').onclick=()=>printDocs([curDoc]);$('#pSel').onclick=()=>printDocs(DOCS.map(d=>d[0]).filter(k=>sel.has(k)));
- stickLastRow();wireRaDocs();
+ stickLastRow();wireUpTiles();
 }
 function showDoc(k){curDoc=k;drawDocs();const ra=R(),c=calc(ra);$('#pvin').innerHTML=docHTML(ra,k,c);const pt=[...document.querySelectorAll('#pvin table')].find(x=>x.tHead&&/Line Item No/.test(x.tHead.textContent));if(pt)mergeGroupCells([...pt.tBodies[0].rows],'');fit()}
 function fit(){const pv=$('#pv'),inn=$('#pvin');if(!pv||!inn)return;inn.style.transform='none';const d=inn.firstElementChild;if(!d)return;const w=d.offsetWidth+0,avail=pv.clientWidth-16,s=Math.min(1,avail/w);inn.style.transform=`scale(${s})`;inn.style.width=w+'px';pv.style.height=(inn.offsetHeight*s+16)+'px'}
@@ -1109,7 +1109,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.15',APP_REV='r11252';
+const APP_VER='v5.99.15',APP_REV='r11254';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -5203,18 +5203,6 @@ setInterval(omAdmBar,1200);
 <script>
 /* r11252: SES & MES / PO permanent uploads per RA. Files live in Drive via backend rafile_* actions; only small metadata rides in ra.docs through the normal sync. */
 function raDocsOf(ra){if(!ra.docs)ra.docs={po:null,ses:[]};if(!Array.isArray(ra.docs.ses))ra.docs.ses=[];return ra.docs}
-function raDocsCard(){const ra=R();if(!ra)return'';const d=raDocsOf(ra);let rows='';
- if(d.po)rows+=`<div class="drow"><span class="tag">PO</span><span class="nm" data-dopen="po">${esc(d.po.name)}</span><span class="x"><button class="btn sm" data-ddl="po">Download</button><button class="btn sm" data-dpr="po">Print</button><button class="btn red sm" data-ddel="po">Remove</button></span></div>`;
- d.ses.forEach((f,i)=>{rows+=`<div class="drow"><span class="tag">SES/MES ${esc(f.sesNo)}</span><span class="nm" data-dopen="ses" data-i="${i}">${esc(f.name)}</span><span class="x"><button class="btn sm" data-ddl="ses" data-i="${i}">Download</button><button class="btn sm" data-dpr="ses" data-i="${i}">Print</button><button class="btn red sm" data-ddel="ses" data-i="${i}">Remove</button></span></div>`});
- return `<div class="card raDocs"><h4>SES &amp; MES / PO uploads - kept permanently</h4><div class="urow"><label class="btn org sm" for="raPoInp">Upload PO</label><input type="file" id="raPoInp" accept="application/pdf,.pdf" style="display:none"><span style="font-size:12px;opacity:.75">one PO per RA - a new upload replaces the old one</span></div><div class="urow"><input type="text" id="raSesNo" placeholder="SES / MES No"><label class="btn org sm" for="raSesInp">Upload SES &amp; MES</label><input type="file" id="raSesInp" accept="application/pdf,.pdf" style="display:none"><span style="font-size:12px;opacity:.75">type the SES/MES number first; upload as many as this RA has</span></div><div class="dlist">${rows||'<span style="font-size:12px;opacity:.7">No PO / SES &amp; MES uploaded for this RA yet.</span>'}</div></div>`}
-function wireRaDocs(){if(!R())return;const poInp=$('#raPoInp'),sesInp=$('#raSesInp');
- if(poInp)poInp.onchange=()=>{const f=poInp.files&&poInp.files[0];raFileUpload(f,'po','');poInp.value=''};
- if(sesInp)sesInp.onchange=()=>{const no=(($('#raSesNo')||{}).value||'').trim();const f=sesInp.files&&sesInp.files[0];if(f&&!no){toast('Type the SES / MES number first');sesInp.value='';return}raFileUpload(f,'ses',no);sesInp.value=''};
- $$('[data-dopen]').forEach(el=>el.onclick=()=>raDocOpen(el.dataset.dopen,+(el.dataset.i||0)));
- $$('[data-ddl]').forEach(el=>el.onclick=()=>raDocDl(el.dataset.ddl,+(el.dataset.i||0)));
- $$('[data-dpr]').forEach(el=>el.onclick=()=>raDocPrint(el.dataset.dpr,+(el.dataset.i||0)));
- $$('[data-ddel]').forEach(el=>el.onclick=()=>raDocDel(el.dataset.ddel,+(el.dataset.i||0)))}
-function raDocRec(kind,idx){const d=raDocsOf(R());return kind==='po'?d.po:(d.ses[idx]||null)}
 async function raFileFetch(rec){const j=await sApi({action:'rafile_get',id:rec.id});if(!j||j.ok!==true||!j.b64)throw Error('fetch failed');const bin=atob(j.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
 async function raFileUpload(file,kind,sesNo){
  if(!file)return;
@@ -5241,27 +5229,44 @@ function raShowViewer(name,u){raCloseViewer();const ov=document.createElement('d
  ov.querySelector('#raVwX').onclick=raCloseViewer;ov.onclick=e=>{if(e.target===ov)raCloseViewer()};
  ov.querySelector('#raVwDl').onclick=()=>{const a=document.createElement('a');a.href=u;a.download=name;a.click()};
  ov.querySelector('#raVwPr').onclick=()=>raPrintUrl(u)}
-async function raDocOpen(kind,idx){const rec=raDocRec(kind,idx);if(!rec)return;if(!navigator.onLine)return toast('No internet - the file lives online, connect to view');
- toast('Opening '+rec.name+' ...');try{const u8=await raFileFetch(rec);raShowViewer(rec.name,URL.createObjectURL(new Blob([u8],{type:'application/pdf'})))}catch(e){toast('Could not open the file - try again')}}
-async function raDocDl(kind,idx){const rec=raDocRec(kind,idx);if(!rec)return;if(!navigator.onLine)return toast('No internet - connect to download');
+async function raDocDlRec(rec){if(!navigator.onLine)return toast('No internet - connect to download');
  toast('Fetching '+rec.name+' ...');try{const u8=await raFileFetch(rec);const u=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));const a=document.createElement('a');a.href=u;a.download=rec.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}catch(e){toast('Could not download - try again')}}
-async function raDocPrint(kind,idx){const rec=raDocRec(kind,idx);if(!rec)return;if(!navigator.onLine)return toast('No internet - connect to print');
+async function raDocPrintRec(rec){if(!navigator.onLine)return toast('No internet - connect to print');
  toast('Fetching '+rec.name+' ...');try{const u8=await raFileFetch(rec);raPrintUrl(URL.createObjectURL(new Blob([u8],{type:'application/pdf'})))}catch(e){toast('Could not print - try again')}}
-async function raDocDel(kind,idx){const rec=raDocRec(kind,idx);if(!rec)return;
- if(!await ynBox66('Remove this stored file?','Its Drive copy is deleted permanently.'))return;
- if(!navigator.onLine)return toast('No internet - connect to remove');
- const d=raDocsOf(R());if(kind==='po')d.po=null;else d.ses.splice(idx,1);save();scheduleSync(600);showDoc(curDoc);
- try{await sApi({action:'rafile_del',id:rec.id});toast('Removed')}catch(e){toast('Removed from the app; the Drive copy delete will be retried on the next upload')}}
+function raAskSesNo(cb){const ov=document.createElement('div');ov.className='raView';
+ ov.innerHTML=`<div class="box" style="height:auto;max-width:380px"><div class="vh"><span class="t">SES / MES No</span></div><div style="padding:14px;display:flex;gap:8px;flex-wrap:wrap"><input id="raAskNo" type="text" placeholder="e.g. 45696622" style="flex:1;min-width:140px;padding:8px;border:1px solid var(--bd,#c9d6e8);border-radius:8px;font:inherit"><button class="btn org sm" id="raAskOk">OK</button><button class="btn sec sm" id="raAskCx">Cancel</button></div></div>`;
+ document.body.appendChild(ov);const inp=ov.querySelector('#raAskNo');inp.value=((R().t||{}).sesNo||'').trim();inp.focus();
+ ov.querySelector('#raAskOk').onclick=()=>{const v=inp.value.trim();if(!v){toast('Type the SES / MES number');return}ov.remove();cb(v)};
+ ov.querySelector('#raAskCx').onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove()};
+ inp.onkeydown=e=>{if(e.key==='Enter')ov.querySelector('#raAskOk').click()}}
+function wireUpTiles(){const po=$('#upPo52'),se=$('#upSes52'),pi=$('#raPoInp'),si=$('#raSesInp');
+ if(po)po.onclick=()=>pi.click();
+ if(se)se.onclick=()=>raAskSesNo(no=>{si.dataset.sesno=no;si.click()});
+ if(pi)pi.onchange=()=>{const f=pi.files&&pi.files[0];raFileUpload(f,'po','');pi.value=''};
+ if(si)si.onchange=()=>{const f=si.files&&si.files[0];raFileUpload(f,'ses',si.dataset.sesno||'');si.value='';si.dataset.sesno=''}}
 
 /* r11252: Bills-page Stored SES & MES & PO section + Print All SES insertion */
-function raStoredDocsCard(){const keys=Object.keys(DB.ras).sort((a,b)=>+a-+b),rows=[];
+function raStoredDocsCard(){const keys=Object.keys(DB.ras).sort((a,b)=>+b-+a),rows=[];
+ const BT={man:'Manpower Bill',expense:'Expense Bill',manexp:'Manpower and Expense'};
  keys.forEach(k=>{const r=DB.ras[k];if(!r||!r.docs)return;const d=raDocsOf(r);if(!d.po&&!d.ses.length)return;
-  const c=calc(r),bt=(r.billType||'man')==='expense'?'Expense bill':'Main bill';
-  let sesHtml='';d.ses.forEach((f,i)=>{sesHtml+=`<span class="tag">SES/MES ${esc(f.sesNo)}</span> <span class="nm" data-bdopen="${k}" data-kind="ses" data-i="${i}">${esc(f.name)}</span> &nbsp; `});
-  const poHtml=d.po?`PO: <span class="nm" data-bdopen="${k}" data-kind="po">${esc(d.po.name)}</span>`:'';
-  rows.push(`<div class="drow"><span class="tag" style="background:var(--navy,#1a3c6e)">RA ${esc(r.t.raNo)}</span><span><b>${fd(r.t.start)} to ${fd(r.t.end)}</b> &nbsp;|&nbsp; Bill \u20B9 ${money(c.E12)} &nbsp;|&nbsp; ${bt}</span><span>${sesHtml||''}${poHtml}</span></div>`)});
- return `<div class="card raDocs"><h4>Stored SES &amp; MES &amp; PO</h4>${rows.length?`<div class="dlist">${rows.join('')}</div>`:'<span style="font-size:12px;opacity:.7">Nothing uploaded yet - use the upload boxes on the Printouts screen of an RA.</span>'}</div>`}
-function wireRaBillsDocs(){$$('[data-bdopen]').forEach(el=>el.onclick=e=>{e.stopPropagation();e.preventDefault();const r=DB.ras[el.dataset.bdopen];if(!r)return;const d=raDocsOf(r),rec=el.dataset.kind==='po'?d.po:d.ses[+(el.dataset.i||0)];if(rec)raDocOpenRec(rec)})}
+  const c=calc(r);
+  const frow=(kind,f,i)=>`<div class="rf"><span class="nm" data-bdo="${k}" data-kind="${kind}" data-i="${i==null?'':i}">${kind==='ses'?'SES/MES '+esc(f.sesNo)+' - ':''}${esc(f.name)}</span><span class="rx"><button class="btn sm" data-bdo="${k}" data-kind="${kind}" data-i="${i==null?'':i}">Open</button><button class="btn sm" data-bdl="${k}" data-kind="${kind}" data-i="${i==null?'':i}">Download</button><button class="btn sm" data-bpr="${k}" data-kind="${kind}" data-i="${i==null?'':i}">Print</button><button class="btn red sm" data-bde="${k}" data-kind="${kind}" data-i="${i==null?'':i}">Delete</button></span></div>`;
+  let right='';
+  if(d.po)right+=`<div class="rh">PO</div>`+frow('po',d.po,null);
+  if(d.ses.length)right+=`<div class="rh">SES &amp; MES</div>`+d.ses.map((f,i)=>frow('ses',f,i)).join('');
+  rows.push(`<div class="ra ra102"><div class="n">RA ${esc(r.t.raNo)}</div><div class="m"><b>${esc(billNo(r))}</b><br>${fd(r.t.start)} to ${fd(r.t.end)} &nbsp;|&nbsp; Bill \u20B9 ${money(c.E12)} &nbsp;|&nbsp; ${BT[r.billType||'man']||'Manpower Bill'}</div><div class="rside">${right}</div></div>`)});
+ return `<div class="card"><h3>Stored SES &amp; MES &amp; PO</h3>${rows.length?rows.join(''):'<p class="hint">Nothing uploaded yet - use the Upload boxes on the Printouts screen of an RA.</p>'}</div>`}
+function raBillRec(el){const k=el.dataset.bdo||el.dataset.bdl||el.dataset.bpr||el.dataset.bde;const r=DB.ras[k];if(!r)return{};const d=raDocsOf(r);const rec=el.dataset.kind==='po'?d.po:d.ses[+(el.dataset.i||0)];return{k,r,d,rec}}
+function wireRaBillsDocs(){
+ $$('[data-bdo]').forEach(el=>el.onclick=e=>{e.stopPropagation();const x=raBillRec(el);if(x.rec)raDocOpenRec(x.rec)});
+ $$('[data-bdl]').forEach(el=>el.onclick=e=>{e.stopPropagation();const x=raBillRec(el);if(x.rec)raDocDlRec(x.rec)});
+ $$('[data-bpr]').forEach(el=>el.onclick=e=>{e.stopPropagation();const x=raBillRec(el);if(x.rec)raDocPrintRec(x.rec)});
+ $$('[data-bde]').forEach(el=>el.onclick=async e=>{e.stopPropagation();const x=raBillRec(el);if(!x.rec)return;
+  if(!await ynBox66('Delete this stored file?','Its Drive copy is deleted permanently.'))return;
+  if(!navigator.onLine)return toast('No internet - connect to delete');
+  if(el.dataset.kind==='po')x.d.po=null;else x.d.ses.splice(+(el.dataset.i||0),1);
+  save();scheduleSync(600);drawBills();
+  try{await sApi({action:'rafile_del',id:x.rec.id});toast('Deleted')}catch(e){toast('Removed from the app; the Drive delete will retry on the next upload')}})}
 async function raDocOpenRec(rec){if(!navigator.onLine)return toast('No internet - the file lives online, connect to view');
  toast('Opening '+rec.name+' ...');try{const u8=await raFileFetch(rec);raShowViewer(rec.name,URL.createObjectURL(new Blob([u8],{type:'application/pdf'})))}catch(e){toast('Could not open the file - try again')}}
 async function raSesPrintHTML(ra){
@@ -5283,6 +5288,17 @@ async function raSesPrintHTML(ra){
  }catch(e){return''}
 }
 </script>
+<style id="r11253raDocs">
+.docs .dk.up52{background:#eef7f0;border-style:dashed;font-weight:600;justify-content:center;flex-wrap:wrap}
+.docs .dk.up52 .upf{flex-basis:100%;font-size:11px;font-weight:400;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.ra102 .rside{display:flex;flex-direction:column;gap:4px;min-width:280px;max-width:48%}
+.ra102 .rh{font-size:11px;font-weight:700;letter-spacing:.4px;color:var(--navy,#1a3c6e);margin-top:3px}
+.ra102 .rf{display:flex;flex-direction:column;gap:3px;background:var(--soft,#f4f7fb);border:1px solid var(--bd,#c9d6e8);border-radius:8px;padding:5px 8px;font-size:12px}
+.ra102 .rf .nm{font-weight:600;color:var(--ink,#123);cursor:pointer;text-decoration:underline dotted;word-break:break-all}
+.ra102 .rf .rx{display:flex;gap:4px;flex-wrap:wrap}
+.ra102 .rf .rx .btn{padding:3px 8px;font-size:11px}
+@media (max-width:640px){.ra102{flex-wrap:wrap}.ra102 .rside{max-width:100%;min-width:0;width:100%}}
+</style>
 <style id="r11252hdr">
 /* r11252: header bar - Logout icon-only, balanced right-group boxes, smaller contractor logo */
 html body .top .raph .thm,html body .top .raph .wfnotice,html body .top .raph .snd94,html body .top .raph .lo{height:36px!important;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
