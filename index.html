@@ -1109,7 +1109,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.15',APP_REV='r11254';
+const APP_VER='v5.99.15',APP_REV='r11255';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -5233,13 +5233,15 @@ async function raDocDlRec(rec){if(!navigator.onLine)return toast('No internet - 
  toast('Fetching '+rec.name+' ...');try{const u8=await raFileFetch(rec);const u=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));const a=document.createElement('a');a.href=u;a.download=rec.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}catch(e){toast('Could not download - try again')}}
 async function raDocPrintRec(rec){if(!navigator.onLine)return toast('No internet - connect to print');
  toast('Fetching '+rec.name+' ...');try{const u8=await raFileFetch(rec);raPrintUrl(URL.createObjectURL(new Blob([u8],{type:'application/pdf'})))}catch(e){toast('Could not print - try again')}}
-function raAskSesNo(cb){const ov=document.createElement('div');ov.className='raView';
- ov.innerHTML=`<div class="box" style="height:auto;max-width:380px"><div class="vh"><span class="t">SES / MES No</span></div><div style="padding:14px;display:flex;gap:8px;flex-wrap:wrap"><input id="raAskNo" type="text" placeholder="e.g. 45696622" style="flex:1;min-width:140px;padding:8px;border:1px solid var(--bd,#c9d6e8);border-radius:8px;font:inherit"><button class="btn org sm" id="raAskOk">OK</button><button class="btn sec sm" id="raAskCx">Cancel</button></div></div>`;
+function raAskSesNo(cb){const tt=$('#toast');if(tt){tt.classList.remove('on');clearTimeout(window.__toastT218)}
+ const ov=document.createElement('div');ov.className='raView';ov.style.background='#0e1c33';
+ ov.innerHTML=`<div class="box" style="height:auto;max-width:380px"><div class="vh"><span class="t">SES / MES No</span></div><div style="padding:14px;display:flex;gap:8px;flex-wrap:wrap"><input id="raAskNo" type="text" autocomplete="off" placeholder="SES / MES number" style="flex:1;min-width:140px;padding:8px;border:1px solid var(--bd,#c9d6e8);border-radius:8px;font:inherit"><button class="btn org sm" id="raAskOk">OK</button><button class="btn sec sm" id="raAskCx">Cancel</button></div></div>`;
  document.body.appendChild(ov);const inp=ov.querySelector('#raAskNo');inp.value=((R().t||{}).sesNo||'').trim();inp.focus();
  ov.querySelector('#raAskOk').onclick=()=>{const v=inp.value.trim();if(!v){toast('Type the SES / MES number');return}ov.remove();cb(v)};
  ov.querySelector('#raAskCx').onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove()};
  inp.onkeydown=e=>{if(e.key==='Enter')ov.querySelector('#raAskOk').click()}}
 function wireUpTiles(){const po=$('#upPo52'),se=$('#upSes52'),pi=$('#raPoInp'),si=$('#raSesInp');
+ if(se){se.querySelectorAll('.upf').forEach(x=>x.remove());se.textContent='';const sp=document.createElement('span');sp.innerHTML='&#8682; Upload SES &amp; MES';se.appendChild(sp)}
  if(po)po.onclick=()=>pi.click();
  if(se)se.onclick=()=>raAskSesNo(no=>{si.dataset.sesno=no;si.click()});
  if(pi)pi.onchange=()=>{const f=pi.files&&pi.files[0];raFileUpload(f,'po','');pi.value=''};
