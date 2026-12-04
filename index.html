@@ -72,7 +72,11 @@ input:focus,textarea:focus,select:focus{outline:2px solid #7fb0ec;border-color:#
 .pv{background:#cfd6e2;border-radius:12px;padding:8px;overflow:hidden;margin-top:6px}.pvin{transform-origin:0 0}
 .docs .pvbtns{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
 .docs .pv{grid-column:1/-1}
-.docs .stick{position:sticky;top:calc(var(--topH,62px) + 3px);z-index:15;box-shadow:0 0 0 5px var(--card)}
+.docs .stick{position:sticky;top:calc(var(--topH,62px) + var(--docsH3,40px) + 3px);z-index:15;box-shadow:0 0 0 5px var(--card)}
+#tab-docs .card>h3.ph56{position:sticky;top:var(--topH,62px);z-index:20;background:var(--card);display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 2px;margin:0 0 8px;box-shadow:0 4px 5px -4px #0003}
+#tab-docs .card>h3.ph56 .sp{flex:1}
+#tab-docs .card>h3.ph56 .sal{float:none;margin:0;font-size:12.5px;white-space:nowrap}
+#tab-docs .card>h3.ph56 .pvbtns{display:flex;gap:6px}
 .docs .pvbtns.stick{background:var(--card);border-radius:11px;padding:4px}
 
 #toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:#16794c;color:#fff;padding:8px 16px;border-radius:99px;font-size:13px;opacity:0;transition:.3s;z-index:50;pointer-events:none}#toast.on{opacity:1}
@@ -87,7 +91,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid #7fb0ec;border-color:#
 /* ===== documents (screen preview + print) ===== */
 .doc{background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:11.5px;padding:10mm;margin:0 auto 10px;box-shadow:0 1px 4px #0004;line-height:1.3}
 .doc.P{width:210mm;min-height:297mm}.doc.L{width:297mm;min-height:210mm}
-.doc table{border-collapse:separate;border-spacing:0;width:100%;border:solid #000;border-width:0} /* r11250: separate+0 borders - kills collapsed-border stub artifacts above table edges at fractional zoom */.doc td,.doc th{border:solid #000;border-width:0 0 1px 1px;padding:3px 5px;vertical-align:top}.doc tr>*:last-child{border-right:1px solid #000}.doc td.nbr{border-right:0}.doc thead tr:first-child>*,.doc table:not(:has(>thead)):not(.hd):not(.nb) tbody tr:first-child>*{border-top:1px solid #000}.doc table.sig.sigt{margin-top:0}
+.doc table{border-collapse:separate;border-spacing:0;width:100%;border:solid #000;border-width:1px 1px 0 0} /* r11250: separate+0 borders - kills collapsed-border stub artifacts at fractional zoom; r11256: table-level top+right border - Chrome print dropped the cell-drawn right/top outer lines, this closes every box on all four sides */.doc td,.doc th{border:solid #000;border-width:0 0 1px 1px;padding:3px 5px;vertical-align:top}.doc tr>*:last-child{border-right:1px solid #000}.doc td.nbr{border-right:0}.doc thead tr:first-child>*,.doc table:not(:has(>thead)):not(.hd):not(.nb) tbody tr:first-child>*{border-top:1px solid #000}.doc table.sig.sigt{margin-top:0}
 .doc th{background:#e9e9e9;text-align:center;font-weight:700}
 .doc .hd{width:100%;border:0;margin-bottom:6px}.doc .hd td{border:0;vertical-align:middle;padding:0}
 .hd .lg{width:70px;height:70px}.hd .lg img{max-width:70px;max-height:70px;display:block}.hd .rl{text-align:right}.hd .rl img{margin-left:auto}
@@ -644,8 +648,8 @@ function calc(ra){
 }
 function billNo(ra){return ra.t.billFmt+ra.t.raNo}
 function measDate(ra){return ra.t.measDate||ra.t.end}
-function nm(ra,key){const d=DOCS.find(x=>x[0]===key);return (ra.names&&ra.names[key])||d[1]}
-function hd(ra,key){const d=DOCS.find(x=>x[0]===key);return (ra.heads&&ra.heads[key])||d[2]}
+function nm(ra,key){const d=DOCS.find(x=>x[0]===key);return d[1] /* r11256 */}
+function hd(ra,key){const d=DOCS.find(x=>x[0]===key);return d[2] /* r11256: custom sheet names/headings removed - stored overrides no longer apply */}
 /* ---------- document renderers ---------- */
 function HEADER(site,title,ra){
  const m=ra.m;
@@ -653,7 +657,7 @@ function HEADER(site,title,ra){
  const right=''; /* r11235: North Star logo only on the Invoice; all other printouts carry IndianOil only */
  return `<table class="hd"><tr><td class="lg">${left}</td><td class="ct">${esc(m.org1)}<br>${esc(m.org2)}<br>${esc(site)}</td><td class="lg rl">${right}</td></tr></table><h2>${esc(title)}</h2>`;
 }
-function sigBlock(ra,cls){return `<div class="sig ${cls||''}"><br><br><br><b>${esc(ra.t.eicName)}</b><br>M (CGD)<br>Engineer-In-Charge</div>`}
+function sigBlock(ra,cls){return `<div class="sig ${cls||''}"><br><br><br><b>${esc(ra.t.eicName)}</b><br>M (CGD)<br>${esc(ra.t.eicPos||'Engineer-In-Charge')}</div>`}
 function infoGrid(rows,cls){ // rows: [[l,v,l2,v2]]
  /* r11240: left and right blocks row-aligned as one grid; extra right rows span under the longest left value (Name of Work); blank rows dropped */
  const L=rows.filter(r=>r[0]!==''||r[1]!==''),Rr=rows.filter(r=>r.length>2&&(r[2]!==''||r[3]!==''));
@@ -697,12 +701,12 @@ D.cover=ra=>{const m=ra.m,t=ra.t;
  return `<div style="border:2px solid #000;min-height:265mm;box-sizing:border-box;padding:10mm 12mm;display:flex;flex-direction:column">`+
  `<div style="display:flex;justify-content:space-between;align-items:flex-start"><div>${lgL}</div><div>${lgR}</div></div>`+
  `<div style="flex:1;display:flex;flex-direction:column;justify-content:center"><div style="text-align:center"><span style="font-size:46px;font-weight:800;letter-spacing:2px;border-bottom:3px solid #000;padding-bottom:4px">RA BILL - ${esc(t.raNo)}</span></div>`+
- `<div style="border:1.5px solid #000;margin:18mm 1mm 0;padding:7mm 9mm">`+
+ `<div style="border:3px double #0b3d78;background:#f5f9fe;margin:18mm 1mm 0;padding:7mm 9mm">`+
  `<div style="text-align:center;font-weight:700;text-decoration:underline;font-size:19px;margin-bottom:5mm">RUNNING ACCOUNT (RA) BILL -${esc(t.raNo)}</div>`+
  `<table class="nb" style="width:100%;border:0">`+
  row('Date of Measurement',esc(fd(measDate(ra))))+
  row('Period of Work',esc(fd(t.start)+' \u2013 '+fd(t.end)))+
- row('Name of the work',esc(m.work))+
+ row('Name of the work',esc(m.work).replace(/Visakhapatnam GA/g,'Visakhapatnam\u00A0GA'))+
  row('Vender No',esc(m.vendor))+
  row('Work Order No/ Date',esc(m.woNo)+'/ '+esc(fd(m.woDate)))+
  `</table></div></div></div>`};
@@ -715,7 +719,7 @@ D.summary=(ra,c)=>{const m=ra.m,t=ra.t;
  ['Measurement has been checked of the above works and found in order.','This bill is duly verified and signed by contractor & Site Engineer.','Contractor has submitted duly signed supporting document for measurement and pertaining to contractual manpower norms.','Executed billed value is within the overall contract amount and period is within the contractual period.','Submitted for further processing and release of payment please.'].map((x,i)=>`<tr><td class="c" style="width:5%">${i+1}</td><td>${x}</td></tr>`).join('')+`</tbody></table>`+sigBlock(ra)};
 D.master=ra=>{const m=ra.m,t=ra.t;
  const L=[['Name of the Contractor',m.contractor],['Vendor No.',m.vendor],['LOA Amount (inclusive of GST)',money(m.woValue)],['GST Rate as per Contract:',m.gst+'%'],['Name of Work',m.work],['Work Order No',m.woNo],['Work Order Date',fd(m.woDate)],['Power of Attorney',m.poa],['Commencement Date',fd(m.commence)],['Completion Date/period',fd(m.completion)],['EIC',t.eicName+' / EIC'],['ISD Details',m.isd],['SD/PBG Details',m.sdpbg],['PD Details',m.pd],['Indemnity Bond Value',m.indem],['Labour Licence',m.labLic],['PF No.',m.pf],['PAN No.',m.pan],['GST No.',m.gstin],['Applicable Builders CESS',m.cess],['Insurance against Owner Supplied Material',m.insOwner],['Transit Insurance/Marine Cargo Insurance',m.transit],['Workmen Compensation Policy',m.wcp],['Third Party Insurance',m.thirdParty],['Bank Account',m.bank],['IFSC Code',m.ifsc],['Account Holder',m.holder]];
- return HEADER(m.siteA,hd(ra,'master'),ra)+`<table>`+L.map(r=>`<tr><td class="b" style="width:42%">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')+`</table><table style="margin-top:14px"><tr><td class="b" style="width:12%;height:80px;vertical-align:top">Signature &amp; Date of</td><td style="width:50%;vertical-align:bottom;text-align:center;padding-bottom:8px"><b>${esc(m.contractor)}</b></td><td style="vertical-align:bottom;text-align:center;padding-bottom:8px"><b>${esc(t.eicName)}</b><br>M (CGD)<br>Engineer-In-Charge</td></tr></table>`};
+ return HEADER(m.siteA,hd(ra,'master'),ra)+`<table>`+L.map(r=>`<tr><td class="b" style="width:42%">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')+`</table><table style="margin-top:14px"><tr><td class="b" style="width:12%;height:80px;vertical-align:top">Signature &amp; Date of</td><td style="width:50%;vertical-align:bottom;text-align:center;padding-bottom:8px"><b>${esc(m.contractor)}</b></td><td style="vertical-align:bottom;text-align:center;padding-bottom:8px"><b>${esc(t.eicName)}</b><br>M (CGD)<br>${esc(t.eicPos||'Engineer-In-Charge')}</td></tr></table>`};
 D.prereq=ra=>{const m=ra.m,t=ra.t;
  const L=[['RA BILL NO',t.raNo,'Date',fd(t.billDate)],['Name of the Department',m.dept],['Name of the work',m.work],['Name of the Contractor',m.contractor],['Vender No',m.vendor],['L.O.A No',m.woNo],['L.O.A Date',fd(m.woDate)],['Percentage checked by EIC',t.pctChecked+'%'],['Date of Commencement of the work',fd(m.commence)],['Date of Commencement as per L.O.A/Contract',fd(m.extension)],['Actual date of Completion',fd(t.actualCompl)],['Extension Granted, If any',t.extGranted]];
  return HEADER(m.siteA,hd(ra,'prereq'),ra)+`<table>`+L.map(r=>r.length>2?`<tr><td class="b" style="width:42%">${r[0]}</td><td>${esc(r[1])}</td><td class="b" style="width:10%">${r[2]}</td><td style="width:20%">${r[3]}</td></tr>`:`<tr><td class="b" style="width:42%">${r[0]}</td><td colspan="3">${esc(r[1])}</td></tr>`).join('')+`</table>`+sigBlock(ra)};
@@ -751,14 +755,14 @@ D.p3=(ra,c)=>{const m=ra.m,t=ra.t;const dd=k=>{const v=+ra.ded[k]||0;return v?mo
  const cell=v=>typeof v==='number'?money(v):v;
  return HEADER(m.siteB,hd(ra,'p3'),ra)+infoGrid([['Name of Department',esc(m.dept),'Bill No',esc(billNo(ra))],['Name of Work',esc(m.work),'Bill Date',fd(t.billDate)],['Name of Contractor',esc(m.contractor),'Work Order No',esc(m.woNo)],['Date of Measurement',fd(measDate(ra)),'Work Order Date',esc(fd(m.woDate))],['','','Vendor Code',esc(m.vendor)],['','','PO Number',esc(t.po)]])+
  `<table><thead><tr><th style="width:6%">S.No.</th><th>DESCRIPTION</th><th style="width:22%">Amount (Rs.)</th></tr></thead><tbody>`+rows.map((r,i)=>`<tr><td class="c">${i+1}</td><td>${r[0]}</td><td class="r">${money(r[1])}</td></tr>`).join('')+`<tr><td></td><td class="b">Total Payment (3+4) A</td><td class="r b">${money(c.E14)}</td></tr><tr><td colspan="3" class="b">Less Deduction</td></tr>`+ded.map((r,i)=>`<tr><td class="c">${i+1}</td><td>${r[0]}</td><td class="r">${cell(r[1])}</td></tr>`).join('')+`<tr><td></td><td class="b">Total Deductions B</td><td class="r b">${money(c.p3ded)}</td></tr><tr class="gr"><td></td><td>Net Amount Payable (A-B)</td><td class="r">${money(c.net)}</td></tr><tr><td colspan="3" class="b"><b>Amount in words:</b> ${words(Math.round(c.net*100)/100)}</td></tr></tbody></table>`+
- `<table style="margin-top:4px"><tr><td colspan="2" class="b c">CERTIFICATE</td></tr>`+[`Certified that the work has been completed as per specifications and drawing and as per contract documents, verified and certified for payment mentioned above for a period mentioned above.`,`Certified that the measurements recorded in this bill has been taken by me / officers working under me and recorded at page no. ${esc(t.mbFrom)} to ${esc(t.mbTo)} from MB No. ${esc(t.mbNo)}.`,'Certified that all quantities of work as shown in this bill have been actually executed and in no case less than amount claimed in this RA bill.','Certified that all recoveries on account of supply of materials , equipment , services , facilities etc., advances , retention money and rebate as per terms of the contract have been made.','There is nothing due from the contractor .'].map((x,i)=>`<tr><td class="c" style="width:12%">${i+1}</td><td>${x}</td></tr>`).join('')+`<tr><td rowspan="4">Signature &amp; Date of</td><td style="height:52px"></td></tr><tr><td class="b c">${esc(t.eicName)}</td></tr><tr><td class="b c">M (CGD)</td></tr><tr><td class="b c">Engineer-in-Charge</td></tr></table>`+
+ `<table style="margin-top:4px"><tr><td colspan="2" class="b c">CERTIFICATE</td></tr>`+[`Certified that the work has been completed as per specifications and drawing and as per contract documents, verified and certified for payment mentioned above for a period mentioned above.`,`Certified that the measurements recorded in this bill has been taken by me / officers working under me and recorded at page no. ${esc(t.mbFrom)} to ${esc(t.mbTo)} from MB No. ${esc(t.mbNo)}.`,'Certified that all quantities of work as shown in this bill have been actually executed and in no case less than amount claimed in this RA bill.','Certified that all recoveries on account of supply of materials , equipment , services , facilities etc., advances , retention money and rebate as per terms of the contract have been made.','There is nothing due from the contractor .'].map((x,i)=>`<tr><td class="c" style="width:12%">${i+1}</td><td>${x}</td></tr>`).join('')+`<tr><td rowspan="4">Signature &amp; Date of</td><td style="height:52px"></td></tr><tr><td class="b c">${esc(t.eicName)}</td></tr><tr><td class="b c">M (CGD)</td></tr><tr><td class="b c">${esc(t.eicPos||'Engineer-in-Charge')}</td></tr></table>`+
  `<table style="margin-top:4px"><tr><td class="b c">FOR USE IN FINANCE DEPARTMENT</td></tr><tr><td style="height:32px">Passed for payment of Rs. _____________________ ( Rs._________________________________________<br>_______________________________________________________________________________Only)<br><br><div style="text-align:right">AO / SAO / DFM / FM / CFM</div></td></tr></table>`+
  `<table style="margin-top:4px"><colgroup><col style="width:12%"><col style="width:26%"><col style="width:16%"><col style="width:46%"></colgroup><tr><td colspan="4" class="b c">CERTIFICATE</td></tr><tr><td class="c">1</td><td colspan="3">Certified that we have taken the separate PF establishment code No. and are covered under the EPF Act 1952 and the PF is deducted and deposited along with employer’s contribution in respect of all eligible employees as per PF rules.</td></tr><tr><td class="c">2</td><td colspan="3">Certified that the wages paid to our employees and sub contractors employees are not lesser than the minimum wages provided under the minimum wages Act applicable to the concerned State government.</td></tr><tr><td colspan="2"></td><td class="b">Signature &amp; Date of Contractor</td><td style="height:44px"></td></tr></table>`};
 D.rec=(ra,c)=>{const m=ra.m,t=ra.t;
  return HEADER(m.siteB,hd(ra,'rec'),ra)+infoGrid([['Name of Department',esc(m.dept),'Bill No',esc(billNo(ra))],['Name of Work',esc(m.work),'Bill Date',fd(t.billDate)],['','','Work Order No',esc(m.woNo)],['Name of Contractor',esc(m.contractor),'Work Order Date',esc(fd(m.woDate))],['Date of Measurement',fd(measDate(ra)),'Vendor Code',esc(m.vendor)],['','','PO Number',esc(t.po)]])+
  `<table style="margin-bottom:6px"><tr><td class="b">Total Value of work done Upto Previous Bill Rs.</td><td class="r">${money(c.E11)}</td></tr><tr><td class="b">Net Value of work done in This Bill Rs.</td><td class="r">${money(c.E12)}</td></tr><tr><td class="b">Total Value of work done Upto Date Bill Rs.</td><td class="r">${money(c.E10)}</td></tr></table>`+
  `<table><thead><tr><th style="width:6%">S.No</th><th>Particulars</th><th style="width:15%">Upto date Amt to be recovered (Rs)</th><th style="width:15%">Recovery already made on Adhoc (Rs)</th><th style="width:15%">Recovery to be made from this bill (Rs)</th><th style="width:12%">Remarks</th></tr></thead><tbody>`+c.rec.map((x,i)=>`<tr><td class="c">${i+1}</td><td>${esc(x.l)}</td><td class="r">${money(x.c)}</td><td class="r">${money(x.d)}</td><td class="r">${money(x.e)}</td><td>${x.c===0?'Not Applicable':''}</td></tr>`).join('')+`<tr class="gr"><td></td><td>Total deduction amount</td><td class="r">${money(c.recC)}</td><td class="r">${money(c.recD)}</td><td class="r">${money(c.recE)}</td><td></td></tr></tbody></table>`+
- `<table><tr><td class="b" colspan="3">ACCEPTED</td></tr><tr><td style="width:10%">Signature &amp; Date of</td><td style="width:45%;height:58px"></td><td style="width:45%"></td></tr><tr><td rowspan="3"></td><td class="b c" style="vertical-align:middle" rowspan="3">${esc(m.contractor)}</td><td class="b c">${esc(t.eicName)}</td></tr><tr><td class="b c">M (CGD)</td></tr><tr><td class="b c">Engineer-in-Charge</td></tr></table>`};
+ `<table><tr><td class="b" colspan="3">ACCEPTED</td></tr><tr><td style="width:10%">Signature &amp; Date of</td><td style="width:45%;height:58px"></td><td style="width:45%"></td></tr><tr><td rowspan="3"></td><td class="b c" style="vertical-align:middle" rowspan="3">${esc(m.contractor)}</td><td class="b c">${esc(t.eicName)}</td></tr><tr><td class="b c">M (CGD)</td></tr><tr><td class="b c">${esc(t.eicPos||'Engineer-in-Charge')}</td></tr></table>`};
 D.inv=(ra,c)=>{const m=ra.m,t=ra.t,g=(+m.gst||0);
  const bill=nl(m.billTo);
  return `<div class="lh-h"><img src="${DB.logoR||LOGO_NSTAR}" alt="North Star Techno Services"></div><h2 style="text-decoration:none">${esc(hd(ra,'inv'))}</h2>`+
@@ -781,7 +785,7 @@ D.decl=(ra,c)=>{const m=ra.m,t=ra.t;const rows=manRows(ra,c).filter(x=>x.mm>0||x
  (rows.length?`<table><thead><tr><th>S.No</th><th>Category of manpower</th><th>Service No</th><th>Man-months billed (as per MB)</th><th>Avg. nos. deployed</th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td class="c">${i+1}</td><td>${esc(x.it.d)}</td><td class="c">${esc(x.it.s)}</td><td class="r">${fq(x.mm)}</td><td class="r">${fq(x.nos)}</td></tr>`).join('')}<tr class="gr"><td colspan="3">Total</td><td class="r">${fq(rows.reduce((a,x)=>a+x.mm,0))}</td><td class="r">${fq(rows.reduce((a,x)=>a+x.nos,0))}</td></tr></tbody></table>`:`<p><i>No manpower quantities entered in the Measurement Book for this bill.</i></p>`)+
  `<p style="margin-top:10px">I / We further declare that:</p><ol style="line-height:1.6"><li>The manpower billed has actually been deployed as per the contractual manpower norms and the Engineer-In-Charge's instructions.</li><li>Wages have been paid to all workers not less than the minimum wages applicable under the Minimum Wages Act, and wage registers are maintained.</li><li>PF and ESIC contributions (or Workmen Compensation insurance) have been deducted and deposited for all eligible employees.</li><li>Every worker is enrolled under PMJJBY and PMSBY.</li><li>There is no dues pending to the workers for the period of this bill.</li>${ra.declExtra?ra.declExtra.split('\n').filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join(''):''}</ol><div style="display:flex;justify-content:space-between;margin-top:40px"><div>Date: ${fd(t.billDate)}<br>Place: ${esc(t.sigPlace)}</div><div style="text-align:right">Signature of Authorised Signatory<br><b>For ${esc(m.contractor)}</b></div></div>`};
 /* r11244: signature/date block as on the signed paper - contractor bottom-left, EIC bottom-right, Signature/Date labels at far left */
-function sigBlockL(m,t){return `<table class="sig sigt"><tr><td class="sl"><b>Signature &amp; Date of</b></td><td class="nm"><b>${esc(m.contractor)}</b></td><td class="nm"><b>${esc(t.eicName)}</b><br>M (CGD)<br>Engineer-In-Charge</td></tr></table>`}
+function sigBlockL(m,t){return `<table class="sig sigt"><tr><td class="sl"><b>Signature &amp; Date of</b></td><td class="nm"><b>${esc(m.contractor)}</b></td><td class="nm"><b>${esc(t.eicName)}</b><br>M (CGD)<br>${esc(t.eicPos||'Engineer-In-Charge')}</td></tr></table>`}
 
 /* r11248: visible rev marker, button-like doc cards, structural 14mm stamp space on every printed page
    r11247: Abstract total row highlight + MB Qty column centered - label right-aligned, amount merged across Remarks, taller, +1pt
@@ -907,7 +911,7 @@ function drawBills(){
  <div class="card"><h3>Stored RA bills</h3>${keys.map(k=>{const r=DB.ras[k],c=calc(r);return `<div class="ra ra102 ${k===DB.cur?'cur':''}" data-k="${k}"><div class="n">RA ${esc(r.t.raNo)}</div><div class="m"><b>${esc(billNo(r))}</b><br>${fd(r.t.start)} to ${fd(r.t.end)} &nbsp;|&nbsp; Bill ₹ ${money(c.E12)} &nbsp;|&nbsp; Net ₹ ${money(c.net)}</div><button class="btn sm red" data-del="${k}">Delete</button></div>`}).join('')}
  <div class="row" style="margin-top:10px"><button class="btn org" id="newRA" style="font-size:16px">+ Start RA ${DB.ras[String((+R().t.raNo||0)+1)]?(+R().t.raNo||0)+1:nextRaNo()} (auto cumulative)</button></div>
  <p class="hint">Starting the next RA is automatic: upto-previous = all earlier RAs added, This bill qty and deductions start at 0. Later changes in an earlier RA flow into the next RAs.</p></div>${raStoredDocsCard()}${trashCard()}`;
- eicBindB();trashBind();wireRaBillsDocs();
+ eicBindB();trashBind();wireRaBillsDocs();Object.keys(DB.ras).forEach(k=>raPrefetch(DB.ras[k]));
  const open102=k=>{DB.cur=k;save();hdrBadge();bar();tab('mb');toast('RA '+R().t.raNo+' opened')};$$('.ra[data-k]').forEach(c=>{c.onclick=e=>{if(e.target.closest('[data-del]'))return;open102(c.dataset.k)}});
  $$('[data-del]').forEach(b=>b.onclick=async e=>{e.stopPropagation();e.preventDefault();const k=b.dataset.del;if(Object.keys(DB.ras).length<2)return toast('Cannot delete the only RA');if(await ynBox66('Delete RA '+esc(DB.ras[k].t.raNo)+'?','It will also be deleted on other phones (Google Sheet sync). A copy is kept in "Temporarily Deleted" so you can restore it.')){const old=DB.ras[k];trAdd(k,old);delete DB.ras[k];scDel('ra_'+k,JSON.stringify(old));if(DB.cur===k)DB.cur=Object.keys(DB.ras).sort((a,b)=>b-a)[0];save();hdrBadge();bar();drawBills()}});
  $('#newRA').onclick=newRA;
@@ -941,22 +945,25 @@ function importDB(){const i=document.createElement('input');i.type='file';i.acce
 /* Details */
 function drawDetails(){
  const ra=R();const c=calc(ra);
- $('#tab-details').innerHTML=`<div class="card"><h3>This bill - temporary details</h3><div class="grid">${TF.map(f=>field('t.'+f[0],f[1],f[2])).join('')}</div><div class="grid" style="margin-top:8px"><label class="f">Bill type<select data-bt><option value="man">Manpower Bill</option><option value="expense">Expense Bill</option><option value="manexp">Manpower and Expense</option></select></label><label class="f">Workmen Compensation Policy submitted in RA No<select data-wc>${wcOpts(ra)}</select></label></div><p class="hint">Bill number: <b>${esc(billNo(ra))}</b> &nbsp;|&nbsp; Checklist prints "Submitted in this bill" for WC when the selected RA is this bill, else "Already Submitted in RA n".</p></div>
+ $('#tab-details').innerHTML=`<div class="card"><h3>This bill - temporary details</h3><div class="grid">${TF.map(f=>field('t.'+f[0],f[1],f[2])).join('')}<label class="f">Bill type<select data-bt><option value="man">Manpower Bill</option><option value="expense">Expense Bill</option><option value="manexp">Manpower and Expense</option></select></label><label class="f">Workmen Compensation Policy submitted in RA No<select data-wc>${wcOpts(ra)}</select></label></div><p class="hint">Bill number: <b>${esc(billNo(ra))}</b> &nbsp;|&nbsp; Checklist prints "Submitted in this bill" for WC when the selected RA is this bill, else "Already Submitted in RA n".</p></div>
  <div class="card"><h3>Deductions</h3><div class="grid">${DF.map(f=>field('t.'+f[0],f[1])).join('')}</div><p class="hint">Other deductions (amount in Rs). Leave 0 if not applicable.</p><div class="grid">${DEDK.map(([k,l])=>`<div style="border:1px solid var(--line);border-radius:10px;padding:8px"><div style="font-size:12px;font-weight:700;margin-bottom:4px">${esc(l.length>60?l.slice(0,58)+'...':l)}</div><div class="row"><label class="f" style="flex:1">This bill<input inputmode="decimal" data-d="ded.${k}"></label><label class="f" style="flex:1">Already made<input inputmode="decimal" data-d="dedPrev.${k}"></label></div></div>`).join('')}</div></div>
- <div class="card"><h3>Checklist status</h3><div class="grid">${CHECK.map((c,i)=>`<label class="f">${i+1}. ${esc(c.split('\n')[0].slice(0,60))}<select data-c="${i}">${['','Yes','No','N/A'].map(o=>`<option>${o}</option>`).join('')}</select></label>`).join('')}</div></div>
- <div class="card" id="mpc"><h3>Manpower (for Self Declaration)</h3><p class="hint">Auto from Measurement Book man-months. Type a number to override average nos. deployed.</p><div class="grid" id="mpg"></div><label class="f wide" style="margin-top:10px">Extra declaration points (one per line)<textarea rows="3" data-x="declExtra"></textarea></label></div>
- <div class="card"><h3>Contract - permanent details</h3><div class="grid">${MF.map(f=>field('m.'+f[0],f[1],f[2])).join('')}</div></div>
- <div class="card"><h3>Sheet names and print headings</h3><div class="grid">${DOCS.map(d=>`<div style="border:1px solid var(--line);border-radius:10px;padding:8px"><label class="f">Sheet name<input data-n="names.${d[0]}" placeholder="${esc(d[1])}"></label><label class="f" style="margin-top:6px">Print heading<input data-n="heads.${d[0]}" placeholder="${esc(d[2])}"></label></div>`).join('')}</div></div>`;
+ <div class="card"><h3>Checklist status</h3><p class="hint">Upload once - these copies stay in the app permanently, for every bill, until you delete them.</p>${[17,18,19,20,21].map((ci,x)=>{const n=x+1,doc=(DB.chkDocs||{})[n];return `<div class="chk56"><span class="cn">${n}. ${esc(CHECK[ci].split('\n')[0].slice(0,70))}</span><span class="cx">${doc?`<span class="upf56" data-cko="${n}">${esc(doc.name)}</span><button class="btn sm" data-cko="${n}">Open</button><button class="btn red sm" data-ckd="${n}">Delete</button>`:`<button class="btn sm org" data-cku="${n}">Upload</button>`}</span></div>`}).join('')}<input type="file" id="chkInp" accept="application/pdf,.pdf" style="display:none"></div>
+  <div class="card"><h3>Contract - permanent details</h3><div class="grid">${MF.map(f=>field('m.'+f[0],f[1],f[2])).join('')}</div></div>
+ `;
  bindAll($('#tab-details'));
  const btEl=$('#tab-details [data-bt]');btEl.value=ra.billType||'man';btEl.onchange=()=>{ra.billType=btEl.value;save();drawDetails()};
  const wcEl=$('#tab-details [data-wc]');wcEl.value=String(ra.wcSub||(ra.sub18||1));wcEl.onchange=()=>{ra.wcSub=wcEl.value;save()};
- const mpc=$('#mpc');if(mpc)mpc.style.display=(ra.billType||'man')==='expense'?'none':'';
  $$('[data-d]').forEach(el=>{const[a,k]=el.dataset.d.split('.');el.value=ra[a][k]||0;if(a==='dedPrev'&&autoOn(ra)){el.readOnly=true;el.style.background='#eef3ee'}el.oninput=()=>{ra[a][k]=el.value;save();bar()}});
- $$('[data-c]').forEach(el=>{el.value=ra.chk[el.dataset.c]||'';el.onchange=()=>{ra.chk[el.dataset.c]=el.value;save()}});
- $$('[data-n]').forEach(el=>{const[a,k]=el.dataset.n.split('.');el.value=ra[a][k]||'';el.oninput=()=>{if(el.value)ra[a][k]=el.value;else delete ra[a][k];save()}});
- $$('[data-x]').forEach(el=>{el.value=ra[el.dataset.x]||'';el.oninput=()=>{ra[el.dataset.x]=el.value;save()}});
- $('#mpg').innerHTML=manRows(ra,c).map(x=>`<label class="f">${esc(x.it.s)} - ${esc(x.it.d.slice(0,40))} (MB ${fq(x.mm)} man-months)<input inputmode="decimal" data-mp="${x.it.id}" placeholder="auto: ${fq(x.nos)}"></label>`).join('');
- $$('[data-mp]').forEach(el=>{const v=ra.manp[el.dataset.mp];el.value=v===undefined?'':v;el.oninput=()=>{if(el.value==='')delete ra.manp[el.dataset.mp];else ra.manp[el.dataset.mp]=el.value;save()}});
+ /* r11256: checklist permanent uploads */
+ $$('[data-cku]').forEach(b=>b.onclick=()=>{const i=$('#chkInp');i.dataset.n=b.dataset.cku;i.click()});
+ const ckI=$('#chkInp');if(ckI)ckI.onchange=()=>{chkUpload56(+ckI.dataset.n,ckI.files&&ckI.files[0]);ckI.value='';ckI.dataset.n=''};
+ $$('[data-cko]').forEach(b=>b.onclick=()=>{const doc=(DB.chkDocs||{})[b.dataset.cko];if(doc)raDocOpenRec(doc)});
+ $$('[data-ckd]').forEach(b=>b.onclick=async()=>{const n=b.dataset.ckd,doc=(DB.chkDocs||{})[n];if(!doc)return;
+  if(!await ynBox66('Delete this stored file?','Its Drive copy is deleted permanently.'))return;
+  if(!navigator.onLine)return toast('No internet - connect to delete');
+  delete DB.chkDocs[n];save();scheduleSync(600);drawDetails();
+  try{const cu=raBlobCache.get(doc.id);if(cu){try{URL.revokeObjectURL(cu)}catch(e){}raBlobCache.delete(doc.id)}}catch(e){}
+  try{await sApi({action:'rafile_del',id:doc.id});toast('Deleted')}catch(e){toast('Removed from the app; the Drive delete will retry on the next upload')}});
 }
 function nextBanner(){
  const ra=R(),no=DB.ras[String((+ra.t.raNo||0)+1)]?(+ra.t.raNo||0)+1:nextRaNo(),p=predOf(ra),k=raKey(ra),hasNext=!!DB.ras[String((+k)+1)];
@@ -998,11 +1005,11 @@ function drawItems(){
 /* Documents */
 let curDoc='check',sel=new Set(DOCS.map(d=>d[0]));
 /* r11244: one auto-fit grid for all printouts; whatever boxes land in the last row (incl. Print/Print All) stick under the header at any width */
-function stickLastRow(){const g=$('#docsGrid');if(!g)return;const cs=[...g.children].filter(c=>!c.classList.contains('pv'));cs.forEach(c=>c.classList.remove('stick'));if(!cs.length)return;const top=Math.max(...cs.map(c=>c.offsetTop));cs.forEach(c=>{if(Math.abs(c.offsetTop-top)<2)c.classList.add('stick')})}
+function stickLastRow(){const h3=document.querySelector('#tab-docs h3.ph56');if(h3)document.documentElement.style.setProperty('--docsH3',h3.offsetHeight+'px');const g=$('#docsGrid');if(!g)return;const cs=[...g.children].filter(c=>!c.classList.contains('pv'));cs.forEach(c=>c.classList.remove('stick'));if(!cs.length)return;const top=Math.max(...cs.map(c=>c.offsetTop));cs.forEach(c=>{if(Math.abs(c.offsetTop-top)<2)c.classList.add('stick')})}
 function drawDocs(){
  /* r11242: last checkbox row (Recovery/Invoice/Self Declaration) IS the sticky bar; small Print / Print All at its right end */
  const dkH=(d,i)=>`<div class="dk ${d[0]===curDoc?'on':''}"><input type="checkbox" data-s="${d[0]}" ${sel.has(d[0])?'checked':''}><span data-v="${d[0]}">${i+1}. ${esc(nm(R(),d[0]))}</span></div>`;
- $('#tab-docs').innerHTML=`<div class="card"><h3>Printouts - RA ${esc(R().t.raNo)}<label class="sal"><input type="checkbox" id="sAll"${sel.size===DOCS.length?' checked':''}><span>Select All</span></label></h3><div class="docs" id="docsGrid">${DOCS.map(dkH).join('')}<div class="dk up52" id="upPo52"><span>&#8682; Upload PO</span>${(R().docs&&R().docs.po)?`<span class="upf">${esc(R().docs.po.name)}</span>`:''}</div><div class="dk up52" id="upSes52"><span>&#8682; Upload SES &amp; MES</span></div><input type="file" id="raPoInp" accept="application/pdf,.pdf" style="display:none"><input type="file" id="raSesInp" accept="application/pdf,.pdf" style="display:none"><div class="pvbtns"><button class="btn org sm" id="pOne">Print</button><button class="btn sm" id="pSel">Print All</button></div><div class="pv" id="pv"><div class="pvin" id="pvin"></div></div></div></div>`;
+ $('#tab-docs').innerHTML=`<div class="card"><h3 class="ph56">Printouts - RA ${esc(R().t.raNo)}<span class="sp"></span><label class="sal"><input type="checkbox" id="sAll"${sel.size===DOCS.length?' checked':''}><span>Select All</span></label><span class="pvbtns"><button class="btn org sm" id="pOne">Print</button><button class="btn sm" id="pSel">Print All</button></span></h3><div class="docs" id="docsGrid">${DOCS.map(dkH).join('')}<div class="dk up52" id="upPo52"><span>&#8682; Upload PO</span>${(R().docs&&R().docs.po)?`<span class="upf">${esc(R().docs.po.name)}</span>`:''}</div><div class="dk up52" id="upSes52"><span>&#8682; Upload SES &amp; MES</span>${(R().docs&&R().docs.ses&&R().docs.ses.length)?`<span class="upf">${esc(R().docs.ses[R().docs.ses.length-1].name)}</span>`:''}</div><input type="file" id="raPoInp" accept="application/pdf,.pdf" style="display:none"><input type="file" id="raSesInp" accept="application/pdf,.pdf" style="display:none"><div class="pv" id="pv"><div class="pvin" id="pvin"></div></div></div></div>`;
  $$('[data-s]').forEach(el=>el.onchange=()=>{el.checked?sel.add(el.dataset.s):sel.delete(el.dataset.s);if(curDoc==='check')showDoc('check')});
  const sa=$('#sAll');if(sa)sa.onchange=()=>{sel=sa.checked?new Set(DOCS.map(d=>d[0])):new Set();showDoc(curDoc)};
  $$('[data-v]').forEach(el=>el.onclick=()=>showDoc(el.dataset.v));$$('.dk').forEach(el=>el.onclick=e=>{if(e.target.closest('input'))return;const sp=el.querySelector('[data-v]');if(sp)showDoc(sp.dataset.v)});
@@ -1050,12 +1057,12 @@ const eicHTML=()=>{const t=R().t;return `<div class="eic" style="text-align:left
 const TR_KEY='ra_trash_v4';
 function trGet(){try{return JSON.parse(localStorage.getItem(TR_KEY)||'[]')}catch(e){return[]}}
 function trAdd(n,ra){if((SC.perm||{})[String(n)])return;const a=trGet().filter(x=>x.n!==String(n));a.unshift({n:String(n),ts:Date.now(),ra});try{localStorage.setItem(TR_KEY,JSON.stringify(a.slice(0,15)))}catch(e){}}
-function trashCard(){const a=trGet().filter(x=>!DB.ras[x.n]&&!((SC.perm||{})[x.n]));if(!a.length)return'';return `<div class="card"><h3>Temporarily Deleted</h3>${a.map(x=>`<div class="trash-row"><div class="trash-info"><b>RA ${esc(x.ra&&x.ra.t?x.ra.t.raNo:x.n)}</b><span class="hint">${omWhen84(x.ts)}</span></div><div class="trash-actions"><button class="btn sm sec" data-rst="${esc(x.n)}">Restore</button>${ptCanRA()?`<button class="btn sm red" data-perm="${esc(x.n)}">Permanent Delete</button>`:''}</div></div>`).join('')}</div>`}
+function trashCard(){const a=trGet().filter(x=>!DB.ras[x.n]&&!((SC.perm||{})[x.n]));if(!a.length)return'';return `<div class="card trash56"><h3>Temporarily Deleted</h3>${a.map(x=>`<div class="trash-row"><div class="trash-info"><b>RA ${esc(x.ra&&x.ra.t?x.ra.t.raNo:x.n)}</b><span class="hint">${omWhen84(x.ts)}</span></div><div class="trash-actions"><button class="btn sm sec" data-rst="${esc(x.n)}">Restore</button>${ptCanRA()?`<button class="btn sm red" data-perm="${esc(x.n)}">Permanent Delete</button>`:''}</div></div>`).join('')}</div>`}
 function raDeleteConfirm(n){return new Promise(resolve=>{if(document.getElementById('ra-delete-dialog'))return resolve(false);const d=document.createElement('dialog');d.id='ra-delete-dialog';d.setAttribute('aria-labelledby','ra-delete-title');d.innerHTML=`<h3 id="ra-delete-title">Do you want to confirm?</h3><p>Permanently delete <b>RA ${esc(n)}</b>?</p><p>This removes the recovery copy from this device. ${SC.url?'The Google Sheet recovery copy will also be removed when sync completes. ':''}This cannot be undone in this app. Existing backup files and copies on offline or older-version devices are not erased.</p><div class="row"><button class="btn sec" id="ra-delete-no">No</button><button class="btn red" id="ra-delete-yes">Yes</button></div>`;document.body.appendChild(d);const before=document.activeElement;let done=false;const finish=v=>{if(done)return;done=true;d.close();d.remove();if(before?.isConnected)before.focus();resolve(v)};d.querySelector('#ra-delete-no').onclick=()=>finish(false);d.querySelector('#ra-delete-yes').onclick=()=>finish(true);d.oncancel=e=>{e.preventDefault();finish(false)};d.showModal();d.querySelector('#ra-delete-no').focus()})}
 function trPurgeLocal(n){const a=trGet().filter(x=>x.n!==String(n));localStorage.setItem(TR_KEY,JSON.stringify(a));if(SC.pdata)delete SC.pdata['ra_'+n]}
 async function raPermanentDelete(n){if(syncing)return toast('Sheet sync is running. Wait for it to finish, then retry.');if(!ptCanRA()||sessionStorage.getItem('ra_unlocked')!=='1')return toast('This role cannot delete RA bills');const x=trGet().find(y=>y.n===n);if(!x||DB.ras[n])return;if(!await raDeleteConfirm(x.ra?.t?.raNo||n))return;if(!ptCanRA()||DB.ras[n])return;if(syncing)return toast('Sheet sync is running. Wait for it to finish, then retry.');const oldSC=JSON.stringify(SC);try{SC.perm=SC.perm||{};SC.perm[n]=Date.now();SC.pperm=SC.pperm||[];if(SC.url&&!SC.pperm.includes(n))SC.pperm.push(n);localStorage.setItem(SC_KEY,JSON.stringify(SC));trPurgeLocal(n);scSave();drawBills();if(SC.url){toast('RA '+n+' removed locally; Sheet deletion pending sync');scheduleSync(100)}else toast('RA '+n+' permanently deleted from this device')}catch(e){SC=JSON.parse(oldSC);scSave();toast('Could not save permanent deletion. Please retry.');drawBills()}}
 function trashBind(){$$('[data-rst]').forEach(b=>b.onclick=()=>{const n=b.dataset.rst,x=trGet().find(y=>y.n===n);if(!x||DB.ras[n]||(SC.perm||{})[n])return;DB.ras[n]=x.ra;DB.cur=n;save();hdrBadge();bar();drawBills();toast('RA '+n+' restored')});$$('[data-perm]').forEach(b=>b.onclick=()=>raPermanentDelete(b.dataset.perm))}
-function eicCard(){const t=R().t;return `<div class="card"><h3>EIC (signature block)</h3>${[['eicName','EIC name'],['eicDesig','EIC designation']].map(([k,l])=>`<div style="display:flex;align-items:flex-end;gap:8px;margin-bottom:8px"><div style="flex:1"><div class="hint" style="margin:0 0 3px">${l}</div><input data-eic="${k}" value="${esc(t[k])}" readonly style="margin:0;background:#f3f5f9"></div><button class="btn sm sec" data-eed="${k}">Edit</button></div>`).join('')}</div>`}
+function eicCard(){const t=R().t;return `<div class="card"><h3>EIC (signature block)</h3><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">${[['eicName','EIC name'],['eicDesig','EIC designation'],['eicPos','Position']].map(([k,l])=>`<div style="display:flex;align-items:flex-end;gap:6px;flex:1;min-width:160px"><div style="flex:1"><div class="hint" style="margin:0 0 3px">${l}</div><input data-eic="${k}" value="${esc(t[k]||(k==='eicPos'?'Engineer-In-Charge':''))}" readonly style="margin:0;background:#f3f5f9"></div><button class="btn sm sec" data-eed="${k}">Edit</button></div>`).join('')}</div></div>`}
 function eicBindB(){$$('#tab-bills [data-eed]').forEach(b=>b.onclick=()=>{const inp=$('#tab-bills [data-eic="'+b.dataset.eed+'"]');if(inp.readOnly){inp.readOnly=false;inp.style.background='#fff';inp.focus();b.textContent='Done'}else{R().t[b.dataset.eed]=inp.value.trim();save();inp.readOnly=true;inp.style.background='#f3f5f9';b.textContent='Edit';toast('Saved')}})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleSync(800)});
 setInterval(()=>{if(document.visibilityState==='visible'&&sessionStorage.getItem('ra_unlocked')==='1')scheduleSync(100)},60000);
@@ -1109,7 +1116,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.15',APP_REV='r11255';
+const APP_VER='v5.99.15',APP_REV='r11256';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -2554,9 +2561,9 @@ else if(h.action==='Put Signature and Name'){tx=nm(h.by)+' uploaded signature'}
 else return;steps.push('<div class="wfst '+c+'"><b>'+tx+'</b><small>'+t+(h.note&&h.action!=='Created report copy'?' | '+esc(h.note):'')+'</small></div>')});
 if(r.status==='Approved')steps.push('<div class="wfst g"><b>Final status: Approved</b></div>');else if(r.status==='Draft'&&!r.history.some(h=>h.action==='Submit'))steps.push('<div class="wfst w"><b>Not sent yet</b><small>Open the report and press Send</small></div>');else steps.push('<div class="wfst w"><b>Now waiting with '+nm(r.to)+'</b><small>'+esc(r.status)+'</small></div>');return steps.join('')}
 function wfStatusPage(B){if(!B)return;const mine=Object.values(wfState().reports).filter(r=>r.owner===wfActor()).sort((a,b)=>b.updated-a.updated);B.innerHTML='<style>.wfst{border-left:4px solid #8a8f98;padding:3px 10px;margin:6px 0}.wfst.g{border-color:#1a7f37}.wfst.r{border-color:#b42318}.wfst.w{border-color:#d97706}.wfst small{display:block;opacity:.75}</style><h2>Report Status</h2><p class="sub">Every report you sent, with each step: who received it, who forwarded it, any send back, and final approval.</p><div class="wfactions"><button id="wfssync" class="btn sec">Sync / reload</button></div><p class="hint">'+esc(wfStatus())+'</p>'+mine.map(r=>'<div class="pcard"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+esc(r.title)+'</b><span class="hint">'+esc(r.status)+' | '+esc(drWhen(r.updated))+'</span></div>'+wfStepsHtml(r)+'<button class="btn sec" data-wfsv="'+r.id+'">View report / history</button></div>').join('')+(mine.length?'':'<div class="pcard">You have not created any reports yet.</div>');$$('[data-wfsv]',B).forEach(b=>b.onclick=()=>wfDialog(b.dataset.wfsv));$('#wfssync').onclick=async()=>{await wfSync();wfStatusPage(B)}}
-const wfHeaders59=wfHeaders;wfHeaders=function(){wfHeaders59();const nav=$('#pside');{const sb=nav&&nav.querySelector('[data-p="_status"]');/* Menu position is set at creation and dashboard build, never notification repaint. */}if(nav&&ptRole()&&ptRole()!=='pat'&&!nav.querySelector('[data-p="_status"]')){const b=document.createElement('button');b.dataset.p='_status';b.textContent='Report Status';b.onclick=()=>ptHome('_status');const settings=nav.querySelector('[data-p="_admin"]');if(ptIsAdmin()&&settings)settings.before(b);else nav.prepend(b)}};
+const wfHeaders59=wfHeaders;wfHeaders=function(){wfHeaders59();const nav=$('#pside');{const sb=nav&&nav.querySelector('[data-p="_status"]');/* Menu position is set at creation and dashboard build, never notification repaint. */}if(nav&&ptRole()&&ptRole()!=='pat'&&!nav.querySelector('[data-p="_status"]')){const b=document.createElement('button');b.dataset.p='_status';b.innerHTML='&#128202; Report Status';b.onclick=()=>ptHome('_status');const settings=nav.querySelector('[data-p="_admin"]');if(ptIsAdmin()&&settings)settings.before(b);else nav.prepend(b)}};
 const wfPtHome59=ptHome;ptHome=function(page){if(page==='_status'){window.__wfStF='me';wfPtHome59('home');window.__ptPage='_status';wfStatusPage($('#pbody'));wfHeaders();$$('#pside button').forEach(b=>b.classList.toggle('on',b.dataset.p==='_status'));Promise.resolve(wfSync()).then(()=>{if(window.__ptPage==='_status')wfStatusPage($('#pbody'))});return}return wfPtHome59(page)};
-const wfEntries59=wfEntryPoints;wfEntryPoints=function(){wfEntries59();const B=$('#patmain');if(B&&window.__patSec==='reports'&&ptRole()==='pat'&&!$('#wfmystatus')){const b=document.createElement('button');b.id='wfmystatus';b.className='btn sec';b.textContent='Report Status';b.onclick=()=>ptHome('_status');B.prepend(b)}};
+const wfEntries59=wfEntryPoints;wfEntryPoints=function(){wfEntries59();const B=$('#patmain');if(B&&window.__patSec==='reports'&&ptRole()==='pat'&&!$('#wfmystatus')){const b=document.createElement('button');b.id='wfmystatus';b.className='btn sec';b.innerHTML='&#128202; Report Status';b.onclick=()=>ptHome('_status');B.prepend(b)}};
 /* v5.62: Report Status is the single reports screen (last menu item); approvers act from it; clear Sent message; Final Approval label. */
 (function(){const s=document.createElement('style');s.textContent='#toast{z-index:2147483647!important}#wfresult{border:2px solid #1a7f37;background:#e8f6ee;color:#0f4d25;border-radius:10px;padding:12px 14px;margin:10px 0;font-size:15px}#wfresult.wn{border-color:#d97706;background:#fff4e0;color:#7a4300}#wfresult b{display:block;font-size:17px;margin-bottom:4px}#wfresult small{display:block;font-size:13px;margin-top:4px}.wfsttw{overflow-x:auto}.wfstt{border-collapse:collapse;width:100%;font-size:13px}.wfstt th,.wfstt td{border:1px solid #d5dee9;padding:6px 8px;text-align:left;vertical-align:top}.wfstt th{background:#eaf2fc;color:#163f75}.wfstt tr.me td{background:#fff8e6}.wfstt .ok{color:#1a7f37;font-weight:700}.wfstt .no{color:#b45309;font-weight:700}.wfstt .bk{color:#b42318;font-weight:700}.wfstt button{margin:2px 4px 2px 0;min-height:36px}@media(max-width:700px){.wfstt thead{display:none}.wfstt,.wfstt tbody,.wfstt tr,.wfstt td{display:block;width:100%;box-sizing:border-box}.wfstt tr{border:1px solid #d5dee9;border-radius:9px;margin:8px 0;padding:6px}.wfstt td{border:0;padding:3px 4px}.wfstt td::before{content:attr(data-l) ": ";font-weight:700}.wfstt td:last-child::before{content:""}}';document.head.appendChild(s)})();
 async function wfShowResult(msg,action,r){
@@ -3151,7 +3158,7 @@ function menu73(){const nav=$('#pside');if(!nav)return;const r=ptRole();if(!r)re
   if(secs.includes('solved'))g.appendChild(mk('solved','Solved Issues','&#10004;','sub73'));
   const an=nav.querySelector('[data-p="roadmap"]')||nav.querySelector('[data-p="home"]');if(an)an.after(g)}
  nav.querySelector('#dr73')?.remove();
- if(r!=='pat'&&!nav.querySelector('[data-p="_status"]')){const b=document.createElement('button');b.dataset.p='_status';b.textContent='Report Status';b.onclick=()=>ptHome('_status');const settings=nav.querySelector('[data-p="_admin"]');if(ptIsAdmin()&&settings)settings.before(b);else nav.prepend(b)}}
+ if(r!=='pat'&&!nav.querySelector('[data-p="_status"]')){const b=document.createElement('button');b.dataset.p='_status';b.innerHTML='&#128202; Report Status';b.onclick=()=>ptHome('_status');const settings=nav.querySelector('[data-p="_admin"]');if(ptIsAdmin()&&settings)settings.before(b);else nav.prepend(b)}}
 const ptHome73=ptHome;ptHome=function(){const x=ptHome73.apply(this,arguments);try{menu73()}catch(e){}return x};
 function patside73(){const n=$('#patside');if(!n)return;['issues','solved'].forEach(id=>{const b=n.querySelector('[data-s="'+id+'"]');if(b)b.classList.add('sub73')});
  if(!n.querySelector('[data-rs73]')){const b=document.createElement('button');b.dataset.rs73='1';b.innerHTML='<span>&#128203;</span>Report Status';b.onclick=()=>{$('#patside')?.classList.remove('open');$('#patov')?.classList.remove('on');ptHome('_status')};n.prepend(b)}}
@@ -5218,17 +5225,19 @@ async function raFileUpload(file,kind,sesNo){
   const d=raDocsOf(R()),rec={id:j.id,name:j.name||file.name,sesNo,url:j.url||''};
   if(kind==='po'){if(d.po&&d.po.id&&d.po.id!==rec.id){try{await sApi({action:'rafile_del',id:d.po.id})}catch(e){}}d.po=rec}
   else{if(sesNo){const old=d.ses.find(x=>x.sesNo===sesNo);if(old){try{await sApi({action:'rafile_del',id:old.id})}catch(e){}}d.ses=d.ses.filter(x=>x.sesNo!==sesNo)}d.ses.push(rec)}
-  save();scheduleSync(600);showDoc(curDoc);toast('Stored permanently: '+rec.name)
+  save();scheduleSync(600);showDoc(curDoc);raBlobCache.set(rec.id,URL.createObjectURL(file));toast('Stored permanently: '+rec.name)
  }catch(e){toast('Upload failed - check internet and try again')}}
 let raViewObj=null;
-function raCloseViewer(){if(raViewObj){raViewObj.ov.remove();try{URL.revokeObjectURL(raViewObj.u)}catch(e){}raViewObj=null}}
+function raCloseViewer(){if(raViewObj){raViewObj.ov.remove();raViewObj=null}}
 function raPrintUrl(u){const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';f.src=u;f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('Use Download, then print from your PDF app')}setTimeout(()=>{f.remove();try{URL.revokeObjectURL(u)}catch(e){}},60000)};document.body.appendChild(f)}
 function raShowViewer(name,u){raCloseViewer();const ov=document.createElement('div');ov.className='raView';
- ov.innerHTML=`<div class="box"><div class="vh"><span class="t"></span><button class="btn sm" id="raVwDl">Download</button><button class="btn sm" id="raVwPr">Print</button><button class="btn red sm" id="raVwX">Close</button></div><iframe title="document"></iframe></div>`;
- ov.querySelector('.t').textContent=name;ov.querySelector('iframe').src=u;document.body.appendChild(ov);raViewObj={u,ov};
+ ov.innerHTML=`<div class="box"><div class="vh"><span class="t"></span><button class="btn sm" id="raVwDl">Download</button><button class="btn sm" id="raVwPr">Print</button><button class="btn red sm" id="raVwX">Close</button></div><div class="vload" style="flex:1;display:flex;align-items:center;justify-content:center;background:#525659;color:#fff;font-size:14px">Opening ...</div><iframe title="document" style="display:none"></iframe></div>`;
+ ov.querySelector('.t').textContent=name;document.body.appendChild(ov);raViewObj={u:null,ov,name};
  ov.querySelector('#raVwX').onclick=raCloseViewer;ov.onclick=e=>{if(e.target===ov)raCloseViewer()};
- ov.querySelector('#raVwDl').onclick=()=>{const a=document.createElement('a');a.href=u;a.download=name;a.click()};
- ov.querySelector('#raVwPr').onclick=()=>raPrintUrl(u)}
+ ov.querySelector('#raVwDl').onclick=()=>{if(!raViewObj||!raViewObj.u)return;const a=document.createElement('a');a.href=raViewObj.u;a.download=name;a.click()};
+ ov.querySelector('#raVwPr').onclick=()=>{if(raViewObj&&raViewObj.u)raPrintUrl(raViewObj.u)};
+ if(u)raViewerSet(u)}
+function raViewerSet(u){if(!raViewObj)return;raViewObj.u=u;const ov=raViewObj.ov,fr=ov.querySelector('iframe'),ld=ov.querySelector('.vload');fr.src=u;fr.style.display='';if(ld)ld.style.display='none'}
 async function raDocDlRec(rec){if(!navigator.onLine)return toast('No internet - connect to download');
  toast('Fetching '+rec.name+' ...');try{const u8=await raFileFetch(rec);const u=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));const a=document.createElement('a');a.href=u;a.download=rec.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}catch(e){toast('Could not download - try again')}}
 async function raDocPrintRec(rec){if(!navigator.onLine)return toast('No internet - connect to print');
@@ -5240,37 +5249,63 @@ function raAskSesNo(cb){const tt=$('#toast');if(tt){tt.classList.remove('on');cl
  ov.querySelector('#raAskOk').onclick=()=>{const v=inp.value.trim();if(!v){toast('Type the SES / MES number');return}ov.remove();cb(v)};
  ov.querySelector('#raAskCx').onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove()};
  inp.onkeydown=e=>{if(e.key==='Enter')ov.querySelector('#raAskOk').click()}}
+function upNames56(){const d=raDocsOf(R());const set=(el,txt)=>{if(!el)return;el.querySelectorAll('.upf').forEach(x=>x.remove());if(txt){const sp=document.createElement('span');sp.className='upf';sp.textContent=txt;el.appendChild(sp)}};set($('#upPo52'),d.po?d.po.name:'');set($('#upSes52'),d.ses.length?d.ses[d.ses.length-1].name:'')}
 function wireUpTiles(){const po=$('#upPo52'),se=$('#upSes52'),pi=$('#raPoInp'),si=$('#raSesInp');
- if(se){se.querySelectorAll('.upf').forEach(x=>x.remove());se.textContent='';const sp=document.createElement('span');sp.innerHTML='&#8682; Upload SES &amp; MES';se.appendChild(sp)}
+ upNames56()
  if(po)po.onclick=()=>pi.click();
  if(se)se.onclick=()=>raAskSesNo(no=>{si.dataset.sesno=no;si.click()});
  if(pi)pi.onchange=()=>{const f=pi.files&&pi.files[0];raFileUpload(f,'po','');pi.value=''};
  if(si)si.onchange=()=>{const f=si.files&&si.files[0];raFileUpload(f,'ses',si.dataset.sesno||'');si.value='';si.dataset.sesno=''}}
 
+/* r11256: permanent checklist documents (Details > Checklist status) - same Drive-backed storage as PO/SES */
+async function chkUpload56(n,file){
+ if(!file)return;
+ if(file.type!=='application/pdf'&&!/\.pdf$/i.test(file.name))return toast('PDF files only');
+ if(file.size>15*1024*1024)return toast('That PDF is over 15 MB - compress it and try again');
+ if(!SC.url)return toast('Connect Sheet sync first - uploads are stored through the same backend');
+ if(!navigator.onLine)return toast('No internet - the file is stored online, connect and try again');
+ toast('Uploading '+file.name+' ...');
+ try{
+  const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(Error('read failed'));r.readAsDataURL(file)});
+  const j=await sApi({action:'rafile_upload',ra:'Checklist',kind:'ses',sesNo:'Item'+n,filename:file.name,b64});
+  if(!j||j.ok!==true||!j.id)throw Error('upload failed');
+  if(!DB.chkDocs)DB.chkDocs={};
+  const old=DB.chkDocs[n];if(old&&old.id&&old.id!==j.id){try{await sApi({action:'rafile_del',id:old.id})}catch(e){}}
+  DB.chkDocs[n]={id:j.id,name:j.name||file.name,sesNo:'Item'+n};
+  save();scheduleSync(600);drawDetails();raBlobCache.set(j.id,URL.createObjectURL(file));toast('Stored permanently: '+DB.chkDocs[n].name)
+ }catch(e){toast('Upload failed - check internet and try again')}}
 /* r11252: Bills-page Stored SES & MES & PO section + Print All SES insertion */
 function raStoredDocsCard(){const keys=Object.keys(DB.ras).sort((a,b)=>+b-+a),rows=[];
  const BT={man:'Manpower Bill',expense:'Expense Bill',manexp:'Manpower and Expense'};
  keys.forEach(k=>{const r=DB.ras[k];if(!r||!r.docs)return;const d=raDocsOf(r);if(!d.po&&!d.ses.length)return;
   const c=calc(r);
-  const frow=(kind,f,i)=>`<div class="rf"><span class="nm" data-bdo="${k}" data-kind="${kind}" data-i="${i==null?'':i}">${kind==='ses'?'SES/MES '+esc(f.sesNo)+' - ':''}${esc(f.name)}</span><span class="rx"><button class="btn sm" data-bdo="${k}" data-kind="${kind}" data-i="${i==null?'':i}">Open</button><button class="btn sm" data-bdl="${k}" data-kind="${kind}" data-i="${i==null?'':i}">Download</button><button class="btn sm" data-bpr="${k}" data-kind="${kind}" data-i="${i==null?'':i}">Print</button><button class="btn red sm" data-bde="${k}" data-kind="${kind}" data-i="${i==null?'':i}">Delete</button></span></div>`;
-  let right='';
-  if(d.po)right+=`<div class="rh">PO</div>`+frow('po',d.po,null);
-  if(d.ses.length)right+=`<div class="rh">SES &amp; MES</div>`+d.ses.map((f,i)=>frow('ses',f,i)).join('');
-  rows.push(`<div class="ra ra102"><div class="n">RA ${esc(r.t.raNo)}</div><div class="m"><b>${esc(billNo(r))}</b><br>${fd(r.t.start)} to ${fd(r.t.end)} &nbsp;|&nbsp; Bill \u20B9 ${money(c.E12)} &nbsp;|&nbsp; ${BT[r.billType||'man']||'Manpower Bill'}</div><div class="rside">${right}</div></div>`)});
+  const frow=(kind,f,i)=>`<div class="rf"><span class="nm" data-bdo="${k}" data-kind="${kind}" data-i="${i==null?'':i}">${kind==='ses'?'SES/MES '+esc(f.sesNo)+' - ':''}${esc(f.name)}</span><span class="rx"><button class="btn sm" data-bdo="${k}" data-kind="${kind}" data-i="${i==null?'':i}">Open</button><button class="btn red sm" data-bde="${k}" data-kind="${kind}" data-i="${i==null?'':i}">Delete</button></span></div>`;
+  const sesGrp=d.ses.length?`<div class="rg mid"><div class="rh">SES &amp; MES</div>`+d.ses.map((f,i)=>frow('ses',f,i)).join('')+`</div>`:'';
+  const poGrp=d.po?`<div class="rg po"><div class="rh">PO</div>`+frow('po',d.po,null)+`</div>`:'';
+  rows.push(`<div class="ra ra102"><div class="n">RA ${esc(r.t.raNo)}</div><div class="m"><b>${esc(billNo(r))}</b><br>${fd(r.t.start)} to ${fd(r.t.end)} &nbsp;|&nbsp; Bill \u20B9 ${money(c.E12)} &nbsp;|&nbsp; ${BT[r.billType||'man']||'Manpower Bill'}</div>${sesGrp}${poGrp}</div>`)});
  return `<div class="card"><h3>Stored SES &amp; MES &amp; PO</h3>${rows.length?rows.join(''):'<p class="hint">Nothing uploaded yet - use the Upload boxes on the Printouts screen of an RA.</p>'}</div>`}
 function raBillRec(el){const k=el.dataset.bdo||el.dataset.bdl||el.dataset.bpr||el.dataset.bde;const r=DB.ras[k];if(!r)return{};const d=raDocsOf(r);const rec=el.dataset.kind==='po'?d.po:d.ses[+(el.dataset.i||0)];return{k,r,d,rec}}
 function wireRaBillsDocs(){
  $$('[data-bdo]').forEach(el=>el.onclick=e=>{e.stopPropagation();const x=raBillRec(el);if(x.rec)raDocOpenRec(x.rec)});
- $$('[data-bdl]').forEach(el=>el.onclick=e=>{e.stopPropagation();const x=raBillRec(el);if(x.rec)raDocDlRec(x.rec)});
- $$('[data-bpr]').forEach(el=>el.onclick=e=>{e.stopPropagation();const x=raBillRec(el);if(x.rec)raDocPrintRec(x.rec)});
  $$('[data-bde]').forEach(el=>el.onclick=async e=>{e.stopPropagation();const x=raBillRec(el);if(!x.rec)return;
   if(!await ynBox66('Delete this stored file?','Its Drive copy is deleted permanently.'))return;
   if(!navigator.onLine)return toast('No internet - connect to delete');
   if(el.dataset.kind==='po')x.d.po=null;else x.d.ses.splice(+(el.dataset.i||0),1);
   save();scheduleSync(600);drawBills();
+  try{const cu=raBlobCache.get(x.rec.id);if(cu){try{URL.revokeObjectURL(cu)}catch(e){}raBlobCache.delete(x.rec.id)}}catch(e){}
   try{await sApi({action:'rafile_del',id:x.rec.id});toast('Deleted')}catch(e){toast('Removed from the app; the Drive delete will retry on the next upload')}})}
-async function raDocOpenRec(rec){if(!navigator.onLine)return toast('No internet - the file lives online, connect to view');
- toast('Opening '+rec.name+' ...');try{const u8=await raFileFetch(rec);raShowViewer(rec.name,URL.createObjectURL(new Blob([u8],{type:'application/pdf'})))}catch(e){toast('Could not open the file - try again')}}
+const raBlobCache=new Map();
+async function raBlobFor(rec){const hit=raBlobCache.get(rec.id);if(hit)return hit;
+ const u8=await raFileFetch(rec);const u=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));
+ if(raBlobCache.size>10){const k0=raBlobCache.keys().next().value;try{URL.revokeObjectURL(raBlobCache.get(k0))}catch(e){}raBlobCache.delete(k0)}
+ raBlobCache.set(rec.id,u);return u}
+function raPrefetch(ra){try{if(!navigator.onLine||!SC.url||!ra||!ra.docs)return;const d=raDocsOf(ra),recs=[];if(d.po)recs.push(d.po);(d.ses||[]).forEach(f=>recs.push(f));
+ recs.forEach((f,i)=>{if(!raBlobCache.has(f.id))setTimeout(()=>{raBlobFor(f).catch(()=>{})},900+i*700)})}catch(e){}}
+async function raDocOpenRec(rec){
+ if(raBlobCache.has(rec.id)){raShowViewer(rec.name,raBlobCache.get(rec.id));return}
+ if(!navigator.onLine)return toast('No internet - the file lives online, connect to view');
+ raShowViewer(rec.name,null);
+ try{const u=await raBlobFor(rec);if(raViewObj)raViewerSet(u)}catch(e){raCloseViewer();toast('Could not open the file - try again')}}
 async function raSesPrintHTML(ra){
  const d=raDocsOf(ra);if(!d.ses.length)return'';
  if(!navigator.onLine)return'';
@@ -5290,16 +5325,43 @@ async function raSesPrintHTML(ra){
  }catch(e){return''}
 }
 </script>
+<style id="r11256misc">
+.chk56{display:flex;align-items:center;gap:8px;padding:7px 2px;border-top:1px solid var(--line);flex-wrap:wrap}
+.chk56 .cn{flex:1;min-width:200px;font-size:13.5px;font-weight:600}
+.chk56 .cx{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.chk56 .upf56{font-size:12px;color:var(--mut);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;text-decoration:underline dotted}
+/* r11256 item 20: one consistent sidebar menu - same box, same spacing, every role */
+#pside hr{display:none}
+#pside button,#pside #team15>summary{box-sizing:border-box;width:100%;margin:0}
+#pside #team15{margin:0;width:100%}
+#pside #team15>summary{border:1px solid #c7d3e2;background:#fff;padding:12px 13px;border-radius:12px;font-size:15px;font-weight:600;color:#1c2430;text-align:left;cursor:pointer;display:flex;gap:10px;align-items:center;list-style:none;user-select:none}
+#pside #team15>summary::-webkit-details-marker{display:none}
+#pside #team15[open]>summary{border-bottom-left-radius:0;border-bottom-right-radius:0}
+#pside #team15>button{width:calc(100% - 12px);margin-left:12px;border-radius:0;border-top:0}
+#pside #team15>button:last-child{border-bottom-left-radius:12px;border-bottom-right-radius:12px}
+#pside button.rab{margin-top:0}
+#pside button[data-p="_admin"]{margin-top:16px}
+</style>
+<style id="r11256trash">
+.card.trash56{border:1px solid #e3b6b6;background:#fdf5f5}
+.card.trash56 h3{color:#b42318}
+.card.trash56 .trash-row{border-top-color:#eed0d0}
+</style>
 <style id="r11253raDocs">
-.docs .dk.up52{background:#eef7f0;border-style:dashed;font-weight:600;justify-content:center;flex-wrap:wrap}
+.docs .dk.up52{background:#eef7f0;border:1.5px solid #16794c;box-shadow:0 2px 5px rgba(22,121,76,.18);font-weight:600;justify-content:center;flex-wrap:wrap;text-align:center}
+.docs .dk.up52:hover{background:#e0f2e8;box-shadow:0 3px 7px rgba(22,121,76,.25)}
+.docs .dk.up52>span{flex:0 1 auto}
 .docs .dk.up52 .upf{flex-basis:100%;font-size:11px;font-weight:400;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
-.ra102 .rside{display:flex;flex-direction:column;gap:4px;min-width:280px;max-width:48%}
+.ra.ra102 .m{flex:0 1 auto;margin-right:14px}
+.ra102 .rg{display:flex;flex-direction:column;gap:4px;min-width:240px;max-width:46%}
+.ra102 .rg.mid{flex:1 1 auto}
+.ra102 .rg.po{margin-left:auto}
 .ra102 .rh{font-size:11px;font-weight:700;letter-spacing:.4px;color:var(--navy,#1a3c6e);margin-top:3px}
 .ra102 .rf{display:flex;flex-direction:column;gap:3px;background:var(--soft,#f4f7fb);border:1px solid var(--bd,#c9d6e8);border-radius:8px;padding:5px 8px;font-size:12px}
 .ra102 .rf .nm{font-weight:600;color:var(--ink,#123);cursor:pointer;text-decoration:underline dotted;word-break:break-all}
 .ra102 .rf .rx{display:flex;gap:4px;flex-wrap:wrap}
 .ra102 .rf .rx .btn{padding:3px 8px;font-size:11px}
-@media (max-width:640px){.ra102{flex-wrap:wrap}.ra102 .rside{max-width:100%;min-width:0;width:100%}}
+@media (max-width:640px){.ra102{flex-wrap:wrap}.ra102 .rg{max-width:100%;min-width:0;width:100%;margin-left:0}}
 </style>
 <style id="r11252hdr">
 /* r11252: header bar - Logout icon-only, balanced right-group boxes, smaller contractor logo */
