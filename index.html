@@ -955,7 +955,7 @@ function bindAll(root){$$('[data-b]',root).forEach(el=>{const v=getP(el.dataset.
  if(el.dataset.b==='t.raNo')el.onchange=()=>{const old=raKey(R()),nk=String(parseInt(el.value));if(!/^\d+$/.test(nk)||nk===old)return;if(DB.ras[nk]){toast('RA '+nk+' already exists');el.value=R().t.raNo=old;return}const ra=R();delete DB.ras[old];DB.ras[nk]=ra;ra.t.raNo=nk;DB.cur=nk;save();hdrBadge();bar();toast('RA number set to '+nk+(predOf(ra)?' - upto previous now auto from RA '+(nk-1):''))};})}
 function onChange(p){save();bar();hdrBadge();if(p==='t.raNo'||p==='t.billFmt'){}}
 function toast(t){const e=$('#toast');e.classList.remove('warn');e.textContent=t;e.classList.add('on');clearTimeout(window.__toastT218);window.__toastT218=setTimeout(()=>e.classList.remove('on'),Math.min(6000,1800+String(t).length*35))}
-function hdrBadge(){const ra=R();$('#badge').textContent='RA '+ra.t.raNo;$('#sub').textContent='Current: RA '+ra.t.raNo+' | '+billNo(ra)+' | '+APP_VER+' '+APP_REV}
+function hdrBadge(){const ek78=(window.selK77!=null&&DB.ras[window.selK77])?window.selK77:DB.cur;const ra=DB.ras[ek78]||R();$('#badge').textContent='RA '+ra.t.raNo;$('#sub').textContent='Current: RA '+ra.t.raNo+' | '+billNo(ra)+' | '+APP_VER+' '+APP_REV}
 function bar(){const c=calc(R());$('#bar').innerHTML=`<div class="bt">This bill (taxable)<b>₹ ${money(c.E12)}</b></div><div class="bt hm">GST<b>₹ ${money(c.E13)}</b></div><div class="bt">Net payable<b>₹ ${money(c.net)}</b></div><div class="bt">Invoice total<b>₹ ${money(c.invTot)}</b></div><div class="svb" style="text-align:right"><span id="sv" style="opacity:.8">${storageOK?'Saved':'Not saved - use Backup'}</span><br><span id="sy" style="opacity:.8;font-size:11px">${esc(syncLabel())}</span></div>`}
 const LBL=()=>({l:'PSU name',r:'Contractor company'});
 function setLogos(){
@@ -982,7 +982,7 @@ function drawBills(){
  $$('#tab-bills [data-gap]').forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();raGapTap61(b.dataset.gap)});
  $$('#tab-bills [data-ru]').forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();const inp=$({po:'#ruPo58',ses:'#ruSes58',mes:'#ruMes58'}[b.dataset.rk]);if(!inp)return;inp.dataset.k=b.dataset.ru;inp.click()}); /* r11267 item 32: no SES/MES number dialog - straight to the file picker; the number is auto-reused from the bill in raUploadQueue58 */
  [['#ruPo58','po'],['#ruSes58','ses'],['#ruMes58','mes']].forEach(x=>{const inp=$(x[0]);if(inp)inp.onchange=()=>{const fs=inp.files?[...inp.files]:[],k=inp.dataset.k,no=inp.dataset.sesno||'';inp.value='';inp.dataset.k='';inp.dataset.sesno='';raUploadQueue58(fs,x[1],no,DB.ras[k])}});
- const open102=k=>{DB.cur=k;save();hdrBadge();bar();tab('mb');const mv=$('#tab-mb');if(mv){mv.classList.remove('raopen76');void mv.offsetWidth;mv.classList.add('raopen76')}toast('RA '+R().t.raNo+' opened')};$$('#tab-bills [data-open]').forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();open102(b.dataset.open)});$$('.ra[data-k]').forEach(c=>{c.onclick=e=>{if(e.target.closest('button,input,a,select,[data-gap]'))return;$$('.ra.sel76').forEach(x=>{if(x!==c)x.classList.remove('sel76')});c.classList.add('sel76');window.selK77=c.dataset.k}});
+ const open102=k=>{DB.cur=k;window.selK77=k;save();hdrBadge();bar();tab('mb');const mv=$('#tab-mb');if(mv){mv.classList.remove('raopen76');void mv.offsetWidth;mv.classList.add('raopen76')}toast('RA '+R().t.raNo+' opened')};$$('#tab-bills [data-open]').forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();open102(b.dataset.open)});$$('.ra[data-k]').forEach(c=>{c.onclick=e=>{if(e.target.closest('button,input,a,select,[data-gap]'))return;$$('.ra.sel76').forEach(x=>{if(x!==c)x.classList.remove('sel76')});c.classList.add('sel76');window.selK77=c.dataset.k;hdrBadge()}});
  $$('[data-del]').forEach(b=>b.onclick=async e=>{e.stopPropagation();e.preventDefault();const k=b.dataset.del;if(Object.keys(DB.ras).length<2)return toast('Cannot delete the only RA');if(await ynBox66('Delete RA '+esc(DB.ras[k].t.raNo)+'?','It will also be deleted on other phones (Google Sheet sync). A copy is kept in "Temporarily Deleted" so you can restore it.')){const old=DB.ras[k];trAdd(k,old,trActor76());if(window.selK77===k)window.selK77=null;delete DB.ras[k];scDel('ra_'+k,JSON.stringify(old));if(DB.cur===k)DB.cur=Object.keys(DB.ras).sort((a,b)=>b-a)[0];save();hdrBadge();bar();drawBills()}});
  if(window.selK77!=null){const se77=$('#tab-bills .ra[data-k="'+window.selK77+'"]');if(se77)se77.classList.add('sel76')}
  $('#newRA').onclick=newRA;
@@ -1260,7 +1260,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.16',APP_REV='r11277';
+const APP_VER='v5.99.17',APP_REV='r11278';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -1301,8 +1301,9 @@ function viewOf(n){
 let syncing=false,syncAgain=false,syncT=null;
 function scheduleSync(ms){if(!SC.url||!SC.key)return;clearTimeout(syncT);syncT=setTimeout(()=>syncNow(false),ms??800)}
 async function syncNow(manual){
- await ptSync(false);
- await pipeSync(manual);
+ /* r11278 item 65.3: a failure in the O&M Team / pipeline sync must never block RA Sheet sync */
+ try{await ptSync(false)}catch(e){}
+ try{await pipeSync(manual)}catch(e){}
  if(!ptCanRA()||!raStarted)return;
  if(!SC.url||!SC.key){if(manual)toast('Sheet is not set up yet (Settings)');return}
  if(syncing){syncAgain=true;if(manual)toast('Sync already running, please wait...');return}
@@ -1338,7 +1339,9 @@ async function syncNow(manual){
   });
   Object.keys(plan).forEach(id=>{if(plan[id]==='pull'&&!need.includes(id))need.push(id)});
   const got=need.length?(await sApi({action:'get',ids:need})).items:{};
-  for(const id of Object.keys(plan)){
+  /* r11278 item 65.3: commit deletes/pushes/pulls FIRST; conflicts (which can throw or ask) run LAST so one conflicting entry can never block a pending delete from reaching the Sheet */
+  const planOrder78=Object.keys(plan).sort((a,b)=>((plan[a]==='conf'||plan[a]==='tconf')?1:0)-((plan[b]==='conf'||plan[b]==='tconf')?1:0));
+  for(const id of planOrder78){
    let a=plan[id];const L=local[id];
    if(a==='skip')continue;
    if(a==='tconf'){if(p999Context)throw Error('RA '+id.slice(3)+' / deletion conflict. Resolve it in RA Bill before synchronization/backup.');a=confirm('RA '+id.slice(3)+' was deleted on another phone, but you changed it here.\n\nOK = delete it here too (a copy stays in Temporarily Deleted)\nCancel = keep it and restore it on all phones')?'ldel':'readd'}
@@ -7610,6 +7613,26 @@ table.wg69 th,table.wg69 td{padding:2px 2px;white-space:normal}
 .pt .rb .rbi{font-size:12px;line-height:1}
 .pt .rb .rbl{font-size:9.5px;font-weight:700;line-height:1.1;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pt .thm,.pt .wfnotice,.pt .snd94,.pt .lo{height:34px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;line-height:1.2}
+}
+/* r11278 item 65.1: hamburger was hidden on phones, making the left nav (incl. Settings) unreachable - restore it */
+@media(max-width:700px){
+body.inra #mn{display:block!important}
+#pmn,#patmn,#fmtmenu{display:block!important}
+}
+/* r11278 item 65.2: mobile Stored RA bills - bill text left, Open/Delete beside it on the same row; uploads below full width */
+@media(max-width:700px){
+#tab-bills .ra102{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:start}
+#tab-bills .ra102>.n{grid-column:1;grid-row:1}
+#tab-bills .ra102>.m{grid-column:1;grid-row:2;min-width:0;width:auto;max-width:100%;overflow-wrap:break-word}
+#tab-bills .ra102>.rd61{display:contents}
+#tab-bills .od76{grid-column:2;grid-row:1/span 2;align-self:start}
+#tab-bills .rub58{grid-column:1/-1;width:100%;box-sizing:border-box}
+#tab-bills .gap60{grid-column:1/-1}
+}
+/* r11278 item 67: mobile O&M Team top bar - fixed 62px height + no-wrap squeezed buttons into each other at the right edge; wrap to a second row, auto height, every button separate and fully visible */
+@media(max-width:700px){
+html body .pt{height:auto!important;min-height:56px;flex-wrap:wrap!important;row-gap:6px;overflow:visible!important}
+html body .pt .om-team-logo,html body .pt .mn,html body .pt .thm,html body .pt .wfnotice,html body .pt .snd94,html body .pt .rb,html body .pt button#plo.lo,html body .pt button.settings15{flex:none!important}
 }
 </style>
 
