@@ -1259,7 +1259,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.15',APP_REV='r11270';
+const APP_VER='v5.99.15',APP_REV='r11272';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -7533,6 +7533,9 @@ table.sum69{width:46%;margin-top:6px;font-size:8.5px}
 table.wg69{border-collapse:collapse;width:100%;font-size:6.6px;table-layout:fixed}
 table.wg69 th,table.wg69 td{border:1px solid #333;padding:1px 1.5px;text-align:center;overflow:hidden}
 table.wg69 td.nm{text-align:left}
+table.wg69 tbody td{height:40px;vertical-align:middle}
+table.wg69 tr{page-break-inside:avoid;break-inside:avoid}
+table.wg69 thead{display:table-header-group}
 table.wg69 tr.tot td{font-weight:700;background:#e9e9e9}
 table.wg69s tr.tot td{background:#f3f5f9}
 .uns69{color:#b42318;font-weight:700;animation:uns69b 1s steps(2,start) infinite}
@@ -7558,7 +7561,17 @@ function att69DefMk(ra){const d=new Date(((ra&&ra.t&&(ra.t.end||ra.t.start))||''
 function att69mk(ra){return (ra&&ra.attMonth69)||att69DefMk(ra)}
 function att69Dim(mk){return new Date(+mk.slice(0,4),+mk.slice(5),0).getDate()}
 function att69Rec(mk,mk2){db69();let r=DB.att69[mk];if(!r&&mk2)r=DB.att69[mk]={ov:{},skip:[]};return r||{ov:{},skip:[]}}
-function att69Persons(){const out=[];try{for(const p of (ptGet().org||[])){if(!p.name||p.hide===true)continue;out.push({pid:String(p.id),name:p.name,desig:p.designation||p.department||'',dept:p.department||'',skill:p.skill||''})}}catch(e){}return out}
+function att69Persons(){const out=[];try{const org=ptGet().org||[];
+ /* r11271 items 42+43: count from Project Manager downwards - IOCL concern persons (GM Incharge/EIC/AE-TPI) never show or count.
+    Primary: keep only the PM subtree of the organogram. Fallback (broken tree): exclude the IOCL top roles by id/designation. */
+ const pm=org.find(p=>p&&p.id==='pm')||org.find(p=>p&&/PROJECT\s*MANAGER/i.test(p.designation||''));
+ let keep=null;
+ if(pm){keep=new Set();const add=id=>{if(id==null||keep.has(id))return;keep.add(id);for(const c of org)if(c&&c.parent_id===id)add(c.id)};add(pm.id);
+  if(keep.size<2)keep=null}
+ const iocl=p=>p.id==='ga'||p.id==='eic'||p.id==='ae'||/\bGA\b|\bGM\b|\bEIC\b|\bAE\b|\bTPI\b/.test(String(p.designation||'').toUpperCase());
+ for(const p of org){if(!p||!p.name||p.hide===true)continue;
+  if(keep){if(!keep.has(p.id))continue}else if(iocl(p))continue;
+  out.push({pid:String(p.id),name:p.name,desig:p.designation||p.department||'',dept:p.department||'',skill:p.skill||''})}}catch(e){}return out}
 function att69MkRow(r,dim){const J=r.join||1,R=r.resign||0;let P=0,WO=0;const cells=[];
  for(let d=1;d<=dim;d++){let st;if(d<J)st='NJ';else if(R&&d>=R)st='RS';else if(r.wo.indexOf(d)>=0){st='WO';WO++}else{st='P';P++}cells.push({d,st})}
  const active=(R||dim)-J+1,fullP=dim-r.wo.filter(d=>d>=1&&d<=dim).length;
@@ -7569,14 +7582,25 @@ function att69Rows(mk){db69();const dim=att69Dim(mk),y=+mk.slice(0,4),mo=+mk.sli
  for(const p of att69Persons()){const k='p_'+p.pid,o=rec.ov[k]||{};out.push(att69MkRow({key:k,pid:p.pid,name:p.name,desig:p.desig,dept:p.dept,skill:p.skill,emp:DB.attEmp69[p.pid]||'',wo:o.wo||sund.slice(),join:o.join||0,resign:o.resign||0,x:false},dim))}
  const skip=new Set(rec.skip||[]);
  for(const x of DB.attX69){if(skip.has(x.id))continue;const k='x_'+x.id,o=rec.ov[k]||{};out.push(att69MkRow({key:k,xid:x.id,name:x.name,desig:x.desig,dept:'',skill:x.skill||'',emp:x.emp||'',wo:o.wo||sund.slice(),join:o.join||0,resign:o.resign||0,x:true},dim))}
- return out}
-function att69Group(r){const s=((r.desig||'')+' '+(r.dept||'')).toUpperCase();
+ /* r11272 item 46: resigned in an earlier month = out of every later month, until the resignation is cleared */
+ for(const r of out){if(att69Gone69(r.key,mk))r.gone69=true}
+ const alive=out.filter(r=>!r.gone69);
+ alive.sort((a,b)=>(ATT69_RANK[att69Group(a)]||50)-(ATT69_RANK[att69Group(b)]||50));return alive}
+function att69Gone69(key,mk){db69();if(!DB)return false;for(const m of Object.keys(DB.att69)){if(m<mk){const o=(DB.att69[m].ov||{})[key];if(o&&o.resign)return true}}return false}
+/* r11272 item 45: per-person designation corrections (his voice note) + helper-first classification.
+   Helpers (incl. plumber/PE dept helpers) group as HLP; Mechanical->MECHANICAL (TECHNICIAN), Electrical->ELECTRICIAN. */
+const ATT69_NFIX={'K SUDHEER':'HLP','RAMA MURTHY':'HLP','MANOJ GOPE':'TECM','A SANTHOSH':'TECE','P JANARDHAN':'TECM'};
+const ATT69_RANK={PM:1,HSE:2,FDE:3,TECM:4,TECE:5,PE:6,PLB:7,PET:8,HLP:9};
+function att69Group(r){const nf=ATT69_NFIX[String(r.name||'').toUpperCase().replace(/\s+/g,' ').trim()];if(nf)return nf;
+ const s=((r.desig||'')+' '+(r.dept||'')).toUpperCase();
  if(/PROJECT\s*MANAGER/.test(s))return 'PM';if(/HSE/.test(s))return 'HSE';
- if(/FRONT\s*DESK|\bFDE\b/.test(s))return 'FDE';if(/PE\s*TECH/.test(s))return 'PE';
- if(/PLUMB/.test(s))return 'PLB';if(/PETROL|PATROL|MONITOR|SURVEIL/.test(s))return 'PET';
- if(/HELPER|STAFF/.test(s))return 'HLP';if(/MECH|ELEC/.test(s))return 'TEC';return ''}
+ if(/FRONT\s*DESK|\bFDE\b/.test(s))return 'FDE';if(/PETROL|PATROL|MONITOR|SURVEIL/.test(s))return 'PET';
+ if(/HELPER|STAFF|OFFICE\s*(LEAD|INCHARGE)/.test(s))return 'HLP';
+ if(/PE\s*TECH/.test(s))return 'PE';if(/PLUMB/.test(s))return 'PLB';
+ if(/MECH/.test(s))return 'TECM';if(/ELEC/.test(s))return 'TECE';return ''}
+function att69Desig(r){const nf=ATT69_NFIX[String(r.name||'').toUpperCase().replace(/\s+/g,' ').trim()];return nf?a69tc(ATT69_GNAME[nf]):r.desig}
 const ATT69_SUM=[['PM','Engineer In Charge or Supervisor Highly Skilled'],['TEC','Mechanical/Electrician Skilled'],['PE','PE Technician Skilled'],['PLB','Plumber Skilled'],['HLP','Helpers Un Skilled'],['HSE','HSE officer'],['PET','Pipeline Surveillance Designated Person'],['FDE','Front desk executive Semi Skilled']];
-const ATT69_GNAME={PM:'PROJECT MANAGER',HSE:'HSE OFFICER',FDE:'FDE',PE:'PE TECHNICIAN',PLB:'PLUMBER',PET:'PETROLLER',TEC:'TECHNICIAN',HLP:'HELPER'};
+const ATT69_GNAME={PM:'PROJECT MANAGER',HSE:'HSE OFFICER',FDE:'FDE',PE:'PE TECHNICIAN',PLB:'PLUMBER',PET:'PETROLLER',TEC:'TECHNICIAN',TECM:'MECHANICAL',TECE:'ELECTRICIAN',HLP:'HELPER'};
 const a69tc=s=>String(s||'').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
 /* ---- wage engine ---- */
 const WAGE69_CATS=[['pm','Project Manager'],['hse','HSE Officer'],['fde','Front Desk Executive'],['plumber','Plumber'],['petroller','Petroller / Monitoring'],['mech','Mechanical Technician'],['pe','PE Technician'],['elec','Electrical Technician'],['helper','Helper / Staff']];
@@ -7604,9 +7628,13 @@ function att69DayCells(r){let h='';const cs=r.cells;let i=0;
    h+=`<td class="${c.st==='NJ'?'aJ':'aR'}" colspan="${j-i}">${c.st==='NJ'?'New Joining':'Resigned'}</td>`;i=j}
   else{h+=`<td class="${c.st==='WO'?'aW':'aP'}">${c.st==='WO'?'W/O':'P'}</td>`;i++}}
  return h}
-D.att=function(ra,c){const mk=att69mk(ra),rows=att69Rows(mk),dim=att69Dim(mk),y=mk.slice(0,4),mo=+mk.slice(5)-1;
+/* r11272 item 44: merged per-designation quantity, summary headings, plain whole numbers, Office Lead counted as Helper */
+const a69q=v=>{v=Math.round((+v||0)*100)/100;return Number.isInteger(v)?String(v):v.toFixed(2)};
+function att69SumGroup(r){const g=att69Group(r);return (g==='TECM'||g==='TECE')?'TEC':g}
+D.att=function(ra,c){const mk=att69mk(ra),dim=att69Dim(mk),y=mk.slice(0,4),mo=+mk.slice(5)-1;
+ const rows=att69Rows(mk);
  let h=`<div style="text-align:center;font-weight:700;font-size:13px;margin-bottom:4px">ATTENDENCE DETAILS FOR THE MONTH OF ${A69MN[mo]} - ${y}</div>`;
- h+=`<table class="att69"><colgroup><col style="width:26px"><col style="width:74px"><col style="width:92px"><col style="width:34px"><col span="31"><col style="width:48px"><col style="width:44px"><col style="width:40px"></colgroup><thead><tr><th rowspan="2">S.NO</th><th rowspan="2">DESIGNATION</th><th rowspan="2">NAME</th><th rowspan="2">SHIFT</th>`;
+ h+=`<table class="att69"><colgroup><col style="width:26px"><col style="width:74px"><col style="width:92px"><col style="width:34px"><col span="31"><col style="width:48px"><col style="width:44px"><col style="width:26px"></colgroup><thead><tr><th rowspan="2">S.NO</th><th rowspan="2">DESIGNATION</th><th rowspan="2">NAME</th><th rowspan="2">SHIFT</th>`;
  for(let d=1;d<=dim;d++)h+=`<th>${A69DOW[new Date(+y,mo,d).getDay()]}</th>`;
  h+=`<th rowspan="2">TOTAL DAYS</th><th rowspan="2">INDL QTY</th><th rowspan="2">QTY</th></tr><tr>`;
  for(let d=1;d<=dim;d++)h+=`<th>${d}</th>`;
@@ -7614,26 +7642,29 @@ D.att=function(ra,c){const mk=att69mk(ra),rows=att69Rows(mk),dim=att69Dim(mk),y=
  let prevKey=null;
  rows.forEach((r,i)=>{const g=att69Group(r),gk=g||('u'+i);
   h+=`<tr><td>${i+1}</td>`;
-  if(gk!==prevKey){let span=1;for(let j=i+1;j<rows.length&&((att69Group(rows[j])||('u'+j))===gk);j++)span++;
-   h+=`<td rowspan="${span}" style="vertical-align:middle">${esc(ATT69_GNAME[g]||String(r.desig||'').toUpperCase())}</td>`;prevKey=gk}
-  h+=`<td class="nm">${esc(r.name)}</td><td>GEN</td>${att69DayCells(r)}<td>${r.total}</td><td>${r.indl.toFixed(2)}</td><td>${r.qty.toFixed(2)}</td></tr>`});
+  let qcell='';
+  if(gk!==prevKey){let span=0,qty=0;for(let j=i;j<rows.length&&((att69Group(rows[j])||('u'+j))===gk);j++){span++;qty+=rows[j].qty}
+   h+=`<td rowspan="${span}" style="vertical-align:middle">${esc(ATT69_GNAME[g]||String(r.desig||'').toUpperCase())}</td>`;
+   qcell=`<td rowspan="${span}" style="vertical-align:middle">${a69q(qty)}</td>`;prevKey=gk}
+  h+=`<td class="nm">${esc(r.name)}</td><td>GEN</td>${att69DayCells(r)}<td>${r.total}</td><td>${a69q(r.indl)}</td>${qcell}</tr>`});
  h+='</tbody></table>';
  h+='<table class="att69 sum69"><tbody><tr><td colspan="2" style="font-weight:700;background:#e9e9e9">Summary</td></tr>';
- for(const [g,label] of ATT69_SUM){const rs=rows.filter(r=>att69Group(r)===g);if(!rs.length)continue;
-  h+=`<tr><td style="text-align:left">${esc(label)}</td><td>${rs.reduce((a,r)=>a+r.qty,0).toFixed(2)}</td></tr>`}
- rows.filter(r=>!att69Group(r)).forEach(r=>{h+=`<tr><td style="text-align:left">${esc(a69tc(r.desig)+(r.skill?' '+a69tc(r.skill):''))}</td><td>${r.qty.toFixed(2)}</td></tr>`});
+ h+='<tr><td style="text-align:left;font-weight:700">Details</td><td style="font-weight:700">Quantity</td></tr>';
+ for(const [g,label] of ATT69_SUM){const rs=rows.filter(r=>att69SumGroup(r)===g);if(!rs.length)continue;
+  h+=`<tr><td style="text-align:left">${esc(label)}</td><td>${a69q(rs.reduce((a,r)=>a+r.qty,0))}</td></tr>`}
+ rows.filter(r=>!att69SumGroup(r)).forEach(r=>{h+=`<tr><td style="text-align:left">${esc(a69tc(r.desig)+(r.skill?' '+a69tc(r.skill):''))}</td><td>${a69q(r.qty)}</td></tr>`});
  h+='</tbody></table>';
  return h};
 D.wage=function(ra,c){const mk=att69mk(ra),rows=wage69Rows(mk),y=mk.slice(0,4),mo=+mk.slice(5)-1;
  let h=`<div style="text-align:center;font-weight:700">FORM - B</div><div style="text-align:center;font-weight:700;margin-bottom:5px">WAGES SHEET</div>`;
  h+=`<table class="nb" style="width:62%;font-size:10px;margin-bottom:5px"><tbody><tr><td style="width:22%"><b>CLIENT NAME:</b></td><td>IOCL</td></tr><tr><td><b>CONTRACTOR</b></td><td>NORTH STAR TECHNO SERVICES PVT. LTD.</td></tr><tr><td><b>LOCATION</b></td><td>Visakhapatnam</td></tr><tr><td><b>MONTH</b></td><td>${A69MON[mo]} ${y}</td></tr></tbody></table>`;
- h+=`<table class="wg69"><thead><tr><th rowspan="2">Sl. No</th><th rowspan="2">Emp. Code</th><th rowspan="2">Name of the Employee</th><th rowspan="2">Profile</th><th rowspan="2">Office</th><th colspan="5">Salary Data</th><th colspan="2">Attendance</th><th colspan="5">Salary Payable Data</th><th colspan="6">Employee Contribution</th><th rowspan="2">Net Payable</th><th rowspan="2">Indl Sign</th></tr><tr>`;
+ h+=`<table class="wg69"><thead><tr><th rowspan="2">Sl. No</th><th rowspan="2">Emp. Code</th><th rowspan="2">Name of the Employee</th><th rowspan="2">Profile</th><th rowspan="2">Office</th><th colspan="5">Salary Data</th><th colspan="2">Attendance</th><th colspan="5">Salary Payable Data</th><th colspan="6">Employee Contribution</th><th rowspan="2">Net Payable</th><th rowspan="2">Indl Sign</th><th rowspan="2">Revenue Stamp</th></tr><tr>`;
  for(const t of ['BASIC','HRA','Spl All','Bonus','Gross','Month Days','Paid Days','Basic','HRA','Spl. Allowance','Bonus.','Gross','Provident Fund','ESIC','Insurance','PT','Tax','TOTAL DEDUCTION'])h+=`<th>${t}</th>`;
  h+='</tr></thead><tbody>';
  const T={g:0,pg:0,pf:0,es:0,ins:0,pt:0,tax:0,ded:0,net:0};
  for(const r of rows){T.g+=r.gross;T.pg+=r.pg;T.pf+=r.pf;T.es+=r.esic;T.ins+=r.ins;T.pt+=r.pt;T.tax+=r.tax;T.ded+=r.ded;T.net+=r.net;
-  h+=`<tr><td>${r.sl}</td><td>${esc(r.emp)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.desig)}</td><td>Visakhapatnam</td><td>${n0(r.b)}</td><td>${n0(r.h)}</td><td>${n0(r.s)}</td><td>${n0(r.bo)}</td><td>${n0(r.gross)}</td><td>${r.mdays}</td><td>${r.paid}</td><td>${n0(r.pb)}</td><td>${n0(r.ph)}</td><td>${n0(r.ps)}</td><td>${n0(r.pbo)}</td><td>${n0(r.pg)}</td><td>${n0(r.pf)}</td><td>${n0(r.esic)}</td><td>${n0(r.ins)}</td><td>${n0(r.pt)}</td><td>${n0(r.tax)}</td><td>${n0(r.ded)}</td><td>${n0(r.net)}</td><td></td></tr>`}
- h+=`<tr class="tot"><td colspan="9">TOTAL</td><td>${n0(T.g)}</td><td></td><td></td><td colspan="4"></td><td>${n0(T.pg)}</td><td>${n0(T.pf)}</td><td>${n0(T.es)}</td><td>${n0(T.ins)}</td><td>${n0(T.pt)}</td><td>${n0(T.tax)}</td><td>${n0(T.ded)}</td><td>${n0(T.net)}</td><td></td></tr>`;
+  h+=`<tr><td>${r.sl}</td><td>${esc(r.emp)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.desig)}</td><td>Visakhapatnam</td><td>${n0(r.b)}</td><td>${n0(r.h)}</td><td>${n0(r.s)}</td><td>${n0(r.bo)}</td><td>${n0(r.gross)}</td><td>${r.mdays}</td><td>${r.paid}</td><td>${n0(r.pb)}</td><td>${n0(r.ph)}</td><td>${n0(r.ps)}</td><td>${n0(r.pbo)}</td><td>${n0(r.pg)}</td><td>${n0(r.pf)}</td><td>${n0(r.esic)}</td><td>${n0(r.ins)}</td><td>${n0(r.pt)}</td><td>${n0(r.tax)}</td><td>${n0(r.ded)}</td><td>${n0(r.net)}</td><td></td><td></td></tr>`}
+ h+=`<tr class="tot"><td colspan="9">TOTAL</td><td>${n0(T.g)}</td><td></td><td></td><td colspan="4"></td><td>${n0(T.pg)}</td><td>${n0(T.pf)}</td><td>${n0(T.es)}</td><td>${n0(T.ins)}</td><td>${n0(T.pt)}</td><td>${n0(T.tax)}</td><td>${n0(T.ded)}</td><td>${n0(T.net)}</td><td></td><td></td></tr>`;
  h+='</tbody></table>';
  return h};
 /* ---- shared mini modal ---- */
@@ -7648,7 +7679,7 @@ function attCardHtml69(mk){const dim=att69Dim(mk),y=+mk.slice(0,4),mo=+mk.slice(
  <div class="ag69wrap"><table class="ag69"><thead><tr><th class="nm">Name</th>`;
  for(let d=1;d<=dim;d++)h+=`<th title="${A69DOW[new Date(y,mo,d).getDay()]}">${d}</th>`;
  h+='<th>Tot</th><th></th></tr></thead><tbody>';
- for(const r of rows){h+=`<tr><td class="nm">${esc(r.name)}${r.x?' <span class="tagx">extra</span>':''}<br><span class="ag69ds">${esc(r.desig)}</span></td>`;
+ for(const r of rows){h+=`<tr><td class="nm">${esc(r.name)}${r.x?' <span class="tagx">extra</span>':''}<br><span class="ag69ds">${esc(att69Desig(r))}</span></td>`;
   for(const cc of r.cells){const cls=cc.st==='WO'?'aW':cc.st==='NJ'?'aJ':cc.st==='RS'?'aR':'aP';
    h+=`<td class="${cls}"${cc.st==='P'||cc.st==='WO'?` data-k="${r.key}" data-d="${cc.d}"`:''}>${cc.st==='WO'?'W':cc.st==='P'?'P':'-'}</td>`}
   h+=`<td>${r.total}</td><td><button class="btn sec sm" data-e69="${r.key}">Edit</button></td></tr>`}
@@ -7784,7 +7815,7 @@ if(typeof declData68==='function'){const _d69=declData68;
  declData68=function(ra){const d=_d69(ra);try{if(db69()){const mk=att69mk(ra);if(DB.att69[mk]){const rows=wage69Rows(mk);
   if(rows.length){const s=Math.round(rows.reduce((a,r)=>a+r.net,0)).toLocaleString('en-IN');if(!d.pf.wage)d.pf.wage=s;if(!d.esi.wage)d.esi.wage=s}}}}catch(e){}
   return d}}
-window.__r11269api={att69Rows,wage69Rows,att69Group,att69DefMk,att69mk,wage69Cat,attCardHtml69,wageCardHtml69};
+window.__r11269api={att69Persons,att69Rows,wage69Rows,att69Group,att69SumGroup,a69q,att69DefMk,att69mk,wage69Cat,attCardHtml69,wageCardHtml69};
 if(document.querySelector('nav#side'))ensureAttDom69();else document.addEventListener('DOMContentLoaded',ensureAttDom69);
 })();
 </script>
