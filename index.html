@@ -572,7 +572,7 @@ function load(){
 }
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(DB));$('#sv')&&($('#sv').textContent='Saved');scheduleSync()}catch(e){storageOK=false;$('#sv')&&($('#sv').textContent='Not saved - use Backup')}},250);$('#sv')&&($('#sv').textContent='Saving...')}
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const R=()=>DB.ras[DB.cur];
+const R=()=>DB.ras[(window.selK77!=null&&DB.ras[window.selK77])?window.selK77:DB.cur];
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const nl=s=>esc(s).replace(/\n/g,'<br>');
 const ru2=x=>Math.ceil(Number((x*100).toFixed(6)))/100;
@@ -982,7 +982,7 @@ function drawBills(){
  $$('#tab-bills [data-gap]').forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();raGapTap61(b.dataset.gap)});
  $$('#tab-bills [data-ru]').forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();const inp=$({po:'#ruPo58',ses:'#ruSes58',mes:'#ruMes58'}[b.dataset.rk]);if(!inp)return;inp.dataset.k=b.dataset.ru;inp.click()}); /* r11267 item 32: no SES/MES number dialog - straight to the file picker; the number is auto-reused from the bill in raUploadQueue58 */
  [['#ruPo58','po'],['#ruSes58','ses'],['#ruMes58','mes']].forEach(x=>{const inp=$(x[0]);if(inp)inp.onchange=()=>{const fs=inp.files?[...inp.files]:[],k=inp.dataset.k,no=inp.dataset.sesno||'';inp.value='';inp.dataset.k='';inp.dataset.sesno='';raUploadQueue58(fs,x[1],no,DB.ras[k])}});
- const open102=k=>{DB.cur=k;save();hdrBadge();bar();tab('mb');const mv=$('#tab-mb');if(mv){mv.classList.remove('raopen76');void mv.offsetWidth;mv.classList.add('raopen76')}toast('RA '+R().t.raNo+' opened')};$$('#tab-bills [data-open]').forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();open102(b.dataset.open)});$$('.ra[data-k]').forEach(c=>{c.onclick=e=>{if(e.target.closest('button,input,a,select,[data-gap]'))return;$$('.ra.sel76').forEach(x=>{if(x!==c)x.classList.remove('sel76')});c.classList.add('sel76');window.selK77=c.dataset.k;hdrBadge();if(window.billTypeUI75)try{window.billTypeUI75()}catch(e){}}});
+ const open102=k=>{DB.cur=k;window.selK77=null;$$('.ra.sel76').forEach(x=>x.classList.remove('sel76'));save();hdrBadge();bar();tab('mb');const mv=$('#tab-mb');if(mv){mv.classList.remove('raopen76');void mv.offsetWidth;mv.classList.add('raopen76')}toast('RA '+R().t.raNo+' opened')};$$('#tab-bills [data-open]').forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();open102(b.dataset.open)});$$('.ra[data-k]').forEach(c=>{c.onclick=e=>{if(e.target.closest('button,input,a,select,[data-gap]'))return;$$('.ra.sel76').forEach(x=>{if(x!==c)x.classList.remove('sel76')});c.classList.add('sel76');window.selK77=c.dataset.k;hdrBadge();if(window.billTypeUI75)try{window.billTypeUI75()}catch(e){}}});
  $$('[data-del]').forEach(b=>b.onclick=async e=>{e.stopPropagation();e.preventDefault();const k=b.dataset.del;if(Object.keys(DB.ras).length<2)return toast('Cannot delete the only RA');if(await ynBox66('Delete RA '+esc(DB.ras[k].t.raNo)+'?','It will also be deleted on other phones (Google Sheet sync). A copy is kept in "Temporarily Deleted" so you can restore it.')){const old=DB.ras[k];trAdd(k,old,trActor76());if(window.selK77===k)window.selK77=null;delete DB.ras[k];scDel('ra_'+k,JSON.stringify(old));if(DB.cur===k)DB.cur=Object.keys(DB.ras).sort((a,b)=>b-a)[0];save();hdrBadge();bar();drawBills()}});
  if(window.selK77!=null){const se77=$('#tab-bills .ra[data-k="'+window.selK77+'"]');if(se77)se77.classList.add('sel76')}
  $('#newRA').onclick=newRA;
@@ -1260,7 +1260,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.17',APP_REV='r11279';
+const APP_VER='v5.99.17',APP_REV='r11280';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
