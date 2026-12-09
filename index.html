@@ -1260,7 +1260,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.17',APP_REV='r11282';
+const APP_VER='v5.99.17',APP_REV='r11283';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -8015,3 +8015,35 @@ html body #pside>#team15>summary::-webkit-details-marker{display:none}
 html body #pside>#team15{display:flex;flex-direction:column;gap:3px;width:100%!important;border:0!important;padding:0!important}
 html body #pside>#team15>button{width:calc(100% - 12px)!important;margin-left:12px!important;height:40px!important;min-height:40px!important;border-radius:0!important;border-top:0!important;font-size:14px!important;padding:9px 12px!important}
 </style>
+<style id="r11283css">
+/* r11283 items 81 + 84: every top-bar button the SAME height; the role badge is icon-only (person symbol, 40x40). Portal bar (#portal .pt) and RA Bill view bar (body.inra .top .raph). Appended last so it wins the cascade over the r11282 item-77 taller badge box and the older 34/36px icon-box rules. Supersedes item 77 per the user. */
+html body #portal .pt>button, html body #portal .pt>.rb,
+html body.inra .top .raph>button, html body.inra .top .raph>.rb{
+ height:40px!important;min-height:40px!important;max-height:40px!important;box-sizing:border-box!important;
+ margin-top:0!important;margin-bottom:0!important}
+html body #portal .pt>.rb, html body.inra .top .raph>.rb{
+ width:40px!important;min-width:40px!important;max-width:40px!important;padding:0!important;gap:0!important;
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ font-size:0!important;line-height:0!important;border-radius:10px!important;flex:none!important}
+html body #portal .pt>.rb::before, html body.inra .top .raph>.rb::before{display:none!important}
+html body #portal .pt>.rb .rbi, html body.inra .top .raph>.rb .rbi{display:block!important;font-size:18px!important;line-height:1!important;margin:0!important;padding:0!important}
+html body #portal .pt>.rb .rbl, html body.inra .top .raph>.rb .rbl{display:none!important}
+html body.inra .top .raph #logoR{height:40px!important;min-height:40px!important;max-height:40px!important;width:auto!important;min-width:40px!important;max-width:56px!important;box-sizing:border-box!important;object-fit:contain;align-self:center!important;margin-top:0!important;margin-bottom:0!important}
+/* r11283 item 82: Team Work / Team Formats entry - identical font, size, color and weight to every other menu entry (buttons render in Arial 15px/600 #1c2430). */
+html body #pside>#team15>summary{font-family:Arial,sans-serif!important;font-size:15px!important;font-weight:600!important;color:#1c2430!important;letter-spacing:normal!important;padding:12px 13px!important}
+/* r11283 item 83: a little more vertical gap, equal from Home through Admin Settings (flex column gap on the nav). */
+html body #pside{row-gap:10px!important}
+</style>
+<script>
+/* r11283 item 84: keep the RA-view badge icon-only even when the RA header repaints it (ptRaBadge used to replace it with plain text). Clicking the badge still shows the role name below. */
+(()=>{
+ try{
+  const prev=window.ptRaBadge;
+  window.ptRaBadge=function(){try{const b=document.querySelector('.top .raph .rb')||document.querySelector('.raph .rb');if(b){if(!b.querySelector('.rbi'))b.innerHTML='<span class="rbi">&#128100;</span><span class="rbl"></span>';return}}catch(e){}
+   if(prev)try{return prev.apply(this,arguments)}catch(e){}};
+ }catch(e){}
+ try{
+  document.addEventListener('click',e=>{try{const b=e.target&&e.target.closest&&e.target.closest('body.inra .top .raph .rb');if(!b||b.onclick)return;const n=(typeof ptRoleName==='function'&&typeof ptRole==='function')?ptRoleName(ptRole()):'';if(n&&typeof toast==='function')toast(n)}catch(x){}});
+ }catch(e){}
+})();
+</script>
