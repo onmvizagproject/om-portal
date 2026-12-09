@@ -922,7 +922,7 @@ function drawBills(){
  <div class="row" style="margin-top:10px;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn org" id="newRA" style="font-size:16px">+ Start RA ${nxtRa58} (auto cumulative)</button></div><input type="file" id="ruPo58" accept="application/pdf,.pdf" multiple style="display:none"><input type="file" id="ruSes58" accept="application/pdf,.pdf" multiple style="display:none"><input type="file" id="ruMes58" accept="application/pdf,.pdf" multiple style="display:none"></div>${trashCard()}`;
  eicBindB();trashBind();wireRaBillsDocs();Object.keys(DB.ras).forEach(k=>raPrefetch(DB.ras[k]));
  $$('#tab-bills [data-gap]').forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();raGapTap61(b.dataset.gap)});
- $$('#tab-bills [data-ru]').forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();const inp=$({po:'#ruPo58',ses:'#ruSes58',mes:'#ruMes58'}[b.dataset.rk]);if(!inp)return;inp.dataset.k=b.dataset.ru;if(b.dataset.rk==='po')inp.click();else raAskSesNo(no=>{if(!no)return;inp.dataset.sesno=no;inp.click()})});
+ $$('#tab-bills [data-ru]').forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();const inp=$({po:'#ruPo58',ses:'#ruSes58',mes:'#ruMes58'}[b.dataset.rk]);if(!inp)return;inp.dataset.k=b.dataset.ru;inp.click()}); /* r11267 item 32: no SES/MES number dialog - straight to the file picker; the number is auto-reused from the bill in raUploadQueue58 */
  [['#ruPo58','po'],['#ruSes58','ses'],['#ruMes58','mes']].forEach(x=>{const inp=$(x[0]);if(inp)inp.onchange=()=>{const fs=inp.files?[...inp.files]:[],k=inp.dataset.k,no=inp.dataset.sesno||'';inp.value='';inp.dataset.k='';inp.dataset.sesno='';raUploadQueue58(fs,x[1],no,DB.ras[k])}});
  const open102=k=>{DB.cur=k;save();hdrBadge();bar();tab('mb');toast('RA '+R().t.raNo+' opened')};$$('.ra[data-k]').forEach(c=>{c.onclick=e=>{if(e.target.closest('[data-del],[data-ru],[data-bdo],[data-bde],[data-gap]'))return;open102(c.dataset.k)}});
  $$('[data-del]').forEach(b=>b.onclick=async e=>{e.stopPropagation();e.preventDefault();const k=b.dataset.del;if(Object.keys(DB.ras).length<2)return toast('Cannot delete the only RA');if(await ynBox66('Delete RA '+esc(DB.ras[k].t.raNo)+'?','It will also be deleted on other phones (Google Sheet sync). A copy is kept in "Temporarily Deleted" so you can restore it.')){const old=DB.ras[k];trAdd(k,old);delete DB.ras[k];scDel('ra_'+k,JSON.stringify(old));if(DB.cur===k)DB.cur=Object.keys(DB.ras).sort((a,b)=>b-a)[0];save();hdrBadge();bar();drawBills()}});
@@ -1026,7 +1026,7 @@ function drawDetails(){
  `;
  bindAll($('#tab-details'));
  /* r11263 item 24: PO / SES / MES upload from Details - same storage and queue as the Bills page */
- $$('#tab-details [data-ru]').forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();const inp=$({po:'#ruPo63',ses:'#ruSes63',mes:'#ruMes63'}[b.dataset.rk]);if(!inp)return;const k=DB.cur;if(b.dataset.rk==='po'){inp.dataset.k=k;inp.click()}else raAskSesNo(no=>{if(!no)return;inp.dataset.k=k;inp.dataset.sesno=no;inp.click()})});
+ $$('#tab-details [data-ru]').forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();const inp=$({po:'#ruPo63',ses:'#ruSes63',mes:'#ruMes63'}[b.dataset.rk]);if(!inp)return;const k=DB.cur;inp.dataset.k=k;inp.click()}); /* r11267 item 32: no dialog - straight to picker */
  [['#ruPo63','po'],['#ruSes63','ses'],['#ruMes63','mes']].forEach(x=>{const inp=$(x[0]);if(inp)inp.onchange=()=>{const fs=inp.files?[...inp.files]:[],k=inp.dataset.k,no=inp.dataset.sesno||'';inp.value='';inp.dataset.k='';inp.dataset.sesno='';raUploadQueue58(fs,x[1],no,DB.ras[k])}});
  wireRaBillsDocs(()=>{drawDetails();drawBills()});
  $$('#tab-details [data-eied]').forEach(b=>b.onclick=()=>{const inp=b.parentNode.querySelector('input[data-b]');if(inp.readOnly){inp.readOnly=false;inp.style.background='#fff';inp.focus();b.textContent='Done'}else{inp.dispatchEvent(new Event('input'));inp.readOnly=true;inp.style.background='#f3f5f9';b.textContent='Edit';toast('Saved')}});
@@ -1095,7 +1095,7 @@ function drawDocs(){
  $$('[data-v]').forEach(el=>el.onclick=()=>showDoc(el.dataset.v));$$('.dk').forEach(el=>el.onclick=e=>{if(e.target.closest('input'))return;const sp=el.querySelector('[data-v]');if(sp)showDoc(sp.dataset.v)});
  $('#pOne').onclick=()=>printDocs([curDoc]);$('#pSel').onclick=()=>printDocs(DOCS.map(d=>d[0]).filter(k=>sel.has(k)));
  /* r11265 item 29: PO / SES / MES upload from the Printouts page - same queue and storage as Details/Bills */
- $$('#tab-docs [data-ru]').forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();const inp=$({po:'#ruPo65',ses:'#ruSes65',mes:'#ruMes65'}[b.dataset.rk]);if(!inp)return;const k=DB.cur;if(b.dataset.rk==='po'){inp.dataset.k=k;inp.click()}else raAskSesNo(no=>{if(!no)return;inp.dataset.k=k;inp.dataset.sesno=no;inp.click()})});
+ $$('#tab-docs [data-ru]').forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();const inp=$({po:'#ruPo65',ses:'#ruSes65',mes:'#ruMes65'}[b.dataset.rk]);if(!inp)return;const k=DB.cur;inp.dataset.k=k;inp.click()}); /* r11267 item 32: no dialog - straight to picker */
  [['#ruPo65','po'],['#ruSes65','ses'],['#ruMes65','mes']].forEach(x=>{const inp=$(x[0]);if(inp)inp.onchange=()=>{const fs=inp.files?[...inp.files]:[],k=inp.dataset.k,no=inp.dataset.sesno||'';inp.value='';inp.dataset.k='';inp.dataset.sesno='';raUploadQueue58(fs,x[1],no,DB.ras[k])}});
  wireRaBillsDocs(()=>{drawDocs();drawBills()});
  stickLastRow();
@@ -1200,7 +1200,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.15',APP_REV='r11266';
+const APP_VER='v5.99.15',APP_REV='r11267';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -5335,11 +5335,13 @@ function raAskSesNo(cb,title){const tt=$('#toast');if(tt){tt.classList.remove('o
  ov.querySelector('#raAskCx').onclick=()=>{ov.remove();cb(null)};ov.onclick=e=>{if(e.target===ov){ov.remove();cb(null)}};
  inp.onkeydown=e=>{if(e.key==='Enter')ov.querySelector('#raAskOk').click()}}
 async function raUploadQueue58(fs,kind,firstNo,ra){
+ /* r11267 item 32: no number dialog anywhere. The number already on the bill is reused automatically (firstNo still wins if a caller passes one);
+    extra files in the same pick get -2, -3, ... so each is kept instead of replacing the previous one. */
  for(let i=0;i<fs.length;i++){
   let no='';
   if(kind!=='po'){
-   if(i===0)no=firstNo||'';
-   else{no=await new Promise(res=>raAskSesNo(res,(kind==='mes'?'MES':'SES')+' No for '+fs[i].name));if(!no){toast('Skipped the remaining files');break}}
+   const base=String(firstNo||((ra&&ra.t&&ra.t.sesNo)||'')).trim();
+   no=i===0?base:(base?base+'-'+(i+1):'');
   }
   await raFileUpload(fs[i],kind,no,ra)
  }
