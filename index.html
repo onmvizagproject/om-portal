@@ -1260,7 +1260,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.17',APP_REV='r11281';
+const APP_VER='v5.99.17',APP_REV='r11282';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -1316,6 +1316,13 @@ async function syncNow(manual){
   const tombData=tombIds.length?(await sApi({action:'get',ids:tombIds})).items:{};
   for(const id of tombIds){const g=tombData[id];if(!g?.text)continue;const t=JSON.parse(g.text);if(!t.permanent)continue;const n=id.slice(5);SC.perm=SC.perm||{};if(DB.ras[n]&&(+DB.ras[n].createdAt||0)>(+t.ts||0)){/* v5.19: RA number re-used after permanent delete - old tombstone must not delete the new bill */await sApi({action:'del',id,sheet:''});delete lst[id];delete SC.perm[n];continue}SC.perm[n]=t.ts||Date.now();trPurgeLocal(n);if(DB.ras[n]){delete DB.ras[n];delete SC.h['ra_'+n];delete SC.ua['ra_'+n];dl++}}
   if(!Object.keys(DB.ras).length){const next=String(Math.max(0,...Object.keys(SC.perm||{}).map(Number))+1);DB.ras[next]=defaultRA(+next);DB.cur=next}
+  /* r11282 item 79: a bill deleted on another device must appear in THIS device's Temporarily Deleted too. The Sheet tombstone carries the recovery copy; merge it into the local trash list so mobile shows the same section as desktop. */
+  let trM82=false;const trList82=trGet();
+  for(const id of tombIds){const g=tombData[id];if(!g||!g.text)continue;let t;try{t=JSON.parse(g.text)}catch(e){continue}
+   if(!t||t.permanent||!t.ra)continue;const n=id.slice(5);
+   if(DB.ras[n]||(SC.perm||{})[n]||trList82.some(x=>x.n===n))continue;
+   trList82.unshift({n:n,ts:+t.ts||Date.now(),by:'Another device (Sheet sync)',ra:t.ra});trM82=true}
+  if(trM82){try{localStorage.setItem(TR_KEY,JSON.stringify(trList82.slice(0,15)))}catch(e){}if(typeof drawBills==='function'&&document.getElementById('tab-bills'))try{drawBills()}catch(e){}}
   scSave();
 
   const local={meta:JSON.stringify(metaObj())};for(const n in DB.ras)local['ra_'+n]=JSON.stringify(DB.ras[n]);
@@ -5688,7 +5695,7 @@ html body .bar .svb{position:absolute!important;right:14px!important;top:50%!imp
   const nav=document.getElementById('pside');if(!nav)return;
   if(ptIsAdmin()){
    const ids=['pat','hse','mech','elec','erv','misc'],rows=ids.map(id=>nav.querySelector('[data-p="'+id+'"]')).filter(Boolean);const pal=nav.querySelector('#pal73'),road=nav.querySelector('[data-p="roadmap"]');if(pal&&road)road.after(pal);
-   if(rows.length&&!nav.querySelector('#team15')){const box=document.createElement('details');box.id='team15';box.innerHTML='<summary>Team Work / Team Formats</summary>';rows[0].before(box);rows.forEach(x=>box.appendChild(x));}
+   if(rows.length&&!nav.querySelector('#team15')){const box=document.createElement('details');box.id='team15';box.innerHTML='<summary>&#128101; Team Work / Team Formats</summary>';rows[0].before(box);rows.forEach(x=>box.appendChild(x));}
    if(ptRole()!=='admin'){document.getElementById('settings15')?.remove()}else if(!document.getElementById('settings15')){const b=document.createElement('button');b.id='settings15';b.className='settings15';b.title='Admin Settings';b.setAttribute('aria-label','Admin Settings');b.textContent='⚙';b.onclick=()=>ptGo('_admin');document.querySelector('#portal>.pt .lo')?.before(b);}
   }
  }
@@ -7989,3 +7996,22 @@ if(typeof orgSummaryData==='function'){const _osd75=orgSummaryData;orgSummaryDat
  }}catch(e){}
  return d}}
 })();</script>
+<style id="r11282css">
+/* r11282 item 77: role badge - person icon on top, role name below, taller box (desktop; portal + RA top bars). Wins the cascade over the old 34px icon-box rules. */
+@media(min-width:701px){
+html body #portal .pt .rb,html body .top .raph .rb,html body #portal .pt:has(.wfnotice) .rb{display:inline-flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px;width:auto!important;min-width:64px;max-width:none!important;height:52px!important;padding:4px 12px!important;border-radius:12px!important;font-size:0!important;line-height:1!important;overflow:visible!important}
+html body #portal .pt .rb::before,html body .top .raph .rb::before{display:none!important}
+html body #portal .pt .rb .rbi,html body .top .raph .rb .rbi{display:block;font-size:17px!important;line-height:1}
+html body #portal .pt .rb .rbl,html body .top .raph .rb .rbl{display:block;font-size:10.5px!important;font-weight:700;line-height:1.1;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+/* r11282 item 78: main menu - every entry same size and same vertical gap; Team Work / Team Formats styled like the buttons. Beats the r11156 group margins (9px/18px). */
+html body #pside>button,html body #pside>button.rab,html body #pside>button[data-p="_status"],html body #pside>button[data-p="_admin"],html body #pside>#team15,html body #pside>#pal73,html body #pside>hr{margin-top:0!important;margin-bottom:0!important;margin-left:0!important;margin-right:0!important}
+html body #pside>hr{display:none!important}
+html body #pside>button,html body #pside>#team15>summary{box-sizing:border-box!important;width:100%!important;height:46px!important;min-height:46px!important;padding:12px 13px!important;font-size:15px!important;font-weight:600!important;display:flex!important;gap:10px!important;align-items:center!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important}
+html body #pside>#team15>summary{font-size:13px!important;padding-left:10px!important;padding-right:10px!important;color:#1c2430;background:#fff;border:1px solid #8a9db8!important;border-radius:12px!important;cursor:pointer;list-style:none;text-overflow:ellipsis}
+html body #pside>#team15>summary::-webkit-details-marker{display:none}
+@media(min-width:1000px){html body #pside{width:274px!important}html body #pbody,html body #patmain,html body #fmtmain{margin-left:274px!important}}
+@media(max-width:999px){html body #pside>#team15>summary{font-size:12px!important;padding-left:8px!important;padding-right:8px!important}}
+html body #pside>#team15{display:flex;flex-direction:column;gap:3px;width:100%!important;border:0!important;padding:0!important}
+html body #pside>#team15>button{width:calc(100% - 12px)!important;margin-left:12px!important;height:40px!important;min-height:40px!important;border-radius:0!important;border-top:0!important;font-size:14px!important;padding:9px 12px!important}
+</style>
