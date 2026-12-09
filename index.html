@@ -72,8 +72,8 @@ input:focus,textarea:focus,select:focus{outline:2px solid #7fb0ec;border-color:#
 .pv{background:#cfd6e2;border-radius:12px;padding:8px;overflow:hidden;margin-top:6px}.pvin{transform-origin:0 0}
 .docs .pvbtns{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
 .docs .pv{grid-column:1/-1}
-.docs .stick{position:sticky;top:calc(var(--topH,62px) + var(--docsH3,40px) + 3px);z-index:15;box-shadow:0 0 0 5px var(--card)}
-#tab-docs .card>h3.ph56{position:sticky;top:var(--topH,62px);z-index:20;background:var(--card);display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 2px;margin:0 0 8px;box-shadow:0 4px 5px -4px #0003}
+/* r11265 item 30: .docs .stick removed - the checkbox row no longer freezes */
+#tab-docs .card>h3.ph56{background:var(--card);display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 2px;margin:0 0 8px} /* r11265 item 30: header scrolls with the page */
 #tab-docs .card>h3.ph56 .sp{flex:1}
 #tab-docs .card>h3.ph56 .sal{float:none;margin:0;font-size:12.5px;white-space:nowrap}
 #tab-docs .card>h3.ph56 .pvbtns{display:flex;gap:6px}
@@ -1085,15 +1085,19 @@ function drawItems(){
 /* Documents */
 let curDoc='check',sel=new Set(DOCS.map(d=>d[0]));
 /* r11244: one auto-fit grid for all printouts; whatever boxes land in the last row (incl. Print/Print All) stick under the header at any width */
-function stickLastRow(){const h3=document.querySelector('#tab-docs h3.ph56');if(h3)document.documentElement.style.setProperty('--docsH3',h3.offsetHeight+'px');const g=$('#docsGrid');if(!g)return;const cs=[...g.children].filter(c=>!c.classList.contains('pv'));cs.forEach(c=>c.classList.remove('stick'));if(!cs.length)return;const top=Math.max(...cs.map(c=>c.offsetTop));cs.forEach(c=>{if(Math.abs(c.offsetTop-top)<2)c.classList.add('stick')})}
+function stickLastRow(){} /* r11265 item 30: nothing on the Printouts page freezes - everything scrolls freely */
 function drawDocs(){
  /* r11242: last checkbox row (Recovery/Invoice/Self Declaration) IS the sticky bar; small Print / Print All at its right end */
  const dkH=(d,i)=>`<div class="dk ${d[0]===curDoc?'on':''}"><input type="checkbox" data-s="${d[0]}" ${sel.has(d[0])?'checked':''}><span data-v="${d[0]}">${i+1}. ${esc(nm(R(),d[0]))}</span></div>`;
- $('#tab-docs').innerHTML=`<div class="card"><h3 class="ph56">Printouts - RA ${esc(R().t.raNo)}<span class="sp"></span><label class="sal"><input type="checkbox" id="sAll"${sel.size===DOCS.length?' checked':''}><span>Select All</span></label><span class="pvbtns"><button class="btn org sm" id="pOne">Print</button><button class="btn sm" id="pSel">Print All</button></span></h3><div class="docs" id="docsGrid">${DOCS.map(dkH).join('')}<div class="pv" id="pv"><div class="pvin" id="pvin"></div></div></div></div>`;
+ $('#tab-docs').innerHTML=`<div class="card"><h3 class="ph56">Printouts - RA ${esc(R().t.raNo)}<span class="sp"></span><label class="sal"><input type="checkbox" id="sAll"${sel.size===DOCS.length?' checked':''}><span>Select All</span></label><span class="pvbtns"><button class="btn org sm" id="pOne">Print</button><button class="btn sm" id="pSel">Print All</button></span></h3><div class="docs" id="docsGrid">${DOCS.map(dkH).join('')}<div class="upd65"><h4>PO / SES / MES - this bill</h4><p class="hint">Upload here, from Details or from the Bills page - the same files show everywhere. Ticked documents print with these scans right after the Invoice, in landscape.</p><div class="rub58">${rug58(DB.cur,R(),'po','PO')}${rug58(DB.cur,R(),'ses','SES')}${rug58(DB.cur,R(),'mes','MES')}</div><input type="file" id="ruPo65" accept="application/pdf,.pdf" multiple style="display:none"><input type="file" id="ruSes65" accept="application/pdf,.pdf" multiple style="display:none"><input type="file" id="ruMes65" accept="application/pdf,.pdf" multiple style="display:none"></div><div class="pv" id="pv"><div class="pvin" id="pvin"></div></div></div></div>`;
  $$('[data-s]').forEach(el=>el.onchange=()=>{el.checked?sel.add(el.dataset.s):sel.delete(el.dataset.s);if(curDoc==='check')showDoc('check')});
  const sa=$('#sAll');if(sa)sa.onchange=()=>{sel=sa.checked?new Set(DOCS.map(d=>d[0])):new Set();showDoc(curDoc)};
  $$('[data-v]').forEach(el=>el.onclick=()=>showDoc(el.dataset.v));$$('.dk').forEach(el=>el.onclick=e=>{if(e.target.closest('input'))return;const sp=el.querySelector('[data-v]');if(sp)showDoc(sp.dataset.v)});
  $('#pOne').onclick=()=>printDocs([curDoc]);$('#pSel').onclick=()=>printDocs(DOCS.map(d=>d[0]).filter(k=>sel.has(k)));
+ /* r11265 item 29: PO / SES / MES upload from the Printouts page - same queue and storage as Details/Bills */
+ $$('#tab-docs [data-ru]').forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();const inp=$({po:'#ruPo65',ses:'#ruSes65',mes:'#ruMes65'}[b.dataset.rk]);if(!inp)return;const k=DB.cur;if(b.dataset.rk==='po'){inp.dataset.k=k;inp.click()}else raAskSesNo(no=>{if(!no)return;inp.dataset.k=k;inp.dataset.sesno=no;inp.click()})});
+ [['#ruPo65','po'],['#ruSes65','ses'],['#ruMes65','mes']].forEach(x=>{const inp=$(x[0]);if(inp)inp.onchange=()=>{const fs=inp.files?[...inp.files]:[],k=inp.dataset.k,no=inp.dataset.sesno||'';inp.value='';inp.dataset.k='';inp.dataset.sesno='';raUploadQueue58(fs,x[1],no,DB.ras[k])}});
+ wireRaBillsDocs(()=>{drawDocs();drawBills()});
  stickLastRow();
 }
 function showDoc(k){curDoc=k;drawDocs();const ra=R(),c=calc(ra);$('#pvin').innerHTML=docHTML(ra,k,c);const pt=[...document.querySelectorAll('#pvin table')].find(x=>x.tHead&&/Line Item No/.test(x.tHead.textContent));if(pt)mergeGroupCells([...pt.tBodies[0].rows],'');fit()}
@@ -1196,7 +1200,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.15',APP_REV='r11263';
+const APP_VER='v5.99.15',APP_REV='r11265';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -5418,12 +5422,15 @@ async function raSesPrintHTML(ra){
 #pside button.rab{margin-top:0}
 #pside button[data-p="_admin"]{margin-top:16px}
 </style><style id="r11263cur">
-/* r11263 item 25: the bill currently being worked on is obvious at a glance */
-.ra102.cur{background:linear-gradient(90deg,#e2eefc 0%,#eef5fd 100%);border:1.5px solid var(--brand);box-shadow:0 1px 6px rgba(11,79,156,.18);position:relative}
-.ra102.cur::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--brand);border-radius:12px 0 0 12px;pointer-events:none}
-.ra102.cur>.n{color:var(--brand);animation:curBlink63 2.4s ease-in-out infinite}
-@keyframes curBlink63{0%,100%{opacity:1}50%{opacity:.4}}
-@media (prefers-reduced-motion:reduce){.ra102.cur>.n{animation:none}}
+/* r11263 item 25 + r11264 item 28: the bill currently being worked on is unmistakable at a glance */
+.ra102.cur{background:linear-gradient(90deg,#c4dbf9 0%,#d8e8fc 100%);border:2px solid var(--brand);box-shadow:0 2px 10px rgba(11,79,156,.28);position:relative}
+.ra102.cur::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--brand);border-radius:12px 0 0 12px;pointer-events:none}
+.ra102.cur>.n{color:#d92d20}
+</style><style id="r11265docs">
+/* r11265 item 29: upload block on the Printouts page */
+.upd65{grid-column:1/-1;margin-top:4px;border-top:1px solid var(--line);padding-top:10px}
+.upd65 h4{margin:0 0 4px;font-size:13.5px;color:var(--navy,#1a3c6e)}
+.upd65 .hint{margin:0 0 6px}
 </style><style id="r11263boxes">
 /* r11263 item 26: compact, responsive PO/SES/MES boxes - tidy on small monitors, still use space on large */
 .rub58{gap:6px}
