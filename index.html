@@ -912,8 +912,10 @@ function pickLogo(which){const i=document.createElement('input');i.type='file';i
 let curTab='mb';
 function tab(n){if(n==='settings'&&typeof ptRole==='function'&&!ptIsAdmin())n='bills';curTab=n;$('#bar').classList.toggle('dtl',n==='details');$('#side').classList.remove('open');$('#ov').classList.remove('on');if(n==='settings')drawSettings();$$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+n));$$('nav#side button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));window.scrollTo(0,0);if(n==='docs')showDoc(curDoc);if(n==='mb')drawMB();if(n==='details')drawDetails();if(n==='items')drawItems();if(n==='bills')drawBills()}
 /* Bills */
+/* r11263: PO/SES/MES upload groups - shared by the Bills rows and the Details card */
+const rf58=(k,r,kind)=>{const d=raDocsOf(r),arr=d.ses.map((f,i)=>({f,i})).filter(x=>(x.f.kind||'ses')===kind);return arr.length?arr.map(x=>{let nm=String(x.f.name||'');if(nm&&!/\.[a-z0-9]{2,5}$/i.test(nm))nm+='.pdf';return '<div class="rff58"><span class="rfn58" title="'+esc(x.f.sesNo?x.f.sesNo+' - '+nm:nm)+'" data-bdo="'+k+'" data-i="'+x.i+'" data-fid="'+esc(x.f.id)+'">'+esc(nm)+'</span><button type="button" class="btn red sm rfx58" data-bde="'+k+'" data-i="'+x.i+'" data-fid="'+esc(x.f.id)+'">Delete</button></div>'}).join(''):'<div class="rfe58">No files</div>'}; /* r11263 item 27: full name + extension, stable file id */const rug58=(k,r,kind,lbl)=>'<div class="rug58"><div class="ruh58"><span>'+lbl+'</span><button type="button" class="btn sec rup58" data-ru="'+k+'" data-rk="'+kind+'">&#8682; Upload</button></div><div class="ruf58">'+rf58(k,r,kind)+'</div></div>';
 function drawBills(){
- const keys=Object.keys(DB.ras).sort((a,b)=>b-a);const nxtRa58=nextRaNo();const trash60=new Set(trGet().map(x=>+x.n));const maxRa60=Math.max(0,...keys.map(Number));const gapBtn60=k=>{const g=+k+1;if(g>maxRa60||DB.ras[String(g)])return '';const tr=trash60.has(g);return '<button type="button" class="btn gap60" data-gap="'+k+'" title="'+(tr?'RA '+g+' is in Temporarily Deleted - tap to restore it or create new':'RA '+g+' is missing - create it again in this gap')+'">+ RA '+g+'</button>'};const rf58=(k,r,kind)=>{const d=raDocsOf(r),arr=d.ses.map((f,i)=>({f,i})).filter(x=>(x.f.kind||'ses')===kind);return arr.length?arr.map(x=>'<div class="rff58"><span class="rfn58" data-bdo="'+k+'" data-i="'+x.i+'">'+(x.f.sesNo?esc(x.f.sesNo)+' &middot; ':'')+esc(x.f.name)+'</span><button type="button" class="btn red sm rfx58" data-bde="'+k+'" data-i="'+x.i+'">Delete</button></div>').join(''):'<div class="rfe58">No files</div>'};const rug58=(k,r,kind,lbl)=>'<div class="rug58"><div class="ruh58"><span>'+lbl+'</span><button type="button" class="btn sec rup58" data-ru="'+k+'" data-rk="'+kind+'">&#8682; Upload</button></div><div class="ruf58">'+rf58(k,r,kind)+'</div></div>';
+ const keys=Object.keys(DB.ras).sort((a,b)=>b-a);const nxtRa58=nextRaNo();const trash60=new Set(trGet().map(x=>+x.n));const maxRa60=Math.max(0,...keys.map(Number));const gapBtn60=k=>{const g=+k+1;if(g>maxRa60||DB.ras[String(g)])return '';const tr=trash60.has(g);return '<button type="button" class="btn gap60" data-gap="'+k+'" title="'+(tr?'RA '+g+' is in Temporarily Deleted - tap to restore it or create new':'RA '+g+' is missing - create it again in this gap')+'">+ RA '+g+'</button>'};
  $('#tab-bills').innerHTML=`${storageOK?'':'<div class="warn">This browser is blocking saved data. Use Backup after every session.</div>'}
  ${eicCard()}
  <div class="card"><h3>Stored RA bills</h3>${keys.map(k=>{const r=DB.ras[k],c=calc(r);return `<div class="ra ra102 ${k===DB.cur?'cur':''}" data-k="${k}"><div class="n">RA ${esc(r.t.raNo)}</div><div class="m"><b>${esc(billNo(r))}</b><br>${fd(r.t.start)} to ${fd(r.t.end)} &nbsp;|&nbsp; Bill ₹ ${money(c.E12)} &nbsp;|&nbsp; Net ₹ ${money(c.net)}</div><div class="rd61">${gapBtn60(k)}<button class="btn sm delb58" data-del="${k}">Delete</button><div class="rub58">${rug58(k,r,'po','PO')}${rug58(k,r,'ses','SES')}${rug58(k,r,'mes','MES')}</div></div></div>`}).join('')}
@@ -1019,9 +1021,14 @@ function drawDetails(){
  $('#tab-details').innerHTML=`<div class="card"><h3>This bill - temporary details</h3><div class="grid">${TF.map(f=>field('t.'+f[0],f[1],f[2])).join('')}<label class="f">Bill type<select data-bt><option value="man">Manpower Bill</option><option value="expense">Expense Bill</option><option value="manexp">Manpower and Expense</option></select></label><label class="f">WC Policy submitted in RA<select data-wc>${wcOpts(ra)}</select></label><label class="f">BG Copy submitted in RA<select data-bg>${wcOpts(ra)}</select></label></div><p class="hint">Bill number: <b>${esc(billNo(ra))}</b> &nbsp;|&nbsp; Checklist prints "Submitted in this bill" for WC when the selected RA is this bill, else "Already Submitted in RA n".</p></div>
  <div class="card"><h3>Deductions</h3><div class="grid">${DF.map(f=>field('t.'+f[0],f[1])).join('')}</div><p class="hint">Other deductions (amount in Rs). Leave 0 if not applicable.</p><div class="grid">${DEDK.map(([k,l])=>`<div style="border:1px solid var(--line);border-radius:10px;padding:8px"><div style="font-size:12px;font-weight:700;margin-bottom:4px">${esc(l.length>60?l.slice(0,58)+'...':l)}</div><div class="row"><label class="f" style="flex:1">This bill<input inputmode="decimal" data-d="ded.${k}"></label><label class="f" style="flex:1">Already made<input inputmode="decimal" data-d="dedPrev.${k}"></label></div></div>`).join('')}</div></div>
  <div class="card"><h3>Checklist status</h3><p class="hint">Upload once - these copies stay in the app permanently, for every bill, until you delete them.</p>${chkRow58('po','Main PO')}${[17,18,19,20,21].map((ci,x)=>{const n=x+1,doc=(DB.chkDocs||{})[n];return `<div class="chk56"><span class="cn">${n}. ${esc(CHECK[ci].split('\n')[0].slice(0,70))}</span><span class="cx">${doc?`<span class="upf56" data-cko="${n}">${esc(doc.name)}</span><button class="btn sm" data-cko="${n}">Open</button><button class="btn red sm" data-ckd="${n}">Delete</button>`:`<button class="btn sm org" data-cku="${n}">Upload</button>`}</span></div>`}).join('')}<input type="file" id="chkInp" accept="application/pdf,.pdf" style="display:none"></div>
-  <div class="card"><h3>Contract - permanent details</h3><div class="grid">${MF.map(f=>field('m.'+f[0],f[1],f[2])).join('')}</div></div>
+  <div class="card"><h3>PO / SES / MES - this bill</h3><p class="hint">PDF scans of the PO, SES and MES for this bill. Upload here or from the Bills page - both are the same files. They print right after the Invoice, in landscape, in Print All.</p><div class="rub58" style="margin-top:6px">${rug58(DB.cur,ra,'po','PO')}${rug58(DB.cur,ra,'ses','SES')}${rug58(DB.cur,ra,'mes','MES')}</div><input type="file" id="ruPo63" accept="application/pdf,.pdf" multiple style="display:none"><input type="file" id="ruSes63" accept="application/pdf,.pdf" multiple style="display:none"><input type="file" id="ruMes63" accept="application/pdf,.pdf" multiple style="display:none"></div>
+ <div class="card"><h3>Contract - permanent details</h3><div class="grid">${MF.map(f=>field('m.'+f[0],f[1],f[2])).join('')}</div></div>
  `;
  bindAll($('#tab-details'));
+ /* r11263 item 24: PO / SES / MES upload from Details - same storage and queue as the Bills page */
+ $$('#tab-details [data-ru]').forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();const inp=$({po:'#ruPo63',ses:'#ruSes63',mes:'#ruMes63'}[b.dataset.rk]);if(!inp)return;const k=DB.cur;if(b.dataset.rk==='po'){inp.dataset.k=k;inp.click()}else raAskSesNo(no=>{if(!no)return;inp.dataset.k=k;inp.dataset.sesno=no;inp.click()})});
+ [['#ruPo63','po'],['#ruSes63','ses'],['#ruMes63','mes']].forEach(x=>{const inp=$(x[0]);if(inp)inp.onchange=()=>{const fs=inp.files?[...inp.files]:[],k=inp.dataset.k,no=inp.dataset.sesno||'';inp.value='';inp.dataset.k='';inp.dataset.sesno='';raUploadQueue58(fs,x[1],no,DB.ras[k])}});
+ wireRaBillsDocs(()=>{drawDetails();drawBills()});
  $$('#tab-details [data-eied]').forEach(b=>b.onclick=()=>{const inp=b.parentNode.querySelector('input[data-b]');if(inp.readOnly){inp.readOnly=false;inp.style.background='#fff';inp.focus();b.textContent='Done'}else{inp.dispatchEvent(new Event('input'));inp.readOnly=true;inp.style.background='#f3f5f9';b.textContent='Edit';toast('Saved')}});
  const btEl=$('#tab-details [data-bt]');btEl.value=ra.billType||'man';btEl.onchange=()=>{ra.billType=btEl.value;save();drawDetails()};
  const wcEl=$('#tab-details [data-wc]');wcEl.value=String(ra.wcSub||(ra.sub18||1));wcEl.onchange=()=>{ra.wcSub=wcEl.value;save()};
@@ -1093,7 +1100,7 @@ function showDoc(k){curDoc=k;drawDocs();const ra=R(),c=calc(ra);$('#pvin').inner
 function fit(){const pv=$('#pv'),inn=$('#pvin');if(!pv||!inn)return;inn.style.transform='none';const d=inn.firstElementChild;if(!d)return;const w=d.offsetWidth+0,avail=pv.clientWidth-16,s=Math.min(1,avail/w);inn.style.transform=`scale(${s})`;inn.style.width=w+'px';pv.style.height=(inn.offsetHeight*s+16)+'px'}
 function printDocs(keys){return (async()=>{if(!keys.length)return toast('Tick at least one document');const ra=R(),c=calc(ra);const pa=$('#print-area');
  const parts=[];for(const k of keys){parts.push(docHTML(ra,k,c));
-  if(k==='inv'&&keys.length>1&&raDocsOf(ra).ses.length){toast('Adding the uploaded SES & MES pages ...');const up=await raSesPrintHTML(ra);if(up)parts.push(up);else toast('Uploaded SES & MES could not be loaded - print it from the Bills section')}}
+  if(k==='inv'&&keys.length>1&&raDocsOf(ra).ses.length){toast('Adding the uploaded PO / SES / MES pages ...');const up=await raSesPrintHTML(ra);if(up)parts.push(up);else toast('Uploaded PO / SES / MES pages could not be loaded - print them from the Bills section')}}
  pa.innerHTML=parts.join('');pa.dataset.paged='';paginatePrintArea();setTimeout(()=>window.print(),150)})()}
 window.addEventListener('resize',fit);
 const APPS_SCRIPT="Backend code is not included in the hosted app. Keep your private Apps Script separately.";
@@ -1189,7 +1196,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.15',APP_REV='r11261';
+const APP_VER='v5.99.15',APP_REV='r11263';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -5297,9 +5304,9 @@ async function raFileUpload(file,kind,sesNo,ra){ra=ra||R();
   const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(Error('read failed'));r.readAsDataURL(file)});
   const j=await sApi({action:'rafile_upload',ra:String(ra.t.raNo||''),kind:kind==='mes'?'ses':kind,sesNo,filename:file.name,b64});
   if(!j||j.ok!==true||!j.id)throw Error('upload failed');
-  const d=raDocsOf(ra),rec={id:j.id,name:j.name||file.name,sesNo,url:j.url||'',kind};
+  const d=raDocsOf(ra),rec={id:j.id,name:(j.name&&/\.[a-z0-9]{2,5}$/i.test(j.name))?j.name:file.name,sesNo,url:j.url||'',kind}; /* r11263 item 27: keep the real extension */
   if(kind!=='po'&&sesNo){const old=d.ses.find(x=>x.sesNo===sesNo&&(x.kind||'ses')===kind);if(old){try{await sApi({action:'rafile_del',id:old.id})}catch(e){}}d.ses=d.ses.filter(x=>!(x.sesNo===sesNo&&(x.kind||'ses')===kind))}d.ses.push(rec);
-  save();scheduleSync(600);if(curTab==='bills')drawBills();else showDoc(curDoc);raBlobCache.set(rec.id,URL.createObjectURL(file));toast('Stored permanently: '+rec.name)
+  save();scheduleSync(600);if(curTab==='bills')drawBills();else if(curTab==='details')drawDetails();else showDoc(curDoc);raBlobCache.set(rec.id,URL.createObjectURL(file));toast('Stored permanently: '+rec.name)
  }catch(e){toast('Upload failed - check internet and try again')}}
 let raViewObj=null;
 function raCloseViewer(){if(raViewObj){raViewObj.ov.remove();raViewObj=null}}
@@ -5353,16 +5360,16 @@ async function chkUpload56(n,file){
   save();scheduleSync(600);drawDetails();raBlobCache.set(j.id,URL.createObjectURL(file));toast('Stored permanently: '+DB.chkDocs[n].name)
  }catch(e){toast('Upload failed - check internet and try again')}}
 /* r11252: Bills-page Stored SES & MES & PO section + Print All SES insertion */
-function raBillRec(el){const k=el.dataset.bdo||el.dataset.bdl||el.dataset.bpr||el.dataset.bde;const r=DB.ras[k];if(!r)return{};const d=raDocsOf(r);const rec=d.ses[+(el.dataset.i||0)];return{k,r,d,rec}}
+function raBillRec(el){const k=el.dataset.bdo||el.dataset.bdl||el.dataset.bpr||el.dataset.bde;const r=DB.ras[k];if(!r)return{};const d=raDocsOf(r);let i=+(el.dataset.i||0),rec=null;if(el.dataset.fid){const fi=d.ses.findIndex(f=>String(f.id)===String(el.dataset.fid));if(fi>=0){i=fi;rec=d.ses[fi]}}if(!rec)rec=d.ses[i];return{k,r,d,rec,i}}
 async function raDeleteDoc58(r,d,i,refresh){const rec=d.ses[i];if(!rec)return;
  if(!await ynBox66('Delete this stored file?','Its Drive copy is deleted permanently.'))return;
  if(!navigator.onLine)return toast('No internet - connect to delete');
  d.ses.splice(i,1);save();scheduleSync(600);refresh();
  try{const cu=raBlobCache.get(rec.id);if(cu){try{URL.revokeObjectURL(cu)}catch(e){}raBlobCache.delete(rec.id)}}catch(e){}
  try{await sApi({action:'rafile_del',id:rec.id});toast('Deleted')}catch(e){toast('Removed from the app; the Drive delete will retry on the next upload')}}
-function wireRaBillsDocs(){
+function wireRaBillsDocs(refresh){const rf=refresh||drawBills;
  $$('[data-bdo]').forEach(el=>el.onclick=e=>{e.stopPropagation();const x=raBillRec(el);if(x.rec)raDocOpenRec(x.rec)});
- $$('[data-bde]').forEach(el=>el.onclick=e=>{e.stopPropagation();const x=raBillRec(el);if(!x.rec)return;raDeleteDoc58(x.r,x.d,+(el.dataset.i||0),drawBills)})}
+ $$('[data-bde]').forEach(el=>el.onclick=e=>{e.stopPropagation();const x=raBillRec(el);if(!x.rec)return;raDeleteDoc58(x.r,x.d,x.i,rf)})}
 const raBlobCache=new Map();
 async function raBlobFor(rec){const hit=raBlobCache.get(rec.id);if(hit)return hit;
  const u8=await raFileFetch(rec);const u=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));
@@ -5376,7 +5383,7 @@ async function raDocOpenRec(rec){
  raShowViewer(rec.name,null);
  try{const u=await raBlobFor(rec);if(raViewObj)raViewerSet(u)}catch(e){raCloseViewer();toast('Could not open the file - try again')}}
 async function raSesPrintHTML(ra){
- const d0=raDocsOf(ra),d={ses:d0.ses.filter(f=>(f.kind||'ses')!=='po')};if(!d.ses.length)return'';
+ const d0=raDocsOf(ra),d={ses:d0.ses.slice()};if(!d.ses.length)return''; /* r11263 item 24: PO uploads print too */
  if(!navigator.onLine)return'';
  try{
   const parts=[];
@@ -5387,7 +5394,7 @@ async function raSesPrintHTML(ra){
     const page=await doc.getPage(n),vp=page.getViewport({scale:1.8});
     const cv=document.createElement('canvas');cv.width=Math.ceil(vp.width);cv.height=Math.ceil(vp.height);
     await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
-    parts.push(`<section class="doc P" data-k="sesup"><div style="text-align:center"><img alt="SES/MES ${esc(f.sesNo)} page ${n}" src="${cv.toDataURL('image/jpeg',0.85)}" style="width:100%;max-height:26.8cm;object-fit:contain;display:block"></div></section>`);
+    parts.push(`<section class="doc L" data-k="sesup"><div style="text-align:center"><img alt="${(f.kind||'ses').toUpperCase()} ${esc(f.sesNo)} page ${n}" src="${cv.toDataURL('image/jpeg',0.85)}" style="max-width:100%;max-height:18.4cm;object-fit:contain;display:block;margin:0 auto"></div></section>`);
    }
   }
   return parts.join('')
@@ -5410,6 +5417,31 @@ async function raSesPrintHTML(ra){
 #pside #team15>button:last-child{border-bottom-left-radius:12px;border-bottom-right-radius:12px}
 #pside button.rab{margin-top:0}
 #pside button[data-p="_admin"]{margin-top:16px}
+</style><style id="r11263cur">
+/* r11263 item 25: the bill currently being worked on is obvious at a glance */
+.ra102.cur{background:linear-gradient(90deg,#e2eefc 0%,#eef5fd 100%);border:1.5px solid var(--brand);box-shadow:0 1px 6px rgba(11,79,156,.18);position:relative}
+.ra102.cur::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--brand);border-radius:12px 0 0 12px;pointer-events:none}
+.ra102.cur>.n{color:var(--brand);animation:curBlink63 2.4s ease-in-out infinite}
+@keyframes curBlink63{0%,100%{opacity:1}50%{opacity:.4}}
+@media (prefers-reduced-motion:reduce){.ra102.cur>.n{animation:none}}
+</style><style id="r11263boxes">
+/* r11263 item 26: compact, responsive PO/SES/MES boxes - tidy on small monitors, still use space on large */
+.rub58{gap:6px}
+.rug58{padding:3px 5px;border-radius:6px}
+.ruh58{font-size:10px;gap:4px}
+.rup58{min-height:20px;padding:1px 6px;font-size:10px}
+.ruf58{margin-top:2px;gap:2px}
+.rff58{gap:4px}
+.rfn58{font-size:11px;white-space:normal;overflow-wrap:anywhere;word-break:break-all;line-height:1.25} /* r11263 item 27: full name, always fully visible */
+.rfx58{min-height:18px;padding:0 5px;font-size:9.5px}
+.rfe58{font-size:10px}
+@media (max-width:1100px){
+ #tab-bills .rd61{flex-wrap:wrap}
+ #tab-bills .rub58{flex:1 1 100%;margin-top:6px}
+ .rub58{gap:4px}
+ .rug58{padding:2px 4px}
+ .rfn58{font-size:10.5px}
+}
 </style>
 <style id="r11256trash">
 .card.trash56{border:1px solid #e3b6b6;background:#fdf5f5}
