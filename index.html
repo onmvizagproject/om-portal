@@ -1259,7 +1259,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.15',APP_REV='r11269';
+const APP_VER='v5.99.15',APP_REV='r11270';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -7552,17 +7552,18 @@ if(window.__r11269)return;window.__r11269=1;
 const A69MN=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 const A69MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const A69DOW=['SUN','MON','TUE','WED','THU','FRI','SAT'];
-DB.att69=DB.att69||{};DB.attX69=DB.attX69||[];DB.attEmp69=DB.attEmp69||{};DB.wageOv69=DB.wageOv69||{};
+/* r11270 fix: DB is null until login/boot finishes - never touch it at script load. Lazy init on first use. */
+function db69(){if(typeof DB==='undefined'||!DB)return null;DB.att69=DB.att69||{};DB.attX69=DB.attX69||[];DB.attEmp69=DB.attEmp69||{};DB.wageOv69=DB.wageOv69||{};return DB}
 function att69DefMk(ra){const d=new Date(((ra&&ra.t&&(ra.t.end||ra.t.start))||'')+'T00:00:00'),n=isNaN(d)?new Date():d;return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')}
 function att69mk(ra){return (ra&&ra.attMonth69)||att69DefMk(ra)}
 function att69Dim(mk){return new Date(+mk.slice(0,4),+mk.slice(5),0).getDate()}
-function att69Rec(mk,mk2){let r=DB.att69[mk];if(!r&&mk2)r=DB.att69[mk]={ov:{},skip:[]};return r||{ov:{},skip:[]}}
+function att69Rec(mk,mk2){db69();let r=DB.att69[mk];if(!r&&mk2)r=DB.att69[mk]={ov:{},skip:[]};return r||{ov:{},skip:[]}}
 function att69Persons(){const out=[];try{for(const p of (ptGet().org||[])){if(!p.name||p.hide===true)continue;out.push({pid:String(p.id),name:p.name,desig:p.designation||p.department||'',dept:p.department||'',skill:p.skill||''})}}catch(e){}return out}
 function att69MkRow(r,dim){const J=r.join||1,R=r.resign||0;let P=0,WO=0;const cells=[];
  for(let d=1;d<=dim;d++){let st;if(d<J)st='NJ';else if(R&&d>=R)st='RS';else if(r.wo.indexOf(d)>=0){st='WO';WO++}else{st='P';P++}cells.push({d,st})}
  const active=(R||dim)-J+1,fullP=dim-r.wo.filter(d=>d>=1&&d<=dim).length;
  return Object.assign(r,{dim,cells,total:P,paid:P+WO,indl:dim?active/dim:0,qty:fullP?P/fullP:0})}
-function att69Rows(mk){const dim=att69Dim(mk),y=+mk.slice(0,4),mo=+mk.slice(5)-1,rec=att69Rec(mk);
+function att69Rows(mk){db69();const dim=att69Dim(mk),y=+mk.slice(0,4),mo=+mk.slice(5)-1,rec=att69Rec(mk);
  const sund=[];for(let d=1;d<=dim;d++)if(new Date(y,mo,d).getDay()===0)sund.push(d);
  const out=[];
  for(const p of att69Persons()){const k='p_'+p.pid,o=rec.ov[k]||{};out.push(att69MkRow({key:k,pid:p.pid,name:p.name,desig:p.desig,dept:p.dept,skill:p.skill,emp:DB.attEmp69[p.pid]||'',wo:o.wo||sund.slice(),join:o.join||0,resign:o.resign||0,x:false},dim))}
@@ -7579,13 +7580,13 @@ const ATT69_GNAME={PM:'PROJECT MANAGER',HSE:'HSE OFFICER',FDE:'FDE',PE:'PE TECHN
 const a69tc=s=>String(s||'').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
 /* ---- wage engine ---- */
 const WAGE69_CATS=[['pm','Project Manager'],['hse','HSE Officer'],['fde','Front Desk Executive'],['plumber','Plumber'],['petroller','Petroller / Monitoring'],['mech','Mechanical Technician'],['pe','PE Technician'],['elec','Electrical Technician'],['helper','Helper / Staff']];
-function wage69Map(){if(!DB.wageMap69)DB.wageMap69={pm:{b:26208,h:1266,s:2855,bo:0},hse:{b:26208,h:1266,s:2855,bo:0},fde:{b:20306,h:981,s:1166,bo:1691},plumber:{b:20306,h:981,s:1166,bo:1691},petroller:{b:20306,h:981,s:1166,bo:1691},mech:{b:20306,h:981,s:1166,bo:1691},pe:{b:23868,h:4711,s:1421,bo:0},elec:{b:26208,h:1266,s:438,bo:0},helper:{b:18018,h:870,s:539,bo:1501}};return DB.wageMap69}
+function wage69Map(){db69();if(!DB.wageMap69)DB.wageMap69={pm:{b:26208,h:1266,s:2855,bo:0},hse:{b:26208,h:1266,s:2855,bo:0},fde:{b:20306,h:981,s:1166,bo:1691},plumber:{b:20306,h:981,s:1166,bo:1691},petroller:{b:20306,h:981,s:1166,bo:1691},mech:{b:20306,h:981,s:1166,bo:1691},pe:{b:23868,h:4711,s:1421,bo:0},elec:{b:26208,h:1266,s:438,bo:0},helper:{b:18018,h:870,s:539,bo:1501}};return DB.wageMap69}
 function wage69Cat(desig,dept){const s=((desig||'')+' '+(dept||'')).toUpperCase();
  if(/PROJECT\s*MANAGER/.test(s))return 'pm';if(/HSE/.test(s))return 'hse';
  if(/FRONT\s*DESK|\bFDE\b/.test(s))return 'fde';if(/PLUMB/.test(s))return 'plumber';
  if(/PETROL|PATROL|MONITOR|SURVEIL/.test(s))return 'petroller';if(/PE\s*TECH/.test(s))return 'pe';
  if(/HELPER|STAFF/.test(s))return 'helper';if(/MECH/.test(s))return 'mech';if(/ELEC/.test(s))return 'elec';return ''}
-function wage69Rows(mk){const dim=att69Dim(mk);
+function wage69Rows(mk){db69();const dim=att69Dim(mk);
  return att69Rows(mk).map((r,i)=>{const cat=wage69Cat(r.desig,r.dept),mp=wage69Map()[cat]||{b:0,h:0,s:0,bo:0};
   const ov=(DB.wageOv69[mk]||{})[r.key]||{};
   const b=ov.b!=null?ov.b:mp.b,h=ov.h!=null?ov.h:mp.h,s=ov.s!=null?ov.s:mp.s,bo=ov.bo!=null?ov.bo:mp.bo;
@@ -7653,7 +7654,7 @@ function attCardHtml69(mk){const dim=att69Dim(mk),y=+mk.slice(0,4),mo=+mk.slice(
   h+=`<td>${r.total}</td><td><button class="btn sec sm" data-e69="${r.key}">Edit</button></td></tr>`}
  h+=`</tbody></table></div><div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn org" id="ag69add">+ Add extra member</button><button class="btn sec" id="ag69reset">Reset this month</button></div></div>`;
  return h}
-function drawAtt69(){const el=$('#tab-att');if(!el)return;const ra=R(),mk=att69mk(ra),rows=att69Rows(mk);el.innerHTML=attCardHtml69(mk);
+function drawAtt69(){db69();const el=$('#tab-att');if(!el)return;const ra=R(),mk=att69mk(ra),rows=att69Rows(mk);el.innerHTML=attCardHtml69(mk);
  $('#ag69m').onchange=e=>{ra.attMonth69=e.target.value;save();drawAtt69()};
  $$('td[data-k]',el).forEach(td=>td.onclick=()=>{const rec=att69Rec(mk,true),k=td.dataset.k,o=rec.ov[k]=rec.ov[k]||{};
   const row=rows.find(r=>r.key===k);const wo=(o.wo||row.wo).slice();const i=wo.indexOf(+td.dataset.d);
@@ -7661,7 +7662,7 @@ function drawAtt69(){const el=$('#tab-att');if(!el)return;const ra=R(),mk=att69m
  $$('[data-e69]',el).forEach(b=>b.onclick=()=>att69Edit(mk,rows.find(r=>r.key===b.dataset.e69)));
  $('#ag69add').onclick=()=>att69ExtraModal(mk);
  $('#ag69reset').onclick=()=>{if(confirm('Clear all saved attendance changes for '+A69MON[mo]+' '+y+'?')){delete DB.att69[mk];save();drawAtt69()}}}
-function att69Edit(mk,row){if(!row)return;const dim=att69Dim(mk),y=mk.slice(0,4),mo=+mk.slice(5)-1,min=mk+'-01',max=mk+'-'+String(dim).padStart(2,'0');
+function att69Edit(mk,row){db69();if(!row)return;const dim=att69Dim(mk),y=mk.slice(0,4),mo=+mk.slice(5)-1,min=mk+'-01',max=mk+'-'+String(dim).padStart(2,'0');
  const rec=att69Rec(mk,true),o=rec.ov[row.key]=rec.ov[row.key]||{};
  const iso=d=>d?mk+'-'+String(d).padStart(2,'0'):'';
  const x=row.x?DB.attX69.find(z=>z.id===row.xid):null;
@@ -7686,7 +7687,7 @@ function att69Edit(mk,row){if(!row)return;const dim=att69Dim(mk),y=mk.slice(0,4)
  ov.querySelector('#e69clear').onclick=()=>{delete rec.ov[row.key];save();ov.remove();drawAtt69()};
  const sk=ov.querySelector('#e69skip');if(sk)sk.onclick=()=>{rec.skip=rec.skip||[];const i=rec.skip.indexOf(row.xid);if(i>=0)rec.skip.splice(i,1);else rec.skip.push(row.xid);save();ov.remove();drawAtt69()};
  const del=ov.querySelector('#e69del');if(del)del.onclick=()=>{if(confirm('Delete '+x.name+' from the extra members list for all months?')){DB.attX69=DB.attX69.filter(z=>z.id!==row.xid);save();ov.remove();drawAtt69()}}}
-function att69ExtraModal(mk){const body=irow69('x69name','Name','')+irow69('x69desig','Designation','')+
+function att69ExtraModal(mk){db69();const body=irow69('x69name','Name','')+irow69('x69desig','Designation','')+
  `<label style="display:flex;flex-direction:column;font-size:12px;gap:2px">Skill Type<select id="x69skill" style="padding:7px;font-size:14px"><option value="">-</option>${DECL68_CATS.map(c=>`<option>${c[1]}</option>`).join('')}</select></label>`+
  irow69('x69emp','Emp. Code','his ID for this person')+
  `<div class="row" style="gap:8px"><button class="btn org" id="x69save">Add member</button></div>
@@ -7706,7 +7707,7 @@ function wageCardHtml69(mk){const rows=wage69Rows(mk),mo=+mk.slice(5)-1,y=mk.sli
   h+=`<tr><td>${r.sl}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.emp)}</td><td>${esc(r.desig)}</td><td>${r.paid}</td><td>${n0(r.pg)}</td><td>${n0(r.ded)}</td><td><b>${n0(r.net)}</b></td><td><button class="btn sec sm" data-w69="${r.key}">Edit</button></td></tr>`}
  h+=`<tr class="tot"><td colspan="5"><b>TOTAL</b></td><td><b>${n0(tg)}</b></td><td><b>${n0(td)}</b></td><td><b>${n0(tn)}</b></td><td></td></tr></tbody></table></div></div>`;
  return h}
-function drawWage69(){const el=$('#tab-wage');if(!el)return;const ra=R(),mk=att69mk(ra);el.innerHTML=wageCardHtml69(mk);const rows=wage69Rows(mk);
+function drawWage69(){db69();const el=$('#tab-wage');if(!el)return;const ra=R(),mk=att69mk(ra);el.innerHTML=wageCardHtml69(mk);const rows=wage69Rows(mk);
  $('#wg69m').onchange=e=>{ra.attMonth69=e.target.value;save();drawWage69()};
  $('#wg69rates').onclick=()=>wage69RatesModal();
  $$('[data-w69]',el).forEach(b=>b.onclick=()=>wage69Edit(mk,rows.find(r=>r.key===b.dataset.w69)))}
@@ -7733,16 +7734,17 @@ function wage69Edit(mk,row){if(!row)return;
 const manBill69=ra=>((ra&&ra.billType)||'man')!=='expense';
 function docsFor69(ra){return manBill69(ra)?DOCS:DOCS.filter(d=>d[0]!=='decl'&&d[0]!=='att'&&d[0]!=='wage')}
 if(typeof drawDocs==='function'){const _drawDocs69=drawDocs;
- drawDocs=function(){const ra=R();
-  if(!manBill69(ra)){['decl','att','wage'].forEach(k=>sel.delete(k));if(curDoc==='decl'||curDoc==='att'||curDoc==='wage')curDoc='cover'}
+ drawDocs=function(){try{const ra=R();
+  if(ra&&!manBill69(ra)){['decl','att','wage'].forEach(k=>sel.delete(k));if(curDoc==='decl'||curDoc==='att'||curDoc==='wage')curDoc='cover'}}catch(e){}
   _drawDocs69();
+  try{
   if(!manBill69(ra))$$('#docsGrid .dk').forEach(el=>{const sp=el.querySelector('[data-v]');if(sp&&['decl','att','wage'].includes(sp.dataset.v))el.style.display='none'});
   const sa=$('#sAll');if(sa){sa.onchange=()=>{sel=sa.checked?new Set(docsFor69(R()).map(d=>d[0])):new Set();showDoc(curDoc)};sa.checked=docsFor69(R()).every(d=>sel.has(d[0]))}
   const ps=$('#pSel');if(ps)ps.onclick=()=>printDocs(docsFor69(R()).map(d=>d[0]).filter(k=>sel.has(k)));
   const pv=$('#tab-docs .pvbtns');
   if(pv){pv.insertAdjacentHTML('afterbegin',`<button class="btn sec sm" id="a69btn" style="display:none">Attendance data</button><button class="btn sec sm" id="w69btn" style="display:none">Wage data</button>`);
    $('#a69btn').onclick=()=>tab('att');$('#w69btn').onclick=()=>tab('wage');
-   $('#a69btn').style.display=curDoc==='att'?'':'none';$('#w69btn').style.display=curDoc==='wage'?'':'none'}}}
+   $('#a69btn').style.display=curDoc==='att'?'':'none';$('#w69btn').style.display=curDoc==='wage'?'':'none'}}catch(e){}}}
 /* ---- item 39: unsaved-changes indicator (Declaration data; wage row editor) ---- */
 window.u69=u69;
 function u69(path,val){const s=esc(val==null?'':val);const d=window.__declDraft69;
@@ -7774,13 +7776,13 @@ function ensureAttDom69(){const nav=document.querySelector('nav#side'),main=docu
 if(typeof tab==='function'){const _tab69=tab;tab=function(n){ensureAttDom69();_tab69(n);if(n==='att')drawAtt69();else if(n==='wage')drawWage69()}}
 /* ---- Self Declaration chaining: skill counts + wage-disbursed default from the attendance month ---- */
 if(typeof declSkillCounts68==='function'){const _c69=declSkillCounts68;
- declSkillCounts68=function(){try{const mk=att69mk(R());if(DB.att69[mk]){const cnt={hs:0,sk:0,ss:0,us:0};let any=false;
+ declSkillCounts68=function(){try{if(!db69())return _c69();const mk=att69mk(R());if(DB.att69[mk]){const cnt={hs:0,sk:0,ss:0,us:0};let any=false;
   for(const r of att69Rows(mk)){const i=DECL68_CATS.findIndex(x=>x[1]===r.skill);if(i>=0){cnt[DECL68_CATS[i][0]]+=r.qty;any=true}}
   if(any)return{hs:Math.round(cnt.hs),sk:Math.round(cnt.sk),ss:Math.round(cnt.ss),us:Math.round(cnt.us)}}}catch(e){}
   return _c69()}}
 if(typeof declData68==='function'){const _d69=declData68;
- declData68=function(ra){const d=_d69(ra);try{const mk=att69mk(ra);if(DB.att69[mk]){const rows=wage69Rows(mk);
-  if(rows.length){const s=Math.round(rows.reduce((a,r)=>a+r.net,0)).toLocaleString('en-IN');if(!d.pf.wage)d.pf.wage=s;if(!d.esi.wage)d.esi.wage=s}}}catch(e){}
+ declData68=function(ra){const d=_d69(ra);try{if(db69()){const mk=att69mk(ra);if(DB.att69[mk]){const rows=wage69Rows(mk);
+  if(rows.length){const s=Math.round(rows.reduce((a,r)=>a+r.net,0)).toLocaleString('en-IN');if(!d.pf.wage)d.pf.wage=s;if(!d.esi.wage)d.esi.wage=s}}}}catch(e){}
   return d}}
 window.__r11269api={att69Rows,wage69Rows,att69Group,att69DefMk,att69mk,wage69Cat,attCardHtml69,wageCardHtml69};
 if(document.querySelector('nav#side'))ensureAttDom69();else document.addEventListener('DOMContentLoaded',ensureAttDom69);
