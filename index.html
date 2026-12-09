@@ -805,28 +805,31 @@ D.decl=(ra,c)=>{const m=ra.m,t=ra.t,w=declWage68(),cnt=declSkillCounts68(),dd=de
  `<tr><td><b>Date of commencement</b></td><td colspan="3">04/02/2025</td></tr>`+
  `<tr><td><b>Expected date of completion</b></td><td colspan="3">WORK IN PROGRESS</td></tr>`+
  `<tr><td><b>Wage Month</b></td><td colspan="3">${esc(declWageMonth68(t))}</td></tr></tbody></table>`+
- `<p class="c" style="margin:8px 0"><b>Declaration of statutory compliance for Bill No. RA BILL NO- ${esc(billNo(ra))} , Dated- ${esc(fdot68(t.billDate))}</b></p>`+
- `<p><b>The Minimum Wages Act, 1948</b></p>`+
- `<table><thead><tr><th rowspan="2">Category of worker</th><th rowspan="2">Total Number engaged</th><th colspan="2">Prescribed Minimum Wage rate as per notification of Central Labor Dept.</th><th colspan="2">Actual rate of wages paid</th><th rowspan="2">Remarks (In case Central MW rate is not paid, give reason)</th></tr><tr><th>Per Day</th><th>Per Month</th><th>Per Day</th><th>Per Month</th></tr></thead><tbody>${DECL68_CATS.map(([k,label])=>`<tr><td>${label}</td><td class="c">${String(cnt[k]).padStart(2,'0')}</td><td class="c">${esc(w[k].pd)}</td><td class="c">${esc(w[k].pm)}</td><td class="c">${esc(w[k].ad)}</td><td class="c">${esc(w[k].am)}</td><td></td></tr>`).join('')}</tbody></table>`+
- `<p style="margin-top:8px"><b>The Payment of Wages Act, 1936 ( by 7th Day of following month)</b></p>`+
- `<table><thead><tr><th>Date of Disbursement</th><th>Mode of Disbursement (Preferred mode through ECS)</th><th>Remarks</th></tr></thead><tbody><tr><td class="c">${esc(fdot68(dd.disbDate||declDisbDef68(t)))}</td><td class="c">${esc(dd.disbMode)}</td><td>${esc(dd.disbRem)}</td></tr></tbody></table>`+
+ `<p style="margin:8px 0;text-align:left"><b>Declaration of statutory compliance for Bill No. RA BILL NO- ${esc(billNo(ra))} , Dated- ${esc(fdot68(t.billDate))}</b></p>`+
+ `<p><b><u>A. The Minimum Wages Act, 1948</u></b></p>`+
+ `<table><thead><tr><th rowspan="2">Category of worker</th><th rowspan="2">Total Number engaged</th><th colspan="2">Prescribed Minimum Wage rate as per notification of Central Labor Dept.</th><th colspan="2">Actual rate of wages paid</th><th rowspan="2">Remarks (In case Central MW rate is not paid, give reason)</th></tr><tr><th>Per Day</th><th>Per Month</th><th>Per Day</th><th>Per Month</th></tr></thead><tbody>${DECL68_CATS.map(([k,label])=>`<tr><td>${label}</td><td class="c">${String(cnt[k]).padStart(2,'0')}</td><td class="c">${u69('w.'+k+'.pd',w[k].pd)}</td><td class="c">${u69('w.'+k+'.pm',w[k].pm)}</td><td class="c">${u69('w.'+k+'.ad',w[k].ad)}</td><td class="c">${u69('w.'+k+'.am',w[k].am)}</td><td></td></tr>`).join('')}</tbody></table>`+
+ `<p style="margin-top:8px"><b><u>B. The Payment of Wages Act, 1936 ( by 7th Day of following month)</b></p>`+
+ `<table><thead><tr><th>Date of Disbursement</th><th>Mode of Disbursement (Preferred mode through ECS)</th><th>Remarks</th></tr></thead><tbody><tr><td class="c">${u69('disbDate',fdot68(dd.disbDate||declDisbDef68(t)))}</td><td class="c">${u69('disbMode',dd.disbMode)}</td><td>${u69('disbRem',dd.disbRem)}</td></tr></tbody></table>`+
  `<div style="page-break-before:always"></div>`+
- `<p><b>The Employees' Provident Funds and Misc. Provisions Act, 1952 ( by 15th Day of following month)</b></p>`+
- `<table><thead><tr><th>Sl.No.</th><th>Wage Disbursed (Rs.)</th><th>Contribution deducted (Rs.)</th><th>PF Challan No. (attach copy)</th><th>Whether Separate ECR submitted Yes/No</th><th>Form 36-B Submitted Yes/No</th><th>Remarks</th></tr></thead><tbody><tr><td class="c">1</td><td class="c">${esc(dd.pf.wage)}</td><td class="c">${esc(dd.pf.ded)}</td><td class="c">${esc(dd.pf.challan)}</td><td class="c">${esc(dd.pf.ecr)}</td><td class="c">${esc(dd.pf.f36b)}</td><td>${esc(dd.pf.rem)}</td></tr></tbody></table>`+
- `<p style="margin-top:8px"><b>Employees' State Insurance Act, 1948* ( by 21st Day of following month)</b></p>`+
- `<table><thead><tr><th>Sl.No.</th><th>Wage Disbursed (Rs.)</th><th>Contribution deducted (Rs.)</th><th>Copy of ESI Challan No.</th><th>Whether Separate ECR submitted Yes/No</th><th>Remarks</th></tr></thead><tbody><tr><td class="c">1</td><td class="c">${esc(dd.esi.wage)}</td><td class="c">${esc(dd.esi.ded)}</td><td class="c">${esc(dd.esi.challan)}</td><td class="c">${esc(dd.esi.ecr)}</td><td>${esc(dd.esi.rem)}</td></tr><tr><td class="c">2</td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>`+
+ `<p><b><u>C. The Employees' Provident Funds and Misc. Provisions Act, 1952 ( by 15th Day of following month)</u></b></p>`+
+ `<table><thead><tr><th>Sl.No.</th><th>Wage Disbursed (Rs.)</th><th>Contribution deducted (Rs.)</th><th>PF Challan No. (attach copy)</th><th>Whether Separate ECR submitted Yes/No</th><th>Form 36-B Submitted Yes/No</th><th>Remarks</th></tr></thead><tbody><tr><td class="c">1</td><td class="c">${u69('pf.wage',dd.pf.wage)}</td><td class="c">${u69('pf.ded',dd.pf.ded)}</td><td class="c">${u69('pf.challan',dd.pf.challan)}</td><td class="c">${u69('pf.ecr',dd.pf.ecr)}</td><td class="c">${u69('pf.f36b',dd.pf.f36b)}</td><td>${u69('pf.rem',dd.pf.rem)}</td></tr></tbody></table>`+
+ `<p style="margin-top:8px"><b><u>D. Employees' State Insurance Act, 1948* ( by 21st Day of following month)</u></b></p>`+
+ `<table><thead><tr><th>Sl.No.</th><th>Wage Disbursed (Rs.)</th><th>Contribution deducted (Rs.)</th><th>Copy of ESI Challan No.</th><th>Whether Separate ECR submitted Yes/No</th><th>Remarks</th></tr></thead><tbody><tr><td class="c">1</td><td class="c">${u69('esi.wage',dd.esi.wage)}</td><td class="c">${u69('esi.ded',dd.esi.ded)}</td><td class="c">${u69('esi.challan',dd.esi.challan)}</td><td class="c">${u69('esi.ecr',dd.esi.ecr)}</td><td>${u69('esi.rem',dd.esi.rem)}</td></tr><tr><td class="c">2</td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>`+
  `<p style="font-size:11px;margin-top:3px">* wage sheet and documents related to PF/ESI contributions should co-relate to each other.</p>`+
- `<p><b>The Contract Labour (Regulation and Abolition) Act, 1970</b></p>`+
- `<table><thead><tr><th>Sl.No.</th><th>Licence No. with date**</th><th>Period of Licence</th><th>Due date for renewal</th><th>Remarks</th></tr></thead><tbody><tr><td class="c">01</td><td class="c">${esc(dd.lic.no)}</td><td class="c">${esc(dd.lic.period)}</td><td class="c">${esc(dd.lic.due)}</td><td>${esc(dd.lic.rem)}</td></tr></tbody></table>`+
+ `<p><b><u>E. The Contract Labour (Regulation and Abolition) Act, 1970</u></b></p>`+
+ `<table><thead><tr><th>Sl.No.</th><th>Licence No. with date**</th><th>Period of Licence</th><th>Due date for renewal</th><th>Remarks</th></tr></thead><tbody><tr><td class="c">01</td><td class="c">${u69('lic.no',dd.lic.no)}</td><td class="c">${u69('lic.period',dd.lic.period)}</td><td class="c">${u69('lic.due',dd.lic.due)}</td><td>${u69('lic.rem',dd.lic.rem)}</td></tr></tbody></table>`+
  `<p style="font-size:11px;margin-top:3px">** wherever applicable</p>`+
- `<p style="margin-top:8px"><b>The Payment of Bonus Act, 1965</b></p><p>Periodicity of payment : <b>${esc(dd.bonus)}</b>.</p>`+
- `<p><b>Encashment of Leave</b></p><p>Periodicity of payment : <b>${esc(dd.leave)}</b>.</p>`+
- `<p>Remarks if any : ${esc(dd.remarks)}</p>`+
- `<p class="c" style="margin-top:10px"><b>Signature with Seal</b></p>`+
- `<table><tbody><tr><td style="height:70px;vertical-align:bottom;text-align:center;width:33%"><b>Contractor</b></td><td style="vertical-align:bottom;text-align:center;width:34%"><b>EIC</b><br>(To be checked by EIC)</td><td style="vertical-align:bottom;text-align:center;width:33%"><b>Finance</b></td></tr></tbody></table>`+
- `<p style="margin-top:10px;font-size:12px"><b>The details of the contract are entered in Form XII (Register of Contractors) required to be maintained by the Principle Employer under the Contract Labour (RA) Act, 1970, at Sl.No._____.</b></p>`+
+ `<p style="margin-top:8px"><b><u>F. The Payment of Bonus Act, 1965</u></b></p><p>Periodicity of payment : <b>${u69('bonus',dd.bonus)}</b>.</p>`+
+ `<p><b><u>G. Encashment of Leave</u></b></p><p>Periodicity of payment : <b>${u69('leave',dd.leave)}</b>.</p>`+
+ `<p style="margin-top:8px">Remarks if any :</p><div style="border:1px solid #000;min-height:40px;padding:3px 5px">${u69('remarks',dd.remarks)}</div>`+
+ `<table class="nb" style="margin-top:10px"><tbody><tr>`+
+ `<td style="width:60%;vertical-align:top"><b>(To be checked by EIC)</b>`+
+ `<p style="margin-top:8px;font-size:12px"><b>The details of the contract are entered in Form XII (Register of Contractors) required to be maintained by the Principle Employer under the Contract Labour (RA) Act, 1970, at Sl.No._____.</b></p>`+
  `<p style="font-size:12px">Name and Designation of PE : _________________________________________________</p>`+
- `<p style="font-size:12px">Registration number of the PE's establishment: _____________________________________</p>`};
+ `<p style="font-size:12px">Registration number of the PE's establishment: _____________________________________</p>`+
+ `<div style="margin-top:30px"><b>EIC</b></div><div style="margin-top:30px"><b>Finance</b></div></td>`+
+ `<td style="width:40%;vertical-align:top;text-align:center"><b>Signature with Seal</b><div style="height:110px"></div><b>Contractor</b></td>`+
+ `</tr></tbody></table>`};
 function declEditor68(ra){const w=declWage68(),dd=declData68(ra),cnt=declSkillCounts68();
  const ov=document.createElement('div');ov.className='raView';ov.style.background='#0e1c33';
  const yn=v=>`<select style="padding:6px"><option${v==='Yes'?' selected':''}>Yes</option><option${v!=='Yes'?' selected':''}>No</option></select>`;
@@ -1256,7 +1259,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.15',APP_REV='r11268';
+const APP_VER='v5.99.15',APP_REV='r11269';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -7505,3 +7508,294 @@ html body .wfstt tr[data-report71] td:last-child .btn{min-height:36px!important}
  if(typeof wfStatusPage==='function'&&!wfStatusPage.__r11218){const base=wfStatusPage;const w=function(B){const out=base.apply(this,arguments);tidy(B);return out};w.__r11218=1;wfStatusPage=w}
 })();
 </script>
+
+<style id="css69">
+/* r11269: attendance + wage sheets and editors */
+.aP{background:#e8f7ee!important;color:#146c2e}
+.aW{background:#fdeceb!important;color:#b42318}
+.aJ{background:#fff3df!important;color:#8a5a00}
+.aR{background:#eceff3!important;color:#475467}
+td.aP,td.aW{cursor:pointer}
+@media print{.aP,.aW,.aJ,.aR{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.ag69wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:70vh}
+table.ag69{border-collapse:collapse;font-size:11px;background:#fff}
+table.ag69 th,table.ag69 td{border:1px solid var(--line);padding:2px 3px;text-align:center;min-width:19px}
+table.ag69 th{position:sticky;top:0;background:#f3f5f9;z-index:2}
+table.ag69 td.nm,table.ag69 th.nm{text-align:left;min-width:128px;position:sticky;left:0;background:#fff;z-index:1}
+table.ag69 th.nm{z-index:3;background:#f3f5f9}
+.ag69ds{font-size:9.5px;color:#667085}
+.tagx{font-size:9px;background:#eef2ff;color:#3538cd;border-radius:6px;padding:0 5px}
+table.wg69s td,table.wg69s th{min-width:0;padding:4px 7px;white-space:nowrap}
+table.att69{border-collapse:collapse;width:100%;font-size:7.4px;table-layout:fixed}
+table.att69 th,table.att69 td{border:1px solid #333;padding:1px; text-align:center;overflow:hidden}
+table.att69 td.nm{text-align:left;font-size:7.4px}
+table.sum69{width:46%;margin-top:6px;font-size:8.5px}
+table.wg69{border-collapse:collapse;width:100%;font-size:6.6px;table-layout:fixed}
+table.wg69 th,table.wg69 td{border:1px solid #333;padding:1px 1.5px;text-align:center;overflow:hidden}
+table.wg69 td.nm{text-align:left}
+table.wg69 tr.tot td{font-weight:700;background:#e9e9e9}
+table.wg69s tr.tot td{background:#f3f5f9}
+.uns69{color:#b42318;font-weight:700;animation:uns69b 1s steps(2,start) infinite}
+@keyframes uns69b{50%{opacity:0.2}}
+@media print{.uns69{animation:none}}
+</style>
+
+<script>
+/* r11269 items 35+36: month-wise Attendance Sheet + FORM-B Wage Sheet, manpower-bill gated, chained to Self Declaration.
+   Attendance is the driver: wage rows and declaration counts/wage totals come from the selected month.
+   Data: DB.att69[mk]={ov:{rowKey:{wo:[d],join,resign}},skip:[xid]}  (mk='YYYY-MM'; join/resign = day numbers; resign = first non-working day)
+         DB.attX69=[{id,name,desig,skill,emp}]  (extra members, global; shown every month unless skipped for that month)
+         DB.attEmp69={pid:empCode}  DB.wageMap69={cat:{b,h,s,bo}}  DB.wageOv69[mk][rowKey]={b,h,s,bo,paid,pf,esic,ins,pt,tax}
+         ra.attMonth69 = selected month per bill (default: bill period-end month). */
+(function(){
+if(window.__r11269)return;window.__r11269=1;
+const A69MN=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const A69MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const A69DOW=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+DB.att69=DB.att69||{};DB.attX69=DB.attX69||[];DB.attEmp69=DB.attEmp69||{};DB.wageOv69=DB.wageOv69||{};
+function att69DefMk(ra){const d=new Date(((ra&&ra.t&&(ra.t.end||ra.t.start))||'')+'T00:00:00'),n=isNaN(d)?new Date():d;return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')}
+function att69mk(ra){return (ra&&ra.attMonth69)||att69DefMk(ra)}
+function att69Dim(mk){return new Date(+mk.slice(0,4),+mk.slice(5),0).getDate()}
+function att69Rec(mk,mk2){let r=DB.att69[mk];if(!r&&mk2)r=DB.att69[mk]={ov:{},skip:[]};return r||{ov:{},skip:[]}}
+function att69Persons(){const out=[];try{for(const p of (ptGet().org||[])){if(!p.name||p.hide===true)continue;out.push({pid:String(p.id),name:p.name,desig:p.designation||p.department||'',dept:p.department||'',skill:p.skill||''})}}catch(e){}return out}
+function att69MkRow(r,dim){const J=r.join||1,R=r.resign||0;let P=0,WO=0;const cells=[];
+ for(let d=1;d<=dim;d++){let st;if(d<J)st='NJ';else if(R&&d>=R)st='RS';else if(r.wo.indexOf(d)>=0){st='WO';WO++}else{st='P';P++}cells.push({d,st})}
+ const active=(R||dim)-J+1,fullP=dim-r.wo.filter(d=>d>=1&&d<=dim).length;
+ return Object.assign(r,{dim,cells,total:P,paid:P+WO,indl:dim?active/dim:0,qty:fullP?P/fullP:0})}
+function att69Rows(mk){const dim=att69Dim(mk),y=+mk.slice(0,4),mo=+mk.slice(5)-1,rec=att69Rec(mk);
+ const sund=[];for(let d=1;d<=dim;d++)if(new Date(y,mo,d).getDay()===0)sund.push(d);
+ const out=[];
+ for(const p of att69Persons()){const k='p_'+p.pid,o=rec.ov[k]||{};out.push(att69MkRow({key:k,pid:p.pid,name:p.name,desig:p.desig,dept:p.dept,skill:p.skill,emp:DB.attEmp69[p.pid]||'',wo:o.wo||sund.slice(),join:o.join||0,resign:o.resign||0,x:false},dim))}
+ const skip=new Set(rec.skip||[]);
+ for(const x of DB.attX69){if(skip.has(x.id))continue;const k='x_'+x.id,o=rec.ov[k]||{};out.push(att69MkRow({key:k,xid:x.id,name:x.name,desig:x.desig,dept:'',skill:x.skill||'',emp:x.emp||'',wo:o.wo||sund.slice(),join:o.join||0,resign:o.resign||0,x:true},dim))}
+ return out}
+function att69Group(r){const s=((r.desig||'')+' '+(r.dept||'')).toUpperCase();
+ if(/PROJECT\s*MANAGER/.test(s))return 'PM';if(/HSE/.test(s))return 'HSE';
+ if(/FRONT\s*DESK|\bFDE\b/.test(s))return 'FDE';if(/PE\s*TECH/.test(s))return 'PE';
+ if(/PLUMB/.test(s))return 'PLB';if(/PETROL|PATROL|MONITOR|SURVEIL/.test(s))return 'PET';
+ if(/HELPER|STAFF/.test(s))return 'HLP';if(/MECH|ELEC/.test(s))return 'TEC';return ''}
+const ATT69_SUM=[['PM','Engineer In Charge or Supervisor Highly Skilled'],['TEC','Mechanical/Electrician Skilled'],['PE','PE Technician Skilled'],['PLB','Plumber Skilled'],['HLP','Helpers Un Skilled'],['HSE','HSE officer'],['PET','Pipeline Surveillance Designated Person'],['FDE','Front desk executive Semi Skilled']];
+const ATT69_GNAME={PM:'PROJECT MANAGER',HSE:'HSE OFFICER',FDE:'FDE',PE:'PE TECHNICIAN',PLB:'PLUMBER',PET:'PETROLLER',TEC:'TECHNICIAN',HLP:'HELPER'};
+const a69tc=s=>String(s||'').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+/* ---- wage engine ---- */
+const WAGE69_CATS=[['pm','Project Manager'],['hse','HSE Officer'],['fde','Front Desk Executive'],['plumber','Plumber'],['petroller','Petroller / Monitoring'],['mech','Mechanical Technician'],['pe','PE Technician'],['elec','Electrical Technician'],['helper','Helper / Staff']];
+function wage69Map(){if(!DB.wageMap69)DB.wageMap69={pm:{b:26208,h:1266,s:2855,bo:0},hse:{b:26208,h:1266,s:2855,bo:0},fde:{b:20306,h:981,s:1166,bo:1691},plumber:{b:20306,h:981,s:1166,bo:1691},petroller:{b:20306,h:981,s:1166,bo:1691},mech:{b:20306,h:981,s:1166,bo:1691},pe:{b:23868,h:4711,s:1421,bo:0},elec:{b:26208,h:1266,s:438,bo:0},helper:{b:18018,h:870,s:539,bo:1501}};return DB.wageMap69}
+function wage69Cat(desig,dept){const s=((desig||'')+' '+(dept||'')).toUpperCase();
+ if(/PROJECT\s*MANAGER/.test(s))return 'pm';if(/HSE/.test(s))return 'hse';
+ if(/FRONT\s*DESK|\bFDE\b/.test(s))return 'fde';if(/PLUMB/.test(s))return 'plumber';
+ if(/PETROL|PATROL|MONITOR|SURVEIL/.test(s))return 'petroller';if(/PE\s*TECH/.test(s))return 'pe';
+ if(/HELPER|STAFF/.test(s))return 'helper';if(/MECH/.test(s))return 'mech';if(/ELEC/.test(s))return 'elec';return ''}
+function wage69Rows(mk){const dim=att69Dim(mk);
+ return att69Rows(mk).map((r,i)=>{const cat=wage69Cat(r.desig,r.dept),mp=wage69Map()[cat]||{b:0,h:0,s:0,bo:0};
+  const ov=(DB.wageOv69[mk]||{})[r.key]||{};
+  const b=ov.b!=null?ov.b:mp.b,h=ov.h!=null?ov.h:mp.h,s=ov.s!=null?ov.s:mp.s,bo=ov.bo!=null?ov.bo:mp.bo;
+  const gross=b+h+s+bo,paid=ov.paid!=null?ov.paid:r.paid;
+  const pr=v=>Math.round(v*paid/dim);
+  const pb=pr(b),ph=pr(h),ps=pr(s),pbo=pr(bo),pg=pb+ph+ps+pbo;
+  const pf=ov.pf!=null?ov.pf:0,esic=ov.esic!=null?ov.esic:(pg<=21000?Math.round(pg*0.0075):0),ins=ov.ins!=null?ov.ins:30,pt=ov.pt!=null?ov.pt:200,tax=ov.tax!=null?ov.tax:0;
+  const ded=pf+esic+ins+pt+tax;
+  return Object.assign({},r,{sl:i+1,cat,b,h,s,bo,gross,mdays:dim,paid,pb,ph,ps,pbo,pg,pf,esic,ins,pt,tax,ded,net:pg-ded})})}
+const n0=x=>Math.round(+x||0).toLocaleString('en-IN');
+/* ---- print renderers ---- */
+function att69DayCells(r){let h='';const cs=r.cells;let i=0;
+ while(i<cs.length){const c=cs[i];
+  if(c.st==='NJ'||c.st==='RS'){let j=i;while(j<cs.length&&cs[j].st===c.st)j++;
+   h+=`<td class="${c.st==='NJ'?'aJ':'aR'}" colspan="${j-i}">${c.st==='NJ'?'New Joining':'Resigned'}</td>`;i=j}
+  else{h+=`<td class="${c.st==='WO'?'aW':'aP'}">${c.st==='WO'?'W/O':'P'}</td>`;i++}}
+ return h}
+D.att=function(ra,c){const mk=att69mk(ra),rows=att69Rows(mk),dim=att69Dim(mk),y=mk.slice(0,4),mo=+mk.slice(5)-1;
+ let h=`<div style="text-align:center;font-weight:700;font-size:13px;margin-bottom:4px">ATTENDENCE DETAILS FOR THE MONTH OF ${A69MN[mo]} - ${y}</div>`;
+ h+=`<table class="att69"><colgroup><col style="width:26px"><col style="width:74px"><col style="width:92px"><col style="width:34px"><col span="31"><col style="width:48px"><col style="width:44px"><col style="width:40px"></colgroup><thead><tr><th rowspan="2">S.NO</th><th rowspan="2">DESIGNATION</th><th rowspan="2">NAME</th><th rowspan="2">SHIFT</th>`;
+ for(let d=1;d<=dim;d++)h+=`<th>${A69DOW[new Date(+y,mo,d).getDay()]}</th>`;
+ h+=`<th rowspan="2">TOTAL DAYS</th><th rowspan="2">INDL QTY</th><th rowspan="2">QTY</th></tr><tr>`;
+ for(let d=1;d<=dim;d++)h+=`<th>${d}</th>`;
+ h+='</tr></thead><tbody>';
+ let prevKey=null;
+ rows.forEach((r,i)=>{const g=att69Group(r),gk=g||('u'+i);
+  h+=`<tr><td>${i+1}</td>`;
+  if(gk!==prevKey){let span=1;for(let j=i+1;j<rows.length&&((att69Group(rows[j])||('u'+j))===gk);j++)span++;
+   h+=`<td rowspan="${span}" style="vertical-align:middle">${esc(ATT69_GNAME[g]||String(r.desig||'').toUpperCase())}</td>`;prevKey=gk}
+  h+=`<td class="nm">${esc(r.name)}</td><td>GEN</td>${att69DayCells(r)}<td>${r.total}</td><td>${r.indl.toFixed(2)}</td><td>${r.qty.toFixed(2)}</td></tr>`});
+ h+='</tbody></table>';
+ h+='<table class="att69 sum69"><tbody><tr><td colspan="2" style="font-weight:700;background:#e9e9e9">Summary</td></tr>';
+ for(const [g,label] of ATT69_SUM){const rs=rows.filter(r=>att69Group(r)===g);if(!rs.length)continue;
+  h+=`<tr><td style="text-align:left">${esc(label)}</td><td>${rs.reduce((a,r)=>a+r.qty,0).toFixed(2)}</td></tr>`}
+ rows.filter(r=>!att69Group(r)).forEach(r=>{h+=`<tr><td style="text-align:left">${esc(a69tc(r.desig)+(r.skill?' '+a69tc(r.skill):''))}</td><td>${r.qty.toFixed(2)}</td></tr>`});
+ h+='</tbody></table>';
+ return h};
+D.wage=function(ra,c){const mk=att69mk(ra),rows=wage69Rows(mk),y=mk.slice(0,4),mo=+mk.slice(5)-1;
+ let h=`<div style="text-align:center;font-weight:700">FORM - B</div><div style="text-align:center;font-weight:700;margin-bottom:5px">WAGES SHEET</div>`;
+ h+=`<table class="nb" style="width:62%;font-size:10px;margin-bottom:5px"><tbody><tr><td style="width:22%"><b>CLIENT NAME:</b></td><td>IOCL</td></tr><tr><td><b>CONTRACTOR</b></td><td>NORTH STAR TECHNO SERVICES PVT. LTD.</td></tr><tr><td><b>LOCATION</b></td><td>Visakhapatnam</td></tr><tr><td><b>MONTH</b></td><td>${A69MON[mo]} ${y}</td></tr></tbody></table>`;
+ h+=`<table class="wg69"><thead><tr><th rowspan="2">Sl. No</th><th rowspan="2">Emp. Code</th><th rowspan="2">Name of the Employee</th><th rowspan="2">Profile</th><th rowspan="2">Office</th><th colspan="5">Salary Data</th><th colspan="2">Attendance</th><th colspan="5">Salary Payable Data</th><th colspan="6">Employee Contribution</th><th rowspan="2">Net Payable</th><th rowspan="2">Indl Sign</th></tr><tr>`;
+ for(const t of ['BASIC','HRA','Spl All','Bonus','Gross','Month Days','Paid Days','Basic','HRA','Spl. Allowance','Bonus.','Gross','Provident Fund','ESIC','Insurance','PT','Tax','TOTAL DEDUCTION'])h+=`<th>${t}</th>`;
+ h+='</tr></thead><tbody>';
+ const T={g:0,pg:0,pf:0,es:0,ins:0,pt:0,tax:0,ded:0,net:0};
+ for(const r of rows){T.g+=r.gross;T.pg+=r.pg;T.pf+=r.pf;T.es+=r.esic;T.ins+=r.ins;T.pt+=r.pt;T.tax+=r.tax;T.ded+=r.ded;T.net+=r.net;
+  h+=`<tr><td>${r.sl}</td><td>${esc(r.emp)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.desig)}</td><td>Visakhapatnam</td><td>${n0(r.b)}</td><td>${n0(r.h)}</td><td>${n0(r.s)}</td><td>${n0(r.bo)}</td><td>${n0(r.gross)}</td><td>${r.mdays}</td><td>${r.paid}</td><td>${n0(r.pb)}</td><td>${n0(r.ph)}</td><td>${n0(r.ps)}</td><td>${n0(r.pbo)}</td><td>${n0(r.pg)}</td><td>${n0(r.pf)}</td><td>${n0(r.esic)}</td><td>${n0(r.ins)}</td><td>${n0(r.pt)}</td><td>${n0(r.tax)}</td><td>${n0(r.ded)}</td><td>${n0(r.net)}</td><td></td></tr>`}
+ h+=`<tr class="tot"><td colspan="9">TOTAL</td><td>${n0(T.g)}</td><td></td><td></td><td colspan="4"></td><td>${n0(T.pg)}</td><td>${n0(T.pf)}</td><td>${n0(T.es)}</td><td>${n0(T.ins)}</td><td>${n0(T.pt)}</td><td>${n0(T.tax)}</td><td>${n0(T.ded)}</td><td>${n0(T.net)}</td><td></td></tr>`;
+ h+='</tbody></table>';
+ return h};
+/* ---- shared mini modal ---- */
+function m69(title,body,wide){const ov=document.createElement('div');ov.className='raView';ov.style.background='#0e1c33';
+ ov.innerHTML=`<div class="box" style="height:auto;max-width:${wide||560}px;width:96%;max-height:92vh;overflow:auto"><div class="vh"><span class="t">${esc(title)}</span></div><div style="padding:14px;display:grid;gap:12px">${body}</div></div>`;
+ ov.onclick=e=>{if(e.target===ov)ov.remove()};document.body.appendChild(ov);return ov}
+const irow69=(id,label,val,ph,type)=>`<label style="display:flex;flex-direction:column;font-size:12px;gap:2px">${label}<input id="${id}" type="${type||'text'}" value="${esc(val==null?'':val)}" placeholder="${ph||''}" style="padding:7px;font-size:14px"></label>`;
+/* ---- attendance tab ---- */
+function attCardHtml69(mk){const dim=att69Dim(mk),y=+mk.slice(0,4),mo=+mk.slice(5)-1,rows=att69Rows(mk);
+ let h=`<div class="card"><h3>Attendance - ${A69MON[mo]} ${y}<span class="sp"></span><input type="month" id="ag69m" value="${mk}" style="font-size:14px;padding:5px"></h3>
+ <p class="hint">Tap a day to toggle Week-off (default: all Sundays); every other day is Present. Use Edit for Emp. Code, joining and resignation dates. The Wage Sheet and Self Declaration follow this month. Prints from Printouts (manpower bills).</p>
+ <div class="ag69wrap"><table class="ag69"><thead><tr><th class="nm">Name</th>`;
+ for(let d=1;d<=dim;d++)h+=`<th title="${A69DOW[new Date(y,mo,d).getDay()]}">${d}</th>`;
+ h+='<th>Tot</th><th></th></tr></thead><tbody>';
+ for(const r of rows){h+=`<tr><td class="nm">${esc(r.name)}${r.x?' <span class="tagx">extra</span>':''}<br><span class="ag69ds">${esc(r.desig)}</span></td>`;
+  for(const cc of r.cells){const cls=cc.st==='WO'?'aW':cc.st==='NJ'?'aJ':cc.st==='RS'?'aR':'aP';
+   h+=`<td class="${cls}"${cc.st==='P'||cc.st==='WO'?` data-k="${r.key}" data-d="${cc.d}"`:''}>${cc.st==='WO'?'W':cc.st==='P'?'P':'-'}</td>`}
+  h+=`<td>${r.total}</td><td><button class="btn sec sm" data-e69="${r.key}">Edit</button></td></tr>`}
+ h+=`</tbody></table></div><div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn org" id="ag69add">+ Add extra member</button><button class="btn sec" id="ag69reset">Reset this month</button></div></div>`;
+ return h}
+function drawAtt69(){const el=$('#tab-att');if(!el)return;const ra=R(),mk=att69mk(ra),rows=att69Rows(mk);el.innerHTML=attCardHtml69(mk);
+ $('#ag69m').onchange=e=>{ra.attMonth69=e.target.value;save();drawAtt69()};
+ $$('td[data-k]',el).forEach(td=>td.onclick=()=>{const rec=att69Rec(mk,true),k=td.dataset.k,o=rec.ov[k]=rec.ov[k]||{};
+  const row=rows.find(r=>r.key===k);const wo=(o.wo||row.wo).slice();const i=wo.indexOf(+td.dataset.d);
+  if(i>=0)wo.splice(i,1);else wo.push(+td.dataset.d);o.wo=wo;save();drawAtt69()});
+ $$('[data-e69]',el).forEach(b=>b.onclick=()=>att69Edit(mk,rows.find(r=>r.key===b.dataset.e69)));
+ $('#ag69add').onclick=()=>att69ExtraModal(mk);
+ $('#ag69reset').onclick=()=>{if(confirm('Clear all saved attendance changes for '+A69MON[mo]+' '+y+'?')){delete DB.att69[mk];save();drawAtt69()}}}
+function att69Edit(mk,row){if(!row)return;const dim=att69Dim(mk),y=mk.slice(0,4),mo=+mk.slice(5)-1,min=mk+'-01',max=mk+'-'+String(dim).padStart(2,'0');
+ const rec=att69Rec(mk,true),o=rec.ov[row.key]=rec.ov[row.key]||{};
+ const iso=d=>d?mk+'-'+String(d).padStart(2,'0'):'';
+ const x=row.x?DB.attX69.find(z=>z.id===row.xid):null;
+ let body='';
+ if(x){body+=irow69('e69name','Name',x.name)+irow69('e69desig','Designation',x.desig);
+  body+=`<label style="display:flex;flex-direction:column;font-size:12px;gap:2px">Skill Type<select id="e69skill" style="padding:7px;font-size:14px"><option value="">-</option>${DECL68_CATS.map(c=>`<option${x.skill===c[1]?' selected':''}>${c[1]}</option>`).join('')}</select></label>`}
+ body+=irow69('e69emp','Emp. Code',row.emp,'e.g. 8060733');
+ body+=irow69('e69join','Joined on (blank = full month)',iso(row.join),'','date');
+ body+=irow69('e69resign','Resigned on (first non-working day, blank = full month)',iso(row.resign),'','date');
+ body+=`<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn org" id="e69save">Save</button>`;
+ if(x)body+=`<button class="btn sec" id="e69skip">${(rec.skip||[]).includes(row.xid)?'Include in this month':'Remove from this month'}</button><button class="btn sec" id="e69del" style="color:#b42318">Delete member (all months)</button>`;
+ body+=`<button class="btn sec" id="e69clear">Clear month changes</button></div>`;
+ const ov=m69((row.x?'Extra member':'Team member')+' - '+row.name,body);
+ ov.querySelector('#e69save').onclick=()=>{const emp=ov.querySelector('#e69emp').value.trim();
+  if(x){x.name=ov.querySelector('#e69name').value.trim()||x.name;x.desig=ov.querySelector('#e69desig').value.trim();x.skill=ov.querySelector('#e69skill').value;x.emp=emp}
+  else DB.attEmp69[row.pid]=emp;
+  const j=ov.querySelector('#e69join').value,rs=ov.querySelector('#e69resign').value;
+  const dv=v=>{if(!v)return 0;if(v<min||v>max){toast('Date must be inside '+A69MON[mo]+' '+y);return -1}return +v.slice(8)};
+  const jd=dv(j),rd=dv(rs);if(jd<0||rd<0)return;
+  o.join=jd||0;o.resign=rd||0;if(jd&&rd&&rd<=jd){toast('Resigned on must be after Joined on');return}
+  save();ov.remove();drawAtt69()};
+ ov.querySelector('#e69clear').onclick=()=>{delete rec.ov[row.key];save();ov.remove();drawAtt69()};
+ const sk=ov.querySelector('#e69skip');if(sk)sk.onclick=()=>{rec.skip=rec.skip||[];const i=rec.skip.indexOf(row.xid);if(i>=0)rec.skip.splice(i,1);else rec.skip.push(row.xid);save();ov.remove();drawAtt69()};
+ const del=ov.querySelector('#e69del');if(del)del.onclick=()=>{if(confirm('Delete '+x.name+' from the extra members list for all months?')){DB.attX69=DB.attX69.filter(z=>z.id!==row.xid);save();ov.remove();drawAtt69()}}}
+function att69ExtraModal(mk){const body=irow69('x69name','Name','')+irow69('x69desig','Designation','')+
+ `<label style="display:flex;flex-direction:column;font-size:12px;gap:2px">Skill Type<select id="x69skill" style="padding:7px;font-size:14px"><option value="">-</option>${DECL68_CATS.map(c=>`<option>${c[1]}</option>`).join('')}</select></label>`+
+ irow69('x69emp','Emp. Code','his ID for this person')+
+ `<div class="row" style="gap:8px"><button class="btn org" id="x69save">Add member</button></div>
+ <p class="hint">Extra members show in every month by default. Use Edit &gt; Remove from this month to skip one month.</p>`;
+ const ov=m69('Add extra member',body);
+ ov.querySelector('#x69save').onclick=()=>{const nm=ov.querySelector('#x69name').value.trim();if(!nm){toast('Name needed');return}
+  DB.attX69.push({id:'x'+Date.now(),name:nm,desig:ov.querySelector('#x69desig').value.trim(),skill:ov.querySelector('#x69skill').value,emp:ov.querySelector('#x69emp').value.trim()});
+  save();ov.remove();drawAtt69()}}
+/* ---- wage tab ---- */
+function wageCardHtml69(mk){const rows=wage69Rows(mk),mo=+mk.slice(5)-1,y=mk.slice(0,4);
+ let h=`<div class="card"><h3>Wage Sheet (FORM-B) - ${A69MON[mo]} ${y}<span class="sp"></span><input type="month" id="wg69m" value="${mk}" style="font-size:14px;padding:5px"></h3>
+ <p class="hint">Auto from the Attendance tab (same month): Paid Days = Present + Week-off, salary = monthly rate x Paid Days / month days. Edit a row to override rates, paid days or deductions for this month only. Rates by designation are saved once.</p>
+ <div class="row" style="gap:8px;margin-bottom:8px;flex-wrap:wrap"><button class="btn sec" id="wg69rates">Designation rates</button></div>
+ <div class="ag69wrap"><table class="ag69 wg69s"><thead><tr><th>Sl</th><th class="nm">Name</th><th>Emp. Code</th><th>Profile</th><th>Paid</th><th>Gross</th><th>Deductions</th><th>Net</th><th></th></tr></thead><tbody>`;
+ let tg=0,td=0,tn=0;
+ for(const r of rows){tg+=r.pg;td+=r.ded;tn+=r.net;
+  h+=`<tr><td>${r.sl}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.emp)}</td><td>${esc(r.desig)}</td><td>${r.paid}</td><td>${n0(r.pg)}</td><td>${n0(r.ded)}</td><td><b>${n0(r.net)}</b></td><td><button class="btn sec sm" data-w69="${r.key}">Edit</button></td></tr>`}
+ h+=`<tr class="tot"><td colspan="5"><b>TOTAL</b></td><td><b>${n0(tg)}</b></td><td><b>${n0(td)}</b></td><td><b>${n0(tn)}</b></td><td></td></tr></tbody></table></div></div>`;
+ return h}
+function drawWage69(){const el=$('#tab-wage');if(!el)return;const ra=R(),mk=att69mk(ra);el.innerHTML=wageCardHtml69(mk);const rows=wage69Rows(mk);
+ $('#wg69m').onchange=e=>{ra.attMonth69=e.target.value;save();drawWage69()};
+ $('#wg69rates').onclick=()=>wage69RatesModal();
+ $$('[data-w69]',el).forEach(b=>b.onclick=()=>wage69Edit(mk,rows.find(r=>r.key===b.dataset.w69)))}
+function wage69RatesModal(){const mp=wage69Map();
+ let body=`<table border="1" style="width:100%;border-collapse:collapse;font-size:13px"><tr><th>Designation</th><th>Basic</th><th>HRA</th><th>Spl All</th><th>Bonus</th></tr>${WAGE69_CATS.map(([k,label])=>{const v=mp[k];return `<tr><td>${label}</td>${['b','h','s','bo'].map(f=>`<td><input data-wr69="${k}.${f}" type="number" value="${v[f]}" style="width:82%;padding:5px"></td>`).join('')}</tr>`}).join('')}</table>
+ <div class="row" style="gap:8px"><button class="btn org" id="wr69save">Save rates</button></div>
+ <p class="hint">Saved once, used for every month and bill. A row-level Edit always wins over these.</p>`;
+ const ov=m69('Designation wage rates',body,640);
+ ov.querySelector('#wr69save').onclick=()=>{ov.querySelectorAll('[data-wr69]').forEach(i=>{const[k,f]=i.dataset.wr69.split('.');mp[k][f]=+i.value||0});save();ov.remove();drawWage69();toast('Rates saved')}}
+function wage69Edit(mk,row){if(!row)return;
+ DB.wageOv69[mk]=DB.wageOv69[mk]||{};const o=DB.wageOv69[mk][row.key]=DB.wageOv69[mk][row.key]||{};
+ const f=(id,label,auto,k)=>irow69(id,label,o[k]!=null?o[k]:'',String(auto),'number');
+ const body=`<div style="font-size:13px">Blank = automatic value shown in grey.</div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+ ${f('w69b','Basic (monthly)',row.b,'b')}${f('w69h','HRA (monthly)',row.h,'h')}${f('w69s','Spl All (monthly)',row.s,'s')}${f('w69bo','Bonus (monthly)',row.bo,'bo')}
+ ${f('w69paid','Paid Days',row.paid,'paid')}${f('w69pf','PF',row.pf,'pf')}${f('w69esic','ESIC',row.esic,'esic')}${f('w69ins','Insurance',row.ins,'ins')}${f('w69pt','PT',row.pt,'pt')}${f('w69tax','Tax',row.tax,'tax')}</div>
+ <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn org" id="w69save">Save</button><button class="btn sec" id="w69clear">Clear overrides</button></div>`;
+ const ov=m69('Wage row - '+row.name,body,600);
+ const g=id=>ov.querySelector('#'+id).value;
+ ov.querySelector('#w69save').onclick=()=>{[['w69b','b'],['w69h','h'],['w69s','s'],['w69bo','bo'],['w69paid','paid'],['w69pf','pf'],['w69esic','esic'],['w69ins','ins'],['w69pt','pt'],['w69tax','tax']].forEach(([id,k])=>{const v=g(id).trim();if(v==='')delete o[k];else o[k]=+v});
+  if(!Object.keys(o).length)delete DB.wageOv69[mk][row.key];save();ov.remove();drawWage69()};
+ ov.querySelector('#w69clear').onclick=()=>{delete DB.wageOv69[mk][row.key];save();ov.remove();drawWage69()}}
+/* ---- docs gating + editor buttons ---- */
+const manBill69=ra=>((ra&&ra.billType)||'man')!=='expense';
+function docsFor69(ra){return manBill69(ra)?DOCS:DOCS.filter(d=>d[0]!=='decl'&&d[0]!=='att'&&d[0]!=='wage')}
+if(typeof drawDocs==='function'){const _drawDocs69=drawDocs;
+ drawDocs=function(){const ra=R();
+  if(!manBill69(ra)){['decl','att','wage'].forEach(k=>sel.delete(k));if(curDoc==='decl'||curDoc==='att'||curDoc==='wage')curDoc='cover'}
+  _drawDocs69();
+  if(!manBill69(ra))$$('#docsGrid .dk').forEach(el=>{const sp=el.querySelector('[data-v]');if(sp&&['decl','att','wage'].includes(sp.dataset.v))el.style.display='none'});
+  const sa=$('#sAll');if(sa){sa.onchange=()=>{sel=sa.checked?new Set(docsFor69(R()).map(d=>d[0])):new Set();showDoc(curDoc)};sa.checked=docsFor69(R()).every(d=>sel.has(d[0]))}
+  const ps=$('#pSel');if(ps)ps.onclick=()=>printDocs(docsFor69(R()).map(d=>d[0]).filter(k=>sel.has(k)));
+  const pv=$('#tab-docs .pvbtns');
+  if(pv){pv.insertAdjacentHTML('afterbegin',`<button class="btn sec sm" id="a69btn" style="display:none">Attendance data</button><button class="btn sec sm" id="w69btn" style="display:none">Wage data</button>`);
+   $('#a69btn').onclick=()=>tab('att');$('#w69btn').onclick=()=>tab('wage');
+   $('#a69btn').style.display=curDoc==='att'?'':'none';$('#w69btn').style.display=curDoc==='wage'?'':'none'}}}
+/* ---- item 39: unsaved-changes indicator (Declaration data; wage row editor) ---- */
+window.u69=u69;
+function u69(path,val){const s=esc(val==null?'':val);const d=window.__declDraft69;
+ if(d&&d[path]!==undefined&&String(d[path])!==String(val==null?'':val))return `<span class="uns69">${s}</span>`;return s}
+const fdot69r=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||'');return m?m[3]+'.'+m[2]+'.'+m[1]:(iso||'')};
+if(typeof declEditor68==='function'){const _ed69=declEditor68;
+ declEditor68=function(ra){_ed69(ra);
+  const ovs=document.querySelectorAll('.raView');const ov=ovs[ovs.length-1];if(!ov)return;
+  const grab=()=>{const g=id=>{const el=ov.querySelector('#'+id);return el?el.value:''};
+   const d={disbDate:g('d68_date')?fdot69r(g('d68_date')):'',disbMode:g('d68_mode'),disbRem:g('d68_drem'),
+    'pf.wage':g('d68_pfw'),'pf.ded':g('d68_pfd'),'pf.challan':g('d68_pfc'),'pf.ecr':g('d68_pfecr'),'pf.f36b':g('d68_pf36'),'pf.rem':g('d68_pfr'),
+    'esi.wage':g('d68_esiw'),'esi.ded':g('d68_esid'),'esi.challan':g('d68_esic'),'esi.ecr':g('d68_esiecr'),'esi.rem':g('d68_esir'),
+    'lic.no':g('d68_licn'),'lic.period':g('d68_licp'),'lic.due':g('d68_licd'),'lic.rem':g('d68_licr'),
+    bonus:g('d68_bonus'),leave:g('d68_leave'),remarks:g('d68_rem')};
+   ov.querySelectorAll('[data-w68]').forEach(i=>{d['w.'+i.dataset.w68]=i.value});
+   window.__declDraft69=d};
+  ov.addEventListener('input',grab);ov.addEventListener('change',grab);
+  const clr=()=>{window.__declDraft69=null};
+  const sv=ov.querySelector('#d68_save'),cx=ov.querySelector('#d68_cx');
+  if(sv)sv.addEventListener('click',clr);if(cx)cx.addEventListener('click',clr)}}
+/* ---- registration ---- */
+DOCS.push(['att','Attendance Sheet','ATTENDENCE DETAILS','L'],['wage','Wage Sheet (FORM-B)','FORM - B WAGES SHEET','L']);
+function ensureAttDom69(){const nav=document.querySelector('nav#side'),main=document.querySelector('#main');if(!nav||!main)return false;
+ if(!nav.querySelector('button[data-t="att"]')){const setB=nav.querySelector('button[data-t="settings"]');
+  const mkB=(t,l,i)=>{const b=document.createElement('button');b.dataset.t=t;b.innerHTML=`<span>${i}</span>${l}`;b.onclick=()=>tab(t);return b};
+  nav.insertBefore(mkB('att','Attendance','&#128197;'),setB);nav.insertBefore(mkB('wage','Wages','&#128176;'),setB)}
+ if(!document.getElementById('tab-att'))main.insertAdjacentHTML('beforeend','<section class="tab" id="tab-att"></section><section class="tab" id="tab-wage"></section>');
+ return true}
+if(typeof tab==='function'){const _tab69=tab;tab=function(n){ensureAttDom69();_tab69(n);if(n==='att')drawAtt69();else if(n==='wage')drawWage69()}}
+/* ---- Self Declaration chaining: skill counts + wage-disbursed default from the attendance month ---- */
+if(typeof declSkillCounts68==='function'){const _c69=declSkillCounts68;
+ declSkillCounts68=function(){try{const mk=att69mk(R());if(DB.att69[mk]){const cnt={hs:0,sk:0,ss:0,us:0};let any=false;
+  for(const r of att69Rows(mk)){const i=DECL68_CATS.findIndex(x=>x[1]===r.skill);if(i>=0){cnt[DECL68_CATS[i][0]]+=r.qty;any=true}}
+  if(any)return{hs:Math.round(cnt.hs),sk:Math.round(cnt.sk),ss:Math.round(cnt.ss),us:Math.round(cnt.us)}}}catch(e){}
+  return _c69()}}
+if(typeof declData68==='function'){const _d69=declData68;
+ declData68=function(ra){const d=_d69(ra);try{const mk=att69mk(ra);if(DB.att69[mk]){const rows=wage69Rows(mk);
+  if(rows.length){const s=Math.round(rows.reduce((a,r)=>a+r.net,0)).toLocaleString('en-IN');if(!d.pf.wage)d.pf.wage=s;if(!d.esi.wage)d.esi.wage=s}}}catch(e){}
+  return d}}
+window.__r11269api={att69Rows,wage69Rows,att69Group,att69DefMk,att69mk,wage69Cat,attCardHtml69,wageCardHtml69};
+if(document.querySelector('nav#side'))ensureAttDom69();else document.addEventListener('DOMContentLoaded',ensureAttDom69);
+})();
+</script>
+<script>
+/* r11269 item 37: date picker must toggle show/hide/show on every tap, in every role.
+   Cause: Chrome keeps focus on the input after its picker is closed by a field click; the next click on the
+   already-focused input does not reopen it. Fix (delegated, app-wide): when an already-focused date input is
+   pressed, explicitly (re)open its picker. If the picker is still open the call throws and the browser's own
+   close wins, so the sequence stays open-close-open-close. Browsers without showPicker keep native behavior. */
+(function(){if(window.__dp69)return;window.__dp69=1;
+document.addEventListener('mousedown',e=>{const i=e.target&&e.target.closest?e.target.closest('input[type="date"]'):null;
+ if(!i||i.disabled||i.readOnly)return;if(document.activeElement!==i)return;
+ try{i.showPicker()}catch(x){}},true);
+})();
+</script>
+
