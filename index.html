@@ -1275,7 +1275,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.17',APP_REV='r11306';
+const APP_VER='v5.99.17',APP_REV='r11307';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -5538,10 +5538,16 @@ async function raDeleteDoc58(r,d,i,refresh){const rec=d.ses[i];if(!rec)return;
   return;
  }
  save();
- try{if(window.omDocsDel98)await window.omDocsDel98(r,[row.id])}catch(e){}
+ /* r11307 item 110: the message no longer waits for the record write; a failed write still says so */
+ var _docsP=null;
+ try{if(window.omDocsDel98)_docsP=window.omDocsDel98(r,[row.id])}catch(e){_docsP=null}
  scheduleSync(600);
  try{const cu=raBlobCache.get(row.id);if(cu){try{URL.revokeObjectURL(cu)}catch(e){}raBlobCache.delete(row.id)}}catch(e){}
- try{if(window.omSmall104)window.omSmall104(window.omDelKept104?'Removed. The file is kept for the other row.':'File deleted');else toast('File deleted')}catch(e){}}
+ try{if(window.omSmall104)window.omSmall104(window.omDelKept104?'Removed. The file is kept for the other row.':'File deleted');else toast('File deleted')}catch(e){}
+ try{if(_docsP&&_docsP.then)_docsP.then(function(ok){if(ok===false){
+   try{SC.err='the file record did not save';scSave();setSy()}catch(e){}
+   try{if(window.omMsg101)window.omMsg101('The file is deleted from Drive, but its record did not save. Do not close this page. It will be saved when the connection is back.');else toast('The record did not save - keep this page open')}catch(e){}
+ }},function(){})}catch(e){}}
 function wireRaBillsDocs(refresh){const rf=refresh||drawBills;
  $$('[data-bdo]').forEach(el=>el.onclick=e=>{e.stopPropagation();const x=raBillRec(el);if(x.rec)raDocOpenRec(x.rec)});
  $$('[data-bde]').forEach(el=>el.onclick=e=>{e.stopPropagation();const x=raBillRec(el);if(!x.rec)return;raDeleteDoc58(x.r,x.d,x.i,rf)})}
@@ -9306,12 +9312,23 @@ html body #portal .pt .snd94{padding:0!important;display:inline-flex!important;a
   function redraw(){try{if(typeof drawBills==='function'&&document.getElementById('tab-bills'))drawBills()}catch(e){}try{if(typeof drawDetails==='function'&&document.getElementById('tab-details'))drawDetails()}catch(e){}}
   function schedule(ms){clearTimeout(dtimer);dtimer=setTimeout(sync,ms||1500)}
 
+  /* r11307 item 110: the version number comes from the last list, so a write is one call instead of read-then-write */
+  var UA={};
   async function putDocs(n,ses,dl){
-   var rid=P+n,g=null;
-   try{g=(await sApi({action:'get',ids:[rid]})).items?.[rid]}catch(e){}
-   var ua=Math.max(Date.now(),+((g&&g.ua)||0)+1);
+   var rid=P+n;
+   var ua=Math.max(Date.now(),(+UA[rid]||0)+1);
    await sApi({action:'put',id:rid,ua:ua,text:JSON.stringify({v:1,ra:n,docs:{po:null,ses:ses},del:arr(dl)}),sheet:'',view:null});
+   UA[rid]=ua;
    return rid;
+  }
+  async function readBack(n,id){
+   try{
+    var rid=P+n,back=null;
+    try{back=(await sApi({action:'get',ids:[rid]})).items?.[rid]}catch(e){}
+    var o=null;try{o=(back&&back.text!=null)?(typeof back.text==='string'?JSON.parse(back.text):back.text):null}catch(e){}
+    if(!o)return false;
+    return norm(o.docs).ses.some(function(f){return String(f.id)===String(id)});
+   }catch(e){return false}
   }
   async function verify(n,id){
    try{
@@ -9363,6 +9380,7 @@ html body #portal .pt .snd94{padding:0!important;display:inline-flex!important;a
    try{
     await migrate();
     var lst={};try{lst=(await sApi({action:'list'})).ids||{}}catch(e){lst={}}
+    Object.keys(lst).forEach(function(k){var v=+lst[k]||0;if(v>(+UA[k]||0))UA[k]=v}); /* r11307: keep the newest version number seen */
     var remote=Object.keys(lst).filter(function(k){return k.indexOf(P)===0});
     var got={};
     for(var i=0;i<remote.length;i+=8){try{var rr=await sApi({action:'get',ids:remote.slice(i,i+8)});var it=(rr&&rr.items)||{};for(var kk in it)got[kk]=it[kk]}catch(e){}}
@@ -9406,14 +9424,20 @@ html body #portal .pt .snd94{padding:0!important;display:inline-flex!important;a
       var ent=null;
       if(added.length===1){curSes(n).forEach(function(f){if(String(f.id)===String(added[0]))ent=f})}
       if(!ent){var nm=String((file&&file.name)||'');curSes(n).forEach(function(f){if(!ent&&nm&&String(f.name||'')===nm)ent=f})}
-      if(ent){var ok=await verify(n,ent.id);
-       if(!ok)ok=await verify(n,ent.id); /* r11306: one retry before saying anything */
-       if(ok){toast('Stored permanently: '+ent.name)}
-       else{
+      if(ent){
+       /* r11307 item 110: the confirmation waits for one write, not three calls. The read-back runs behind it. */
+       var failUp=function(){
         try{SC.err='the file record did not save';scSave();setSy()}catch(e){}
-        try{var _tb=$('#toast');if(_tb)_tb.classList.remove('on')}catch(e){} /* r11306: no 'Saving ...' bar beside the failure box */
+        try{var _tb=$('#toast');if(_tb)_tb.classList.remove('on')}catch(e){}
         try{if(window.omMsg101)window.omMsg101('The file is in Drive, but its record did not save. Do not close this page. It will be saved when the connection is back.');else toast('The file is in Drive, but its record did not save.')}catch(e){}
-       }}
+       };
+       var wrote=false;
+       try{await putDocs(n,curSes(n),delOf(n));wrote=true}catch(e){wrote=false}
+       if(wrote){
+        toast('Stored permanently: '+ent.name);
+        try{Promise.resolve(readBack(n,ent.id)).then(function(ok){if(!ok)failUp()},function(){})}catch(e){}
+       } else {failUp()}
+      }
      }
     }catch(e){}
     return out;
