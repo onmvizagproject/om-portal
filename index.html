@@ -992,7 +992,7 @@ function drawBills(){
  ${eicCard()}
  <div class="card"><h3>Stored RA bills</h3>${keys.map(k=>{const r=DB.ras[k],c=calc(r);return `<div class="ra ra102" data-k="${k}"><div class="n">RA ${esc(r.t.raNo)}</div><div class="m"><b>${esc(billNo(r))}</b><br>${fd(r.t.start)} to ${fd(r.t.end)} &nbsp;|&nbsp; Bill ₹ ${money(c.E12)} &nbsp;|&nbsp; Net ₹ ${money(c.net)}</div><div class="rd61">${gapBtn60(k)}<div class="od76"><button class="btn sm" data-open="${k}">Open</button><button class="btn sm delb58" data-del="${k}">Delete</button></div><div class="rub58">${rug58(k,r,'po','PO')}${rug58(k,r,'ses','SES')}${rug58(k,r,'mes','MES')}</div></div></div>`}).join('')}
  <div class="row" style="margin-top:10px;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn org" id="newRA" style="font-size:16px">+ Start RA ${nxtRa58} (auto cumulative)</button></div><input type="file" id="ruPo58" accept="application/pdf,.pdf" multiple style="display:none"><input type="file" id="ruSes58" accept="application/pdf,.pdf" multiple style="display:none"><input type="file" id="ruMes58" accept="application/pdf,.pdf" multiple style="display:none"></div>${trashCard()}`;
- eicBindB();trashBind();wireRaBillsDocs();Object.keys(DB.ras).forEach(k=>raPrefetch(DB.ras[k]));
+ eicBindB();trashBind();wireRaBillsDocs();try{raPrefetch(DB.ras[DB.cur])}catch(e){} /* r11308 item 110: only the bill on screen fetches its files */
  $$('#tab-bills [data-gap]').forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();raGapTap61(b.dataset.gap)});
  $$('#tab-bills [data-ru]').forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();const inp=$({po:'#ruPo58',ses:'#ruSes58',mes:'#ruMes58'}[b.dataset.rk]);if(!inp)return;inp.dataset.k=b.dataset.ru;inp.click()}); /* r11267 item 32: no SES/MES number dialog - straight to the file picker; the number is auto-reused from the bill in raUploadQueue58 */
  [['#ruPo58','po'],['#ruSes58','ses'],['#ruMes58','mes']].forEach(x=>{const inp=$(x[0]);if(inp)inp.onchange=()=>{const fs=inp.files?[...inp.files]:[],k=inp.dataset.k,no=inp.dataset.sesno||'';inp.value='';inp.dataset.k='';inp.dataset.sesno='';raUploadQueue58(fs,x[1],no,DB.ras[k])}});
@@ -1275,7 +1275,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.17',APP_REV='r11307';
+const APP_VER='v5.99.17',APP_REV='r11308';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -5551,11 +5551,16 @@ async function raDeleteDoc58(r,d,i,refresh){const rec=d.ses[i];if(!rec)return;
 function wireRaBillsDocs(refresh){const rf=refresh||drawBills;
  $$('[data-bdo]').forEach(el=>el.onclick=e=>{e.stopPropagation();const x=raBillRec(el);if(x.rec)raDocOpenRec(x.rec)});
  $$('[data-bde]').forEach(el=>el.onclick=e=>{e.stopPropagation();const x=raBillRec(el);if(!x.rec)return;raDeleteDoc58(x.r,x.d,x.i,rf)})}
-const raBlobCache=new Map();
+const raBlobCache=new Map(),raBlobWait=new Map();
 async function raBlobFor(rec){const hit=raBlobCache.get(rec.id);if(hit)return hit;
- const u8=await raFileFetch(rec);const u=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));
- if(raBlobCache.size>10){const k0=raBlobCache.keys().next().value;try{URL.revokeObjectURL(raBlobCache.get(k0))}catch(e){}raBlobCache.delete(k0)}
- raBlobCache.set(rec.id,u);return u}
+ /* r11308 item 110: a file already being fetched is never fetched a second time */
+ const wait=raBlobWait.get(rec.id);if(wait)return wait;
+ const job=(async()=>{try{
+  const u8=await raFileFetch(rec);const u=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));
+  if(raBlobCache.size>10){const k0=raBlobCache.keys().next().value;try{URL.revokeObjectURL(raBlobCache.get(k0))}catch(e){}raBlobCache.delete(k0)}
+  raBlobCache.set(rec.id,u);return u
+ }finally{raBlobWait.delete(rec.id)}})();
+ raBlobWait.set(rec.id,job);return job}
 function raPrefetch(ra){try{if(!navigator.onLine||!SC.url||!ra||!ra.docs)return;const d=raDocsOf(ra),recs=[];(d.ses||[]).forEach(f=>recs.push(f));
  recs.forEach((f,i)=>{if(!raBlobCache.has(f.id))setTimeout(()=>{raBlobFor(f).catch(()=>{})},900+i*700)})}catch(e){}}
 async function raDocOpenRec(rec){
