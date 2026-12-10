@@ -1261,7 +1261,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.17',APP_REV='r11302';
+const APP_VER='v5.99.17',APP_REV='r11303';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -9655,13 +9655,16 @@ table.wg69 tr.tot td{height:auto}
   window.omDeleteFile104=async function(id){
    if(window.omIdCount104(id)>1){try{toast('Removed from this bill. The file is kept because another row still uses it.')}catch(e){}return true}
    var why='';
+   /* r11303: the server answers ok:true when the file is already gone, so one retry settles a reply that was lost on the way back */
+   for(var attempt=0;attempt<2;attempt++){
+    try{
+     var r=await sApi({action:'rafile_delperm',id:id});
+     if(r&&r.ok===true){try{toast('Deleted')}catch(e){}return true}
+     why=(r&&r.error)?String(r.error):'The server did not confirm the delete.';
+    }catch(e){why=String((e&&e.message)||e||'')}
+   }
    try{
-    var r=await sApi({action:'rafile_delperm',id:id});
-    if(r&&r.ok===true){try{toast('Deleted')}catch(e){}return true}
-    why=(r&&r.error)?String(r.error):'The server did not confirm the delete.';
-   }catch(e){why=String((e&&e.message)||e||'')}
-   try{
-    var t='The file was not deleted. Nothing was removed.';
+    var t='The delete could not be confirmed. Nothing was changed in the app. Check the file in Drive, then try again.';
     if(why)t+='\n\nReason: '+why;
     if(window.omMsg101)window.omMsg101(t);else alert(t);
    }catch(e){}
