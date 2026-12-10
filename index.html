@@ -1260,7 +1260,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.17',APP_REV='r11287';
+const APP_VER='v5.99.17',APP_REV='r11288';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -8125,6 +8125,12 @@ html body #pside{row-gap:10px!important}
 .raVwh86{flex-wrap:wrap}
 .raVwh86 .t{flex:1 1 auto;min-width:90px}
 @media(max-width:560px){.raVwh86{gap:6px}.raVwh86 .t{flex:1 1 100%!important;width:100%!important;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.raVwh86 .btn{flex:1 1 0;min-width:0;padding:7px 4px;font-size:12px;text-align:center;white-space:nowrap}.raVwh86{display:flex;flex-wrap:wrap}}
+.raPg86{width:100%;box-sizing:border-box}
+#raVwBox86{position:relative;overflow:hidden}
+.raZoom86{position:absolute;right:10px;bottom:12px;display:flex;align-items:center;gap:2px;background:#0b1f3aee;border-radius:22px;box-shadow:0 2px 10px #0007;padding:3px 4px;z-index:6}
+.raZoom86 button{width:36px;height:36px;border:0;background:transparent;color:#fff;font-size:20px;line-height:1;border-radius:18px;padding:0;cursor:pointer}
+.raZoom86 button:active{background:#ffffff26}
+.raZoom86 #raZmL{color:#fff;font-size:12px;min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
 @media print{#print-area section.raPdfPg86{margin:0;padding:0;min-height:0!important;width:auto!important;break-after:page}#print-area section.raPdfPg86:last-child{break-after:auto}#print-area section.raPdfPg86 img{display:block;width:100%;height:auto;max-height:277mm;object-fit:contain;margin:0 auto}}
 </style>
 <script>
@@ -8136,15 +8142,22 @@ html body #pside{row-gap:10px!important}
    const res=await fetch(u);
    const buf=new Uint8Array(await res.arrayBuffer());
    const doc=await pdfjsLib.getDocument({data:buf,isEvalSupported:false,disableAutoFetch:true,disableStream:true}).promise;
-   const hostW=(window.__raVw86&&window.__raVw86.body&&window.__raVw86.body.clientWidth)||1000;
+   const dpr=Math.min(3,Math.max(1,window.devicePixelRatio||1));
+   const hostW=(window.__raVw86&&window.__raVw86.body&&window.__raVw86.body.clientWidth)||390;
+   /* r11288 item 91: draw each page at a much higher pixel density so text stays sharp when zoomed in */
+   const wantW=Math.min(2400,Math.max(1600,Math.round(Math.max(320,hostW)*dpr*2.1)));
    const out=[];
    for(let n=1;n<=doc.numPages;n++){
     const page=await doc.getPage(n),vp1=page.getViewport({scale:1});
-    const scale=Math.max(0.6,Math.min(2.2,1100/vp1.width,Math.max(1,hostW)/vp1.width));
+    const aspect=vp1.height/vp1.width;
+    const byBudget=Math.sqrt(24000000/(doc.numPages*aspect));
+    const targetW=Math.max(900,Math.min(wantW,byBudget));
+    const scale=Math.max(0.6,Math.min(6,targetW/vp1.width));
     const vp=page.getViewport({scale});
     const cv=document.createElement('canvas');cv.width=Math.ceil(vp.width);cv.height=Math.ceil(vp.height);
     await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
-    const item={src:cv.toDataURL('image/jpeg',0.82),land:vp.width>vp.height,n,total:doc.numPages};
+    const src=await new Promise(res=>{try{cv.toBlob(b=>res(b?URL.createObjectURL(b):cv.toDataURL('image/jpeg',0.9)),'image/jpeg',0.9)}catch(e){res(cv.toDataURL('image/jpeg',0.9))}});
+    const item={src,land:vp.width>vp.height,n,total:doc.numPages};
     out.push(item);
     if(onPage)await onPage(item,out);
    }
@@ -8163,21 +8176,47 @@ html body #pside{row-gap:10px!important}
   };
   window.raCloseViewer=function(){
    try{if(raViewObj){raViewObj.ov.remove();raViewObj=null}}catch(e){}
+   try{
+    const s=window.__raVw86;
+    if(s&&s.pages&&s.pages.length)setTimeout(()=>{
+     try{const pa=document.getElementById('print-area');if(pa&&pa.innerHTML.trim())return;
+      s.pages.forEach(p=>{if(p&&p.src&&String(p.src).indexOf('blob:')===0)try{URL.revokeObjectURL(p.src)}catch(e){}});
+     }catch(e){}
+    },5000);
+   }catch(e){}
    try{if(window.__raVw86)window.__raVw86=null}catch(e){}
   };
   window.raShowViewer=function(name,u){
    try{window.raCloseViewer()}catch(e){}
    const ov=document.createElement('div');ov.className='raView';
-   ov.innerHTML='<div class="box"><div class="vh raVwh86"><span class="t"></span>'
+   ov.innerHTML='<div class="box" id="raVwBox86"><div class="vh raVwh86"><span class="t"></span>'
     +'<button type="button" class="btn sm" id="raVwDl">Download</button>'
     +'<button type="button" class="btn sm" id="raVwPr">Print</button>'
     +'<button type="button" class="btn sm" id="raVwSh">Share</button>'
     +'<button type="button" class="btn red sm" id="raVwX">Close</button></div>'
-    +'<div class="raVwBody86" id="raVwBody86"><div class="raVwLoad86" id="raVwLoad86">Opening ...</div></div></div>';
+    +'<div class="raVwBody86" id="raVwBody86"><div class="raVwLoad86" id="raVwLoad86">Opening ...</div></div>'
+    +'<div class="raZoom86" id="raZoom86"><button type="button" id="raZmO" aria-label="Zoom out">&#8722;</button><span id="raZmL">100%</span><button type="button" id="raZmI" aria-label="Zoom in">+</button></div></div>';
    ov.querySelector('.t').textContent=name;
    document.body.appendChild(ov);
    const st={ov,name:String(name||'printout.pdf'),u:null,body:ov.querySelector('#raVwBody86'),loader:ov.querySelector('#raVwLoad86'),pages:[],token:Date.now()};
    window.__raVw86=st;
+   const ZL=[100,150,200,300,400];st.zi=0;
+   st.applyZoom=function(){
+    try{
+     const b=st.body;if(!b)return;
+     const pct=ZL[st.zi];
+     const inner=Math.max(120,b.clientWidth-20);
+     const ratio=b.scrollWidth?b.scrollLeft/b.scrollWidth:0;
+     b.querySelectorAll('.raPg86').forEach(pg=>{
+      if(pct===100){pg.style.width='';pg.style.maxWidth='';pg.style.margin='0 auto 10px'}
+      else{pg.style.maxWidth='none';pg.style.width=Math.round(inner*pct/100)+'px';pg.style.margin='0 0 10px'}
+     });
+     const lb=ov.querySelector('#raZmL');if(lb)lb.textContent=pct+'%';
+     b.scrollLeft=pct===100?0:Math.round(ratio*b.scrollWidth);
+    }catch(e){}
+   };
+   try{ov.querySelector('#raZmI').onclick=()=>{if(st.zi<ZL.length-1){st.zi++;st.applyZoom()}}}catch(e){}
+   try{ov.querySelector('#raZmO').onclick=()=>{if(st.zi>0){st.zi--;st.applyZoom()}}}catch(e){}
    try{raViewObj={u:null,ov,name:name}}catch(e){}
    ov.querySelector('#raVwX').onclick=()=>window.raCloseViewer();
    ov.onclick=e=>{if(e.target===ov)window.raCloseViewer()};
@@ -8197,6 +8236,7 @@ html body #pside{row-gap:10px!important}
     const wrap=document.createElement('div');wrap.className='raPg86';
     const img=document.createElement('img');img.className='raPgImg86';img.alt='Page '+item.n+' of '+item.total;img.src=item.src;
     wrap.appendChild(img);st.body.appendChild(wrap);
+    if(st.applyZoom)st.applyZoom();
    }).catch(e=>{
     if(window.__raVw86!==st||st.token!==token)return;
     if(st.loader)st.loader.remove();
