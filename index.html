@@ -1260,7 +1260,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.17',APP_REV='r11297';
+const APP_VER='v5.99.17',APP_REV='r11298';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -1358,10 +1358,12 @@ async function syncNow(manual){
    if(a==='conf'){const g=got[id];if(g&&g.text===L){SC.h[id]=hsh(L);SC.ua[id]=g.ua;continue}
     const nm=id==='meta'?'items/logos':'RA '+id.slice(3);
     if(p999Context)throw Error(nm+' / concurrent changes. Resolve them in RA Bill before synchronization/backup.');
-    a=confirm('"'+nm+'": this phone and the Google Sheet both have different changes.\n\nOK = use the Google Sheet version\nCancel = keep this phone version and overwrite the Sheet')?'pull':'push'}
+    /* r11298 item 105: the old question offered "Cancel = keep this phone version and overwrite the Sheet", so pressing Cancel (which reads like "do nothing") destroyed the other copy. Now nothing is written until one side is chosen on purpose, and each button states what it does. */
+    a=await omAsk3(nm);
+    if(a==='skip'){continue}}
    if(a==='del'){await sApi({action:'del',id,sheet:id==='meta'?'':'RA '+id.slice(3)});if(id.startsWith('ra_')){let tx=(SC.pdata||{})[id]||'';await sApi({action:'put',id:'tomb_'+id.slice(3),ua:Date.now(),text:JSON.stringify({ts:Date.now(),ra:tx?JSON.parse(tx):null}),sheet:'',view:null});if(SC.pdata)delete SC.pdata[id]}SC.pdel=SC.pdel.filter(x=>x!==id);delete SC.h[id];delete SC.ua[id];delete lst[id]}
    else if(a==='pull'){const g=got[id];if(!g)continue;const o=JSON.parse(g.text);
-    if(id==='meta'){DB.items=o.items;DB.nextId=o.nextId;DB.contractPending98=!!o.contractPending98;DB.logoL=ioclLogo(o.logoL);DB.logoR=o.logoR;if(o.chkDocs&&typeof o.chkDocs==='object')DB.chkDocs=o.chkDocs;let _mg95=false;try{_mg95=(typeof omMergeAtt95==='function')?omMergeAtt95(o):false}catch(e){_mg95=false}if(_mg95){delete SC.h[id]}else{SC.h[id]=hsh(JSON.stringify(metaObj()))}}
+    if(id==='meta'){DB.items=o.items;DB.nextId=o.nextId;DB.contractPending98=!!o.contractPending98;DB.logoL=ioclLogo(o.logoL);DB.logoR=o.logoR;if(o.chkDocs&&typeof o.chkDocs==='object')DB.chkDocs=o.chkDocs;if(o.declWage&&typeof o.declWage==='object')DB.declWage=o.declWage;/* r11298 item 102 */let _mg95=false;try{_mg95=(typeof omMergeAtt95==='function')?omMergeAtt95(o):false}catch(e){_mg95=false}if(_mg95){delete SC.h[id]}else{SC.h[id]=hsh(JSON.stringify(metaObj()))}}
     else{const n=id.slice(3);DB.ras[n]=o;SC.h[id]=hsh(JSON.stringify(DB.ras[n]))}
     SC.ua[id]=g.ua;pulled++}
    else if(a==='push'){const ua=Math.max(Date.now(),(+lst[id]||0)+1);const n=id.slice(3);
@@ -4178,7 +4180,7 @@ function snapshotValidate22(list,items,quarantine){
 }
 function p96BlankDB(){return {v:1,items:SEED_ITEMS.map((a,i)=>({id:i,k:a[0],s:a[1],d:a[2],u:a[3],nr:a[7]||0})),nextId:SEED_ITEMS.length,ras:{},cur:'',logoL:LOGO_IOCL,logoR:'',print:{only:true}}}
 async function p96Hydrate(snapshot){const {list,items}=snapshot,scope=SC.url+'|'+SC.key;
- DB=p96BlankDB();const meta=items.meta?.data;if(meta){DB.items=meta.items;DB.nextId=meta.nextId;DB.contractPending98=!!meta.contractPending98;DB.logoL=ioclLogo(meta.logoL);DB.logoR=meta.logoR||'';}
+ DB=p96BlankDB();const meta=items.meta?.data;if(meta){DB.items=meta.items;DB.nextId=meta.nextId;DB.contractPending98=!!meta.contractPending98;DB.logoL=ioclLogo(meta.logoL);DB.logoR=meta.logoR||'';if(meta.declWage&&typeof meta.declWage==='object')DB.declWage=meta.declWage;/* r11298 item 102: declaration wage figures follow the Sheet */}
  for(const [id,x] of Object.entries(items)){if(/^ra_\d+$/.test(id)&&!items['tomb_'+id.slice(3)])DB.ras[id.slice(3)]=x.data;if(id==='meta'||/^ra_\d+$/.test(id)){SC.h[id]=hsh(x.text);SC.ua[id]=+x.ua||+list.ids[id]||0}if(/^tomb_\d+$/.test(id)&&x.data.permanent){SC.perm=SC.perm||{};SC.perm[id.slice(5)]=x.data.ts;}}
  DB.cur=Object.keys(DB.ras).sort((a,b)=>b-a)[0]||'';localStorage.setItem(KEY,JSON.stringify(DB));
  if(items['tomb_portal_hse_sites_v1']){localStorage.setItem('om_hse_sites_v1',items['tomb_portal_hse_sites_v1'].text);localStorage.setItem('om_hse_sites_ua_v1',String(+items['tomb_portal_hse_sites_v1'].ua||0))}
@@ -8986,16 +8988,9 @@ html body #portal .pt .snd94{padding:0!important;display:inline-flex!important;a
     var m=_metaObj.apply(this,arguments);
     try{
      if(typeof DB==='undefined'||!DB)return m;
-     var p=localPay(),LIM=42000;
-     m.attX69=p.attX69;m.attX69del=p.attX69del;m.attEmp69=p.attEmp69;
      m.chkDocs=(typeof DB!=='undefined'&&DB&&DB.chkDocs&&typeof DB.chkDocs==='object')?DB.chkDocs:{};/* r11296 item 98: checklist copies (Main PO, BG, contract, PAN, GST, WC) follow the Sheet like every other entry */
-     m.att69=p.att69;m.mkTs69=p.mkTs69;m.wageOv69=p.wageOv69;m.wageTs69=p.wageTs69;
-     if(JSON.stringify(m).length>LIM){
-      var mks=Object.keys(m.att69).sort();
-      while(mks.length&&JSON.stringify(m).length>LIM){var k1=mks.shift();delete m.att69[k1];delete m.mkTs69[k1]}
-      var wks=Object.keys(m.wageOv69).sort();
-      while(wks.length&&JSON.stringify(m).length>LIM){var k2=wks.shift();delete m.wageOv69[k2];delete m.wageTs69[k2]}
-     }
+     /* r11298 item 101: attendance months and wage overrides now travel in their own records, so the meta record never carries them and never trims anything */
+     m.declWage=(DB.declWage&&typeof DB.declWage==='object')?DB.declWage:{};/* r11298 item 102: declaration wage figures follow the Sheet like every other setting */
     }catch(e){}
     return m;
    };
@@ -9074,7 +9069,7 @@ html body #portal .pt .snd94{padding:0!important;display:inline-flex!important;a
      for(var k in loc.v){loc.ts[k]=ua;m[k]=ua}
      put(TSK,m);
      var txt=JSON.stringify(loc);
-     if(txt.length<=45000)await window.sApi({action:'put',id:REC,ua:ua,text:txt,sheet:'',view:null});
+     if(txt.length>45000){try{toast('HSE lists are too large to send ('+txt.length+' characters). Remove some entries so the team Sheet can receive them.')}catch(e){}}else{await window.sApi({action:'put',id:REC,ua:ua,text:txt,sheet:'',view:null})}/* r11298 item 103: report the oversized list instead of dropping it silently */
     }
     if(r.ch)redraw();
    }catch(e){}finally{busy=0}
@@ -9087,3 +9082,311 @@ html body #portal .pt .snd94{padding:0!important;display:inline-flex!important;a
 })();
 </script>
 
+
+<script>
+/* r11298 item 101: attendance months and wage overrides get their own Sheet records.
+   The meta record no longer carries them, so its size guard can never trim live data again.
+   One record for the global parts, one small record per month, and a one-time migration
+   that reads whatever is still inside the old meta record without overwriting newer data. */
+(function(){
+ try{
+  if(window.__om98pay)return;window.__om98pay=1;
+  var G='tomb_portal_pay_v1',MP='tomb_portal_paym_',MIG='om_pay_mig_v1';
+  var busy=false,again=false,ptimer=null,_h={},_sv=window.save,_sn=window.syncNow;
+  function db(){return (typeof DB!=='undefined'&&DB)?DB:null}
+  function canon(v){try{return JSON.stringify(v)}catch(e){return ''}}
+  function months(){var d=db();if(!d)return[];var s={};Object.keys(d.att69||{}).forEach(function(k){s[k]=1});Object.keys(d.wageOv69||{}).forEach(function(k){s[k]=1});return Object.keys(s).sort()}
+  function glob(){var d=db()||{};return {v:1,attX69:(d.attX69||[]).slice(),attX69del:d.attX69del||{},attEmp69:d.attEmp69||{}}}
+  function mp(mk){var d=db();if(!d)return null;var a=(d.att69||{})[mk],w=(d.wageOv69||{})[mk];if(a==null&&w==null)return null;
+   return {v:1,mk:mk,att69:a==null?null:a,wageOv69:w==null?null:w,mkTs:+(((d.mkTs69||{})[mk])||0),wageTs:+(((d.wageTs69||{})[mk])||0)}}
+  function setGlob(o){if(!o)return false;var d=db();if(!d)return false;var before=canon(glob());
+   try{if(typeof omMergeAtt95==='function')omMergeAtt95({attX69:o.attX69||[],attX69del:o.attX69del||{},attEmp69:o.attEmp69||{},att69:{},mkTs69:{},wageOv69:{},wageTs69:{}})}catch(e){}
+   return canon(glob())!==before}
+  function setMonth(o){if(!o||!o.mk)return false;var d=db();if(!d)return false;var mk=o.mk,ch=false;
+   d.att69=d.att69||{};d.mkTs69=d.mkTs69||{};d.wageOv69=d.wageOv69||{};d.wageTs69=d.wageTs69||{};
+   if(o.att69!=null){var lt=+d.mkTs69[mk]||0,rt=+o.mkTs||0;
+    if(d.att69[mk]==null){d.att69[mk]=o.att69;d.mkTs69[mk]=rt;ch=true}
+    else if(rt>lt&&canon(d.att69[mk])!==canon(o.att69)){d.att69[mk]=o.att69;d.mkTs69[mk]=rt;ch=true}}
+   if(o.wageOv69!=null){var lw=+d.wageTs69[mk]||0,rw=+o.wageTs||0;
+    if(d.wageOv69[mk]==null){d.wageOv69[mk]=o.wageOv69;d.wageTs69[mk]=rw;ch=true}
+    else if(rw>lw&&canon(d.wageOv69[mk])!==canon(o.wageOv69)){d.wageOv69[mk]=o.wageOv69;d.wageTs69[mk]=rw;ch=true}}
+   return ch}
+  function redraw(){try{if(typeof drawAtt69==='function'&&document.querySelector('#tab-att'))drawAtt69()}catch(e){}try{if(typeof drawWage69==='function'&&document.querySelector('#tab-wage'))drawWage69()}catch(e){}}
+  function bump(){/* stamp any month whose saved content changed, so the newest edit wins on merge */
+   var d=db();if(!d)return;
+   var mk=months();
+   for(var i=0;i<mk.length;i++){var m=mk[i],h=canon([(d.att69||{})[m]||null,(d.wageOv69||{})[m]||null]);
+    if(_h[m]!==undefined&&_h[m]!==h){var t=Date.now();d.mkTs69=d.mkTs69||{};d.wageTs69=d.wageTs69||{};
+     if((d.att69||{})[m]!=null)d.mkTs69[m]=t;if((d.wageOv69||{})[m]!=null)d.wageTs69[m]=t}
+    _h[m]=h}}
+  async function migrate(){
+   var done=false;try{done=localStorage.getItem(MIG)==='1'}catch(e){}
+   if(done)return;
+   var r=null;try{r=await sApi({action:'get',ids:['meta']})}catch(e){r=null}
+   var rec=r&&r.items&&r.items.meta;if(!rec||rec.text==null)return;
+   var o=null;try{o=(typeof rec.text==='string')?JSON.parse(rec.text):rec.text}catch(e){o=null}
+   if(!o)return;
+   var any=(o.att69&&Object.keys(o.att69).length)||(o.wageOv69&&Object.keys(o.wageOv69).length)||(o.attX69&&o.attX69.length)||(o.attEmp69&&Object.keys(o.attEmp69).length);
+   if(any){
+    setGlob(o);
+    Object.keys(o.att69||{}).forEach(function(k){setMonth({mk:k,att69:o.att69[k],mkTs:+(((o.mkTs69||{})[k])||0)})});
+    Object.keys(o.wageOv69||{}).forEach(function(k){setMonth({mk:k,wageOv69:o.wageOv69[k],wageTs:+(((o.wageTs69||{})[k])||0)})});
+    try{if(typeof _sv==='function')_sv()}catch(e){}
+    redraw();
+   }
+   try{localStorage.setItem(MIG,'1')}catch(e){}
+  }
+  async function sync(){
+   if(busy){again=true;return}
+   var d=db();if(!d)return;
+   if(typeof SC==='undefined'||!SC.url||!SC.key||!navigator.onLine)return;
+   busy=true;
+   try{
+    await migrate();
+    var lst={};try{lst=(await sApi({action:'list'})).ids||{}}catch(e){lst={}}
+    var remoteMonths=Object.keys(lst).filter(function(k){return k.indexOf(MP)===0});
+    var ids=[G].concat(remoteMonths);
+    var got={};
+    for(var i=0;i<ids.length;i+=8){try{var rr=await sApi({action:'get',ids:ids.slice(i,i+8)});var it=rr&&rr.items||{};for(var kk in it)got[kk]=it[kk]}catch(e){}}
+    var changed=false;
+    var rg=got[G],ro=null;
+    if(rg&&rg.text!=null){try{ro=(typeof rg.text==='string')?JSON.parse(rg.text):rg.text}catch(e){ro=null}}
+    if(ro&&setGlob(ro))changed=true;
+    for(var j=0;j<remoteMonths.length;j++){var rec=got[remoteMonths[j]],mo=null;if(rec&&rec.text!=null){try{mo=(typeof rec.text==='string')?JSON.parse(rec.text):rec.text}catch(e){mo=null}}if(mo&&setMonth(mo))changed=true}
+    var lg=glob(),lgc=canon(lg),rgc=ro?canon({v:1,attX69:(ro.attX69||[]).slice(),attX69del:ro.attX69del||{},attEmp69:ro.attEmp69||{}}):'';
+    var lgAny=(lg.attX69.length>0)||(Object.keys(lg.attEmp69).length>0)||(Object.keys(lg.attX69del).length>0);
+    if(lgc!==rgc&&(lgAny||ro)){
+     var ua=Math.max(Date.now(),+((rg&&rg.ua)||0)+1);
+     await sApi({action:'put',id:G,ua:ua,text:JSON.stringify(lg),sheet:'',view:null});
+    }
+    var mk=months();
+    for(var q=0;q<mk.length;q++){
+     var m=mp(mk[q]);if(!m)continue;
+     var mr=got[MP+mk[q]],mo2=null;if(mr&&mr.text!=null){try{mo2=(typeof mr.text==='string')?JSON.parse(mr.text):mr.text}catch(e){mo2=null}}
+     var lc=canon({att69:m.att69,wageOv69:m.wageOv69,mkTs:m.mkTs,wageTs:m.wageTs});
+     var rc=mo2?canon({att69:mo2.att69==null?null:mo2.att69,wageOv69:mo2.wageOv69==null?null:mo2.wageOv69,mkTs:+mo2.mkTs||0,wageTs:+mo2.wageTs||0}):'';
+     if(lc!==rc){
+      var ua2=Math.max(Date.now(),+((mr&&mr.ua)||0)+1);
+      await sApi({action:'put',id:MP+mk[q],ua:ua2,text:JSON.stringify(m),sheet:'',view:null});
+     }
+    }
+    if(changed){try{if(typeof _sv==='function')_sv()}catch(e){}redraw()}
+   }catch(e){}finally{busy=false;if(again){again=false;setTimeout(sync,1200)}}
+  }
+  function schedule(ms){clearTimeout(ptimer);ptimer=setTimeout(sync,ms||1500)}
+  window.omPaySync98=sync;
+  if(typeof _sv==='function'){
+   window.save=function(){try{bump()}catch(e){}var out=_sv.apply(this,arguments);try{schedule(1500)}catch(e){}return out};
+  }
+  if(typeof _sn==='function'){
+   window.syncNow=function(){var p=_sn.apply(this,arguments);try{Promise.resolve(p).then(function(){schedule(900)},function(){})}catch(e){}return p};
+  }
+  try{window.addEventListener('online',function(){schedule(2500)})}catch(e){}
+  setTimeout(function(){try{var d=db();if(d){var mk=months();for(var i=0;i<mk.length;i++)_h[mk[i]]=canon([(d.att69||{})[mk[i]]||null,(d.wageOv69||{})[mk[i]]||null])}}catch(e){};schedule(3000)},4000);
+ }catch(e){}
+})();
+</script>
+<script>
+/* r11298 item 104: the PO / SES / MES file links get their own Sheet record per bill.
+   A bill record syncs as one whole object, so a device that still holds an older copy of a bill
+   used to overwrite the newer one and the file links vanished with it (the PDF itself stayed in
+   Drive, only the link was lost). Now the links live in their own record, every pull merges by
+   file id and never drops one, deletions are remembered so a removed file is not brought back,
+   and an upload is only called stored after the link has been read back from the Sheet.
+   One-time repair: the two RA 30 files that lost their links, and the checklist copy.
+   Nothing here runs at load: DB is read lazily and every entry point is guarded. */
+(function(){
+ try{
+  if(window.__om98docs)return;window.__om98docs=1;
+  var P='tomb_portal_doc_',MIG='om_docs_mig_v1',DELK='om_docs_del_v1';
+  var busy=false,again=false,dtimer=null;
+  var FIX={
+   '30':[{id:'1Oc48PFam2XEpUS0tQfklHwHYXsGOgm_R',name:'RA30_SES_45696622.pdf',sesNo:'45696622',kind:'ses',url:'https://drive.google.com/file/d/1Oc48PFam2XEpUS0tQfklHwHYXsGOgm_R/view?usp=drivesdk'},
+         {id:'1rC7vWfuBqWsT-pJi3nwi_wa9n-A35B1e',name:'RA30_PO.pdf',sesNo:'',kind:'po',url:'https://drive.google.com/file/d/1rC7vWfuBqWsT-pJi3nwi_wa9n-A35B1e/view?usp=drivesdk'}],
+   'chk':{id:'1CqdbMCtqIJ0o0ZX8nXbwyr4QzPgfc1CX',name:'RAChecklist_SES_MainPO.pdf',sesNo:'MainPO'}
+  };
+  function db(){return (typeof DB!=='undefined'&&DB)?DB:null}
+  function canon(v){try{return JSON.stringify(v)}catch(e){return ''}}
+  function arr(x){return Array.isArray(x)?x:[]}
+  function norm(d){var o={po:null,ses:[]};if(!d||typeof d!=='object')return o;
+   if(d.po&&d.po.id)o.ses.push(Object.assign({},d.po,{kind:(d.po.kind||'po')}));
+   arr(d.ses).forEach(function(f){if(f&&f.id)o.ses.push(Object.assign({},f,{kind:(f.kind||'ses')}))});
+   return o}
+  function sig(docs,del){var f=norm(docs).ses.map(function(x){return [String(x.id),String(x.name||''),String(x.sesNo||''),String(x.kind||'ses')].join('|')}).sort();
+   return canon({f:f,del:arr(del).map(String).sort()})}
+  function delMap(){var m={};try{m=JSON.parse(localStorage.getItem(DELK)||'{}')||{}}catch(e){m={}}return (m&&typeof m==='object')?m:{}}
+  function delSave(m){try{localStorage.setItem(DELK,JSON.stringify(m||{}))}catch(e){}}
+  function delOf(n){var m=delMap();return arr(m[String(n)])}
+  function delAdd(n,ids){if(!ids||!ids.length)return;var m=delMap(),k=String(n),s={};arr(m[k]).concat(ids).forEach(function(i){s[String(i)]=1});m[k]=Object.keys(s);delSave(m)}
+  function curSes(n){var d=db();if(!d||!d.ras||!d.ras[n])return [];return norm(d.ras[n].docs).ses}
+  function setSes(n,ses){var d=db();if(!d||!d.ras||!d.ras[n])return false;
+   var before=sig(d.ras[n].docs,[]);
+   d.ras[n].docs={po:null,ses:ses};
+   return sig(d.ras[n].docs,[])!==before}
+  function union(n,extra,dead){var seen={},out=[],blocked={};
+   arr(dead).concat(delOf(n)).forEach(function(i){blocked[String(i)]=1});
+   function add(f){if(!f||!f.id)return;var k=String(f.id);if(blocked[k]||seen[k])return;seen[k]=1;out.push(f)}
+   arr(extra).forEach(add);curSes(n).forEach(add);
+   return out}
+  function raNoOf(ra){try{var d=db();for(var k in ((d&&d.ras)||{})){if(d.ras[k]===ra)return k}}catch(e){}try{if(ra&&ra.t&&ra.t.raNo!=null)return String(ra.t.raNo)}catch(e){}return null}
+  function snap(n){var s={};curSes(n).forEach(function(f){s[String(f.id)]=1});return s}
+  function redraw(){try{if(typeof drawBills==='function'&&document.getElementById('tab-bills'))drawBills()}catch(e){}try{if(typeof drawDetails==='function'&&document.getElementById('tab-details'))drawDetails()}catch(e){}}
+  function schedule(ms){clearTimeout(dtimer);dtimer=setTimeout(sync,ms||1500)}
+
+  async function putDocs(n,ses,dl){
+   var rid=P+n,g=null;
+   try{g=(await sApi({action:'get',ids:[rid]})).items?.[rid]}catch(e){}
+   var ua=Math.max(Date.now(),+((g&&g.ua)||0)+1);
+   await sApi({action:'put',id:rid,ua:ua,text:JSON.stringify({v:1,ra:n,docs:{po:null,ses:ses},del:arr(dl)}),sheet:'',view:null});
+   return rid;
+  }
+  async function verify(n,id){
+   try{
+    var rid=await putDocs(n,curSes(n),delOf(n));
+    var back=null;try{back=(await sApi({action:'get',ids:[rid]})).items?.[rid]}catch(e){}
+    var o=null;try{o=(back&&back.text!=null)?(typeof back.text==='string'?JSON.parse(back.text):back.text):null}catch(e){}
+    if(!o)return false;
+    return norm(o.docs).ses.some(function(f){return String(f.id)===String(id)});
+   }catch(e){return false}
+  }
+  async function migrate(){
+   var done=false;try{done=localStorage.getItem(MIG)==='1'}catch(e){}
+   if(done)return;
+   var d=db();if(!d||!d.ras||!d.ras['30'])return;   /* wait until this device actually has RA 30 */
+   var changed=false;
+   try{
+    var have={};curSes('30').forEach(function(f){have[String(f.id)]=1});
+    var add=FIX['30'].filter(function(f){return !have[String(f.id)]});
+    if(add.length&&setSes('30',union('30',add,[])))changed=true;
+   }catch(e){}
+   try{
+    d.chkDocs=d.chkDocs||{};
+    if(!d.chkDocs.po||!d.chkDocs.po.id){d.chkDocs.po=Object.assign({},FIX.chk);changed=true}
+   }catch(e){}
+   if(changed){try{if(typeof save==='function')save()}catch(e){}redraw()}
+   try{localStorage.setItem(MIG,'1')}catch(e){}
+  }
+  async function sync(){
+   if(busy){again=true;return}
+   var d=db();if(!d)return;
+   if(typeof SC==='undefined'||!SC.url||!SC.key||navigator.onLine===false)return;
+   busy=true;
+   try{
+    await migrate();
+    var lst={};try{lst=(await sApi({action:'list'})).ids||{}}catch(e){lst={}}
+    var remote=Object.keys(lst).filter(function(k){return k.indexOf(P)===0});
+    var got={};
+    for(var i=0;i<remote.length;i+=8){try{var rr=await sApi({action:'get',ids:remote.slice(i,i+8)});var it=(rr&&rr.items)||{};for(var kk in it)got[kk]=it[kk]}catch(e){}}
+    var changed=false;
+    for(var j=0;j<remote.length;j++){
+     var rec=got[remote[j]],o=null;
+     try{o=(rec&&rec.text!=null)?(typeof rec.text==='string'?JSON.parse(rec.text):rec.text):null}catch(e){o=null}
+     if(!o||o.ra==null)continue;
+     var n=String(o.ra);
+     if(!(d.ras||{})[n])continue;
+     if(arr(o.del).length)delAdd(n,arr(o.del));   /* keep the deletion, so no device can bring the file back */
+     if(setSes(n,union(n,arr(o.docs&&o.docs.ses),arr(o.del))))changed=true;
+    }
+    var nos=Object.keys(d.ras||{});
+    for(var q=0;q<nos.length;q++){
+     var n2=nos[q],ses2=curSes(n2),dl=delOf(n2);
+     var lc=sig({po:null,ses:ses2},dl);
+     var rec2=got[P+n2],o2=null;
+     try{o2=(rec2&&rec2.text!=null)?(typeof rec2.text==='string'?JSON.parse(rec2.text):rec2.text):null}catch(e){o2=null}
+     var rc=o2?sig(o2.docs,o2.del):'';
+     if(lc!==rc)await putDocs(n2,ses2,dl);
+    }
+    if(changed){try{if(typeof save==='function')save()}catch(e){}redraw()}
+   }catch(e){}finally{busy=false;if(again){again=false;setTimeout(sync,1200)}}
+  }
+
+  /* one question, three answers, and none of them writes anything until it is chosen */
+  window.omAsk3=function(nm){
+   return new Promise(function(res){
+    var o=document.createElement('div');
+    o.style.cssText='position:fixed;inset:0;background:#13253d99;z-index:2147483601;display:flex;align-items:center;justify-content:center;padding:16px';
+    var lbl='<small style="display:block;font-weight:400;opacity:.8;margin-top:2px">';
+    o.innerHTML='<div role="dialog" aria-modal="true" style="background:#fff;color:#111;border-radius:12px;padding:18px;max-width:460px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.4)">'
+     +'<h3 style="margin:0 0 8px">Both copies changed</h3>'
+     +'<div style="margin:0 0 12px;font-size:14px;line-height:1.45"><b>'+esc(nm)+'</b> was changed on this device and in the Google Sheet. Nothing has been written yet. Choose one:</div>'
+     +'<div style="display:flex;flex-direction:column;gap:8px">'
+     +'<button class="btn sec" data-a="pull" style="text-align:left">Use the Google Sheet version'+lbl+'replaces this device copy</small></button>'
+     +'<button class="btn red" data-a="push" style="text-align:left">Keep this device version'+lbl+'overwrites the Sheet copy</small></button>'
+     +'<button class="btn sec" data-a="skip" style="text-align:left">Decide later'+lbl+'writes nothing now</small></button>'
+     +'</div></div>';
+    document.body.appendChild(o);
+    function done(v){try{o.remove()}catch(e){}res(v)}
+    Array.prototype.forEach.call(o.querySelectorAll('[data-a]'),function(b){b.onclick=function(){done(b.getAttribute('data-a'))}});
+    o.onclick=function(e){if(e.target===o)done('skip')};
+   });
+  };
+
+  /* upload: tell the truth - only say stored once the link is read back from the Sheet */
+  var _up=window.raFileUpload;
+  if(typeof _up==='function'&&!_up.__om98){
+   var w=async function(file,kind,sesNo,ra){
+    var n=null,before=null;
+    try{n=raNoOf(ra||((typeof R==='function')?R():null));before=snap(n)}catch(e){}
+    var out=await _up.apply(this,arguments);
+    try{
+     if(n){
+      var now=snap(n),gone=[];Object.keys(before||{}).forEach(function(i){if(!now[i])gone.push(i)});
+      if(gone.length){delAdd(n,gone);schedule(600)}
+      var added=[];Object.keys(now).forEach(function(i){if(!(before||{})[i])added.push(i)});
+      var ent=null;
+      if(added.length===1){curSes(n).forEach(function(f){if(String(f.id)===String(added[0]))ent=f})}
+      if(!ent){var nm=String((file&&file.name)||'');curSes(n).forEach(function(f){if(!ent&&nm&&String(f.name||'')===nm)ent=f})}
+      if(ent){var ok=await verify(n,ent.id);
+       if(!ok)toast('Uploaded to Drive, but the link did not save. Note the file name and tell Admin before closing this page.')}
+     }
+    }catch(e){}
+    return out;
+   };
+   w.__om98=1;window.raFileUpload=w;
+  }
+  var _dl=window.raDeleteDoc58;
+  if(typeof _dl==='function'&&!_dl.__om98){
+   var wd=async function(r,d,i,refresh){
+    var n=null,before=null;try{n=raNoOf(r);before=snap(n)}catch(e){}
+    var out=await _dl.apply(this,arguments);
+    try{var now=snap(n),gone=[];Object.keys(before||{}).forEach(function(x){if(!now[x])gone.push(x)});if(gone.length){delAdd(n,gone);schedule(600)}}catch(e){}
+    return out;
+   };
+   wd.__om98=1;window.raDeleteDoc58=wd;
+  }
+  /* checklist copy rides in the settings record: say so plainly if its link does not arrive */
+  var _ck=window.chkUpload56;
+  if(typeof _ck==='function'&&!_ck.__om98){
+   var wc=async function(n,file){
+    var out=await _ck.apply(this,arguments);
+    try{
+     var want=(db()&&db().chkDocs&&db().chkDocs[n])||null;
+     if(want&&want.id){
+      var ok=false;
+      for(var t=0;t<4&&!ok;t++){
+       await new Promise(function(res){setTimeout(res,1500)});
+       try{
+        var g=(await sApi({action:'get',ids:['meta']})).items?.meta,o=null;
+        try{o=(g&&g.text!=null)?(typeof g.text==='string'?JSON.parse(g.text):g.text):null}catch(e){}
+        var c=o&&o.chkDocs&&o.chkDocs[n];
+        if(c&&String(c.id)===String(want.id))ok=true;
+       }catch(e){}
+      }
+      if(!ok)toast('Checklist file is in Drive, but its link has not reached the Sheet yet. Check it again after the next sync.');
+     }
+    }catch(e){}
+    return out;
+   };
+   wc.__om98=1;window.chkUpload56=wc;
+  }
+
+  window.omDocsSync98=sync;
+  var _sv=window.save;
+  if(typeof _sv==='function'&&!_sv.__om98d){var ws=function(){var out=_sv.apply(this,arguments);try{schedule(1800)}catch(e){}return out};ws.__om98d=1;window.save=ws}
+  var _sn=window.syncNow;
+  if(typeof _sn==='function'&&!_sn.__om98d){var wn=function(){var p=_sn.apply(this,arguments);try{Promise.resolve(p).then(function(){schedule(1200)},function(){})}catch(e){}return p};wn.__om98d=1;window.syncNow=wn}
+  try{window.addEventListener('online',function(){schedule(3000)})}catch(e){}
+  setTimeout(function(){schedule(3500)},4500);
+ }catch(e){}
+})();
+</script>
