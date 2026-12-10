@@ -1275,7 +1275,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.17',APP_REV='r11305';
+const APP_VER='v5.99.17',APP_REV='r11306';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -1387,9 +1387,16 @@ async function syncNow(manual){
     a=window.omResolve105(id,lst[id]);}
    if(a==='del'){await sApi({action:'del',id,sheet:id==='meta'?'':'RA '+id.slice(3)});if(id.startsWith('ra_')){let tx=(SC.pdata||{})[id]||'';await sApi({action:'put',id:'tomb_'+id.slice(3),ua:Date.now(),text:JSON.stringify({ts:Date.now(),ra:tx?JSON.parse(tx):null}),sheet:'',view:null});if(SC.pdata)delete SC.pdata[id]}SC.pdel=SC.pdel.filter(x=>x!==id);delete SC.h[id];delete SC.ua[id];delete lst[id]}
    else if(a==='pull'){const g=got[id];if(!g)continue;const o=JSON.parse(g.text);
+    var merged106=null;
+    if(id!=='meta'){try{merged106=window.omMergeDocs106(o.docs,(DB.ras[id.slice(3)]||{}).docs)}catch(e){merged106=null}
+     if(merged106){o.docs=merged106}}
     if(id==='meta'){DB.items=o.items;DB.nextId=o.nextId;DB.contractPending98=!!o.contractPending98;DB.logoL=ioclLogo(o.logoL);DB.logoR=o.logoR;if(o.chkDocs&&typeof o.chkDocs==='object')DB.chkDocs=o.chkDocs;if(o.declWage&&typeof o.declWage==='object')DB.declWage=o.declWage;/* r11298 item 102 */let _mg95=false;try{_mg95=(typeof omMergeAtt95==='function')?omMergeAtt95(o):false}catch(e){_mg95=false}if(_mg95){delete SC.h[id]}else{SC.h[id]=hsh(JSON.stringify(metaObj()))}}
     else{const n=id.slice(3);DB.ras[n]=o;SC.h[id]=hsh(JSON.stringify(DB.ras[n]))}
-    SC.ua[id]=g.ua;if(SC.lm)delete SC.lm[id];pulled++}
+    SC.ua[id]=g.ua;if(SC.lm)delete SC.lm[id];pulled++;
+    if(merged106){try{var vw106=null;try{vw106=viewOf(id.slice(3))}catch(e){vw106=null}
+      const ua2=Math.max(Date.now(),(+lst[id]||0)+1);
+      await sApi({action:'put',id,ua:ua2,text:JSON.stringify(DB.ras[id.slice(3)]),sheet:'RA '+id.slice(3),view:vw106});
+      SC.ua[id]=ua2;lst[id]=ua2;pushed++}catch(e){}}}
    else if(a==='push'){const ua=Math.max(Date.now(),(+lst[id]||0)+1);const n=id.slice(3);
     await sApi({action:'put',id,ua,text:L,sheet:id==='meta'?'':'RA '+n,view:id==='meta'?null:viewOf(n)});
     SC.h[id]=hsh(L);SC.ua[id]=ua;lst[id]=ua;delete lst['tomb_'+n];if(SC.lm)delete SC.lm[id];pushed++}
@@ -1404,6 +1411,25 @@ async function syncNow(manual){
  }catch(e){SC.err=omErrPlain105(e).slice(0,80);SC.errRaw=String((e&&e.message)||e).slice(0,300);scSave();setSy();if(manual)toast('Sheet error: '+SC.err)}
  finally{syncing=false;if(syncAgain){syncAgain=false;scheduleSync(1500)}}
 }
+window.omMergeDocs106=function(sheetDocs,localDocs){
+ /* r11306: never drop a file this device knows about when a pull replaces a bill, unless the Sheet says it was deleted */
+ try{
+  var sd=sheetDocs||{},ld=localDocs||{};
+  var ses=Array.isArray(sd.ses)?sd.ses.slice():[];
+  var have={},del={};
+  ses.forEach(function(f){if(f&&f.id)have[String(f.id)]=1});
+  (Array.isArray(sd.del)?sd.del:[]).forEach(function(x){del[String(x)]=1});
+  var added=false;
+  (Array.isArray(ld.ses)?ld.ses:[]).forEach(function(f){
+   if(!f||!f.id)return;var k=String(f.id);
+   if(have[k]||del[k])return;
+   have[k]=1;ses.push(f);added=true;
+  });
+  if(!added)return null;
+  var out={};for(var k2 in sd)out[k2]=sd[k2];
+  out.ses=ses;return out;
+ }catch(e){return null}
+};
 window.omResolve105=function(id,remoteAt){
  /* newer copy wins; a tie, a missing time or an unreadable time gives the Sheet the win */
  var lt=+(((SC&&SC.lm)||{})[id]||0),rt=+remoteAt||0;
@@ -5438,7 +5464,7 @@ async function raFileUpload(file,kind,sesNo,ra){ra=ra||R();
   if(!j||j.ok!==true||!j.id)throw Error('upload failed');
   const d=raDocsOf(ra),rec={id:j.id,name:(j.name&&/\.[a-z0-9]{2,5}$/i.test(j.name))?j.name:file.name,sesNo,url:j.url||'',kind}; /* r11263 item 27: keep the real extension */
   d.ses.push(rec); /* r11301 item 104: a new upload never removes an older file - it stays until he deletes it himself */
-  save();scheduleSync(600);if(curTab==='bills')drawBills();else if(curTab==='details')drawDetails();else showDoc(curDoc);raBlobCache.set(rec.id,URL.createObjectURL(file));toast('Stored permanently: '+rec.name)
+  save();scheduleSync(600);if(curTab==='bills')drawBills();else if(curTab==='details')drawDetails();else showDoc(curDoc);raBlobCache.set(rec.id,URL.createObjectURL(file));toast('Saving the file record ...') /* r11306: the confirmation comes after the Sheet write */
  }catch(e){toast('Upload failed - check internet and try again')}}
 let raViewObj=null;
 function raCloseViewer(){if(raViewObj){raViewObj.ov.remove();raViewObj=null}}
@@ -9381,7 +9407,13 @@ html body #portal .pt .snd94{padding:0!important;display:inline-flex!important;a
       if(added.length===1){curSes(n).forEach(function(f){if(String(f.id)===String(added[0]))ent=f})}
       if(!ent){var nm=String((file&&file.name)||'');curSes(n).forEach(function(f){if(!ent&&nm&&String(f.name||'')===nm)ent=f})}
       if(ent){var ok=await verify(n,ent.id);
-       if(!ok)toast('Uploaded to Drive, but the link did not save. Note the file name and tell Admin before closing this page.')}
+       if(!ok)ok=await verify(n,ent.id); /* r11306: one retry before saying anything */
+       if(ok){toast('Stored permanently: '+ent.name)}
+       else{
+        try{SC.err='the file record did not save';scSave();setSy()}catch(e){}
+        try{var _tb=$('#toast');if(_tb)_tb.classList.remove('on')}catch(e){} /* r11306: no 'Saving ...' bar beside the failure box */
+        try{if(window.omMsg101)window.omMsg101('The file is in Drive, but its record did not save. Do not close this page. It will be saved when the connection is back.');else toast('The file is in Drive, but its record did not save.')}catch(e){}
+       }}
      }
     }catch(e){}
     return out;
