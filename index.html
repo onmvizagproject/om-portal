@@ -1260,7 +1260,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.17',APP_REV='r11286';
+const APP_VER='v5.99.17',APP_REV='r11287';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -8115,3 +8115,178 @@ html body #pside{row-gap:10px!important}
  }catch(e){}
 })();
 </script>
+<style id="om88css">
+/* r11287 item 88: uploaded printouts open as pages drawn in the app (no PDF plugin card), print straight from the print dialog, and share through the phone's share sheet. */
+#raVwBody86{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;background:#525659;padding:10px;box-sizing:border-box}
+.raPg86{max-width:100%;margin:0 auto 10px;background:#fff;box-shadow:0 2px 10px #0006;line-height:0}
+.raPgImg86{display:block;width:100%;height:auto}
+.raVwLoad86{display:flex;align-items:center;justify-content:center;min-height:220px;color:#fff;font-size:14px;text-align:center;padding:12px}
+.raVwErr86{color:#fff;font-size:13.5px;line-height:1.45;padding:14px;text-align:center}
+.raVwh86{flex-wrap:wrap}
+.raVwh86 .t{flex:1 1 auto;min-width:90px}
+@media(max-width:560px){.raVwh86{gap:6px}.raVwh86 .t{flex:1 1 100%!important;width:100%!important;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.raVwh86 .btn{flex:1 1 0;min-width:0;padding:7px 4px;font-size:12px;text-align:center;white-space:nowrap}.raVwh86{display:flex;flex-wrap:wrap}}
+@media print{#print-area section.raPdfPg86{margin:0;padding:0;min-height:0!important;width:auto!important;break-after:page}#print-area section.raPdfPg86:last-child{break-after:auto}#print-area section.raPdfPg86 img{display:block;width:100%;height:auto;max-height:277mm;object-fit:contain;margin:0 auto}}
+</style>
+<script>
+/* r11287 item 88 */
+(()=>{
+ try{
+  if(window.__om88)return;window.__om88=1;
+  window.raPdfPages86=async function(u,onPage){
+   const res=await fetch(u);
+   const buf=new Uint8Array(await res.arrayBuffer());
+   const doc=await pdfjsLib.getDocument({data:buf,isEvalSupported:false,disableAutoFetch:true,disableStream:true}).promise;
+   const hostW=(window.__raVw86&&window.__raVw86.body&&window.__raVw86.body.clientWidth)||1000;
+   const out=[];
+   for(let n=1;n<=doc.numPages;n++){
+    const page=await doc.getPage(n),vp1=page.getViewport({scale:1});
+    const scale=Math.max(0.6,Math.min(2.2,1100/vp1.width,Math.max(1,hostW)/vp1.width));
+    const vp=page.getViewport({scale});
+    const cv=document.createElement('canvas');cv.width=Math.ceil(vp.width);cv.height=Math.ceil(vp.height);
+    await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+    const item={src:cv.toDataURL('image/jpeg',0.82),land:vp.width>vp.height,n,total:doc.numPages};
+    out.push(item);
+    if(onPage)await onPage(item,out);
+   }
+   return out;
+  };
+  window.raPdfPrintPages86=function(pages){
+   const pa=document.getElementById('print-area');
+   if(!pages||!pages.length)return toast('The pages are still opening. Try again in a moment.');
+   if(!pa)return toast('Printing is not available here');
+   pa.innerHTML=pages.map((p,i)=>'<section class="doc '+(p.land?'L':'P')+' raPdfPg86"><img alt="Page '+(i+1)+' of '+pages.length+'" src="'+p.src+'"></section>').join('');
+   pa.dataset.paged='';
+   let done=false;const clean=()=>{if(done)return;done=true;try{pa.innerHTML=''}catch(e){}};
+   try{window.addEventListener('afterprint',clean,{once:true})}catch(e){}
+   setTimeout(()=>{try{window.print()}catch(e){toast('Printing is not available in this browser')}setTimeout(clean,4000)},80);
+   return true;
+  };
+  window.raCloseViewer=function(){
+   try{if(raViewObj){raViewObj.ov.remove();raViewObj=null}}catch(e){}
+   try{if(window.__raVw86)window.__raVw86=null}catch(e){}
+  };
+  window.raShowViewer=function(name,u){
+   try{window.raCloseViewer()}catch(e){}
+   const ov=document.createElement('div');ov.className='raView';
+   ov.innerHTML='<div class="box"><div class="vh raVwh86"><span class="t"></span>'
+    +'<button type="button" class="btn sm" id="raVwDl">Download</button>'
+    +'<button type="button" class="btn sm" id="raVwPr">Print</button>'
+    +'<button type="button" class="btn sm" id="raVwSh">Share</button>'
+    +'<button type="button" class="btn red sm" id="raVwX">Close</button></div>'
+    +'<div class="raVwBody86" id="raVwBody86"><div class="raVwLoad86" id="raVwLoad86">Opening ...</div></div></div>';
+   ov.querySelector('.t').textContent=name;
+   document.body.appendChild(ov);
+   const st={ov,name:String(name||'printout.pdf'),u:null,body:ov.querySelector('#raVwBody86'),loader:ov.querySelector('#raVwLoad86'),pages:[],token:Date.now()};
+   window.__raVw86=st;
+   try{raViewObj={u:null,ov,name:name}}catch(e){}
+   ov.querySelector('#raVwX').onclick=()=>window.raCloseViewer();
+   ov.onclick=e=>{if(e.target===ov)window.raCloseViewer()};
+   ov.querySelector('#raVwDl').onclick=()=>{const s=window.__raVw86;if(!s||!s.u)return toast('Still opening - try again in a moment');const a=document.createElement('a');a.href=s.u;a.download=s.name;a.click()};
+   ov.querySelector('#raVwPr').onclick=()=>{const s=window.__raVw86;if(!s)return;window.raPdfPrintPages86(s.pages)};
+   ov.querySelector('#raVwSh').onclick=()=>window.raPdfShare86();
+   if(u)window.raViewerSet(u);
+  };
+  window.raViewerSet=function(u){
+   const st=window.__raVw86;if(!st)return;
+   st.u=u;try{if(raViewObj)raViewObj.u=u}catch(e){}
+   const token=st.token;
+   window.raPdfPages86(u,(item,pages)=>{
+    if(window.__raVw86!==st||st.token!==token)return;
+    if(!st.pages.length&&st.loader)st.loader.remove();
+    st.pages=pages.slice();
+    const wrap=document.createElement('div');wrap.className='raPg86';
+    const img=document.createElement('img');img.className='raPgImg86';img.alt='Page '+item.n+' of '+item.total;img.src=item.src;
+    wrap.appendChild(img);st.body.appendChild(wrap);
+   }).catch(e=>{
+    if(window.__raVw86!==st||st.token!==token)return;
+    if(st.loader)st.loader.remove();
+    const d=document.createElement('div');d.className='raVwErr86';
+    d.textContent='These pages could not be drawn here. Use Download (the file opens in your PDF app) or Share.';
+    st.body.appendChild(d);
+   });
+  };
+  window.raPdfShare86=async function(){
+   const st=window.__raVw86;
+   if(!st||!st.u)return toast('The printout is still opening. Try again in a moment.');
+   try{
+    const blob=await (await fetch(st.u)).blob();
+    const file=new File([blob],st.name||'printout.pdf',{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+     await navigator.share({files:[file],title:st.name||'Printout'});
+     return true;
+    }
+   }catch(e){if(e&&e.name==='AbortError')return false}
+   try{
+    const a=document.createElement('a');a.href=st.u;a.download=st.name||'printout.pdf';a.click();
+    toast('Sharing files is not supported in this browser. The PDF is saved - share it from your Files app.');
+   }catch(e){toast('Could not share - use Download instead')}
+   return false;
+  };
+  window.raDocOpenRec=async function(rec){
+   if(!rec)return;
+   if(raBlobCache.has(rec.id)){window.raShowViewer(rec.name,raBlobCache.get(rec.id));return}
+   if(!navigator.onLine)return toast('No internet - the file lives online, connect to view');
+   window.raShowViewer(rec.name,null);
+   const st=window.__raVw86;
+   try{const u=await raBlobFor(rec);if(window.__raVw86===st)window.raViewerSet(u)}catch(e){window.raCloseViewer();toast('Could not open the file - try again')}
+  };
+  window.raDocPrintRec=async function(rec){
+   if(!rec)return;
+   if(!navigator.onLine)return toast('No internet - connect to print');
+   toast('Preparing '+rec.name+' ...');
+   try{
+    const u8=await raFileFetch(rec);
+    const u=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));
+    const pages=await window.raPdfPages86(u);
+    window.raPdfPrintPages86(pages);
+    setTimeout(()=>{try{URL.revokeObjectURL(u)}catch(e){}},60000);
+   }catch(e){toast('Could not print - try again')}
+  };
+ }catch(e){}
+})();
+</script>
+<style id="om8990css">
+/* r11287 items 89 + 90: every top-bar item is one 40px height on one single line, at every width. */
+html body #portal .pt{flex-wrap:nowrap!important}
+html body #portal .pt>*:not(.pclk):not(.tt){height:40px!important;min-height:40px!important;max-height:40px!important;box-sizing:border-box!important;flex:0 0 auto}
+html body #portal .pt>img.om-team-logo{width:40px!important;min-width:40px!important;height:40px!important;border-radius:50%!important;object-fit:cover!important}
+html body #portal .pt>.rb{width:40px!important;min-width:40px!important}
+html body .top{flex-wrap:nowrap!important}
+html body .top>*:not(.pclk):not(.tt){height:40px!important;min-height:40px!important;max-height:40px!important;box-sizing:border-box!important;flex:0 0 auto}
+html body .top>.lph{width:40px!important;min-width:40px!important;border-radius:50%!important;overflow:hidden}
+html body .top>.badge{display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0 12px!important;font-size:12px!important;line-height:1}
+html body .top>.menu{display:inline-flex!important;align-items:center!important;justify-content:center!important}
+html body .top>.raph{display:flex!important;align-items:center!important;flex-wrap:nowrap!important;flex:0 0 auto!important}
+html body .top .raph>*{height:40px!important;min-height:40px!important;max-height:40px!important;box-sizing:border-box!important;flex:0 0 auto}
+html body .top .raph>.rb{width:40px!important;min-width:40px!important}
+html body .top .raph .snd94{width:34px!important;min-width:34px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+html body #portal .pt .snd94{padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+@media(max-width:430px){
+ html body #portal .pt{gap:4px!important;padding-left:6px!important;padding-right:6px!important}
+ html body #portal .pt>.mn{width:36px!important;min-width:36px!important}
+ html body #portal .pt>.settings15{width:36px!important;min-width:36px!important}
+ html body #portal .pt>.snd94{width:30px!important;min-width:30px!important}
+ html body #portal .pt>.lo{width:36px!important;min-width:36px!important}
+ html body .top{gap:4px!important;padding-left:6px!important;padding-right:6px!important}
+ html body .top>.menu{width:36px!important;min-width:36px!important}
+ html body .top .raph{gap:4px!important}
+ html body .top>.badge{padding:0 9px!important}
+}
+@media(max-width:345px){
+ html body #portal .pt{gap:3px!important;padding-left:5px!important;padding-right:5px!important}
+ html body #portal .pt>.mn{width:34px!important;min-width:34px!important}
+ html body #portal .pt>img.om-team-logo{width:38px!important;min-width:38px!important}
+ html body #portal .pt>.settings15{width:34px!important;min-width:34px!important}
+ html body #portal .pt>.snd94{width:28px!important;min-width:28px!important}
+ html body #portal .pt>.lo{width:34px!important;min-width:34px!important}
+ html body .top{gap:2px!important;padding-left:5px!important;padding-right:5px!important}
+ html body .top>.lph{width:34px!important;min-width:34px!important}
+ html body .top>.menu{width:34px!important;min-width:34px!important}
+ html body .top>.badge{padding:0 7px!important}
+ html body .top .raph{gap:2px!important}
+ html body .top .raph>.rb{width:36px!important;min-width:36px!important}
+ html body .top .raph>.lph{width:44px!important;min-width:44px!important}
+ html body .top .raph .snd94{width:30px!important;min-width:30px!important}
+ html body .top .raph>.lo{width:36px!important;min-width:36px!important}
+}
+</style>
