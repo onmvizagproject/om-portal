@@ -556,7 +556,7 @@ function defaultRA(no){
    work:'Rate Contract for Providing Comprehensive Operation and Maintenance (O&M) Services for-Group A: Visakhapatnam GA',
    invWork:'Providing Comprehensive Operation and Maintenance (O&M) Services for-Group A: Visakhapatnam GA',
    org1:'INDIAN OIL CORPORATION LIMITED',org2:'(PIPELINES DIVISION)',siteA:'SERPL CGD VISAKHAPATNAM',siteB:'SERPL, CGD VIZAG'},
-  t:{raNo:String(no||30),billFmt:'OM/NS/VSKP/',start:'2026-07-01',end:'2026-08-31',measDate:'',po:'72708868',poDate:'21/4/2025',eicDesig:'M (CGD)',eicName:'Vikash Nagar',billDate:'2026-09-21',invNo:'NSUP/26-27/83',invType:'RA Bill',sesNo:'45696622',pctChecked:'100',actualCompl:'Contract in Force',extGranted:'NA',mbFrom:'01',mbTo:'01',mbNo:'01',sdPct:'10',tdsPct:'2',gstTdsPct:'2',adhocSD:'578600',sigPlace:''},
+  t:{raNo:String(no||30),billFmt:'OM/NS/VSKP/',start:'2026-07-01',end:'2026-08-31',measDate:'',po:'72708868',poDate:'2025-04-21',eicDesig:'M (CGD)',eicName:'Vikash Nagar',billDate:'2026-09-21',invNo:'NSUP/26-27/83',invType:'RA Bill',sesNo:'45696622',pctChecked:'100',actualCompl:'Contract in Force',extGranted:'NA',mbFrom:'01',mbTo:'01',mbNo:'01',sdPct:'10',tdsPct:'2',gstTdsPct:'2',adhocSD:'578600',sigPlace:''},
   names:{}, heads:{}, chk:Object.fromEntries(CHECK.slice(0,12).map((c,i)=>[i,'Yes'])),
   rate,prev,qty, ded:{}, dedPrev:{}, manp:{}, declExtra:'' ,rem:{}
  };}
@@ -940,7 +940,7 @@ function paginateL(sec){
 function docHTML(ra,key,c){const d=DOCS.find(x=>x[0]===key);return `<section class="doc ${d[3]}" data-k="${key}">${D[key](ra,c)}</section>`}
 
 /* ---------- UI ---------- */
-const TF=[['raNo','RA Number'],['billFmt','Bill format (prefix)'],['start','Bill period start','date'],['end','Bill period end','date'],['measDate','Date of measurement (blank = period end)','date'],['po','PO No.'],['poDate','PO Date'],['billDate','Bill / Invoice date','date'],['invNo','Invoice number'],['invType','Invoice type'],['sesNo','SES No. (Entered in SAP)'],['eicName','EIC name'],['eicDesig','EIC designation'],['pctChecked','Percentage checked by EIC (%)'],['actualCompl','Actual date of completion'],['extGranted','Extension granted, if any'],['mbFrom','MB page from'],['mbTo','MB page to'],['mbNo','MB No.'],['sigPlace','Place (self declaration)']];
+const TF=[['raNo','RA Number'],['billFmt','Bill format (prefix)'],['start','Bill period start','date'],['end','Bill period end','date'],['measDate','Date of measurement (blank = period end)','date'],['po','PO No.'],['poDate','PO Date','date'],['billDate','Bill / Invoice date','date'],['invNo','Invoice number'],['invType','Invoice type'],['sesNo','SES No. (Entered in SAP)'],['eicName','EIC name'],['eicDesig','EIC designation'],['pctChecked','Percentage checked by EIC (%)'],['actualCompl','Actual date of completion'],['extGranted','Extension granted, if any'],['mbFrom','MB page from'],['mbTo','MB page to'],['mbNo','MB No.'],['sigPlace','Place (self declaration)']];
 const DF=[['sdPct','Security deposit %'],['tdsPct','Income tax TDS %'],['gstTdsPct','GST TDS %'],['adhocSD','Adhoc SD already recovered (Rs)']];
 const MF=[['contractor','Name of contractor'],['vendor','Vendor No'],['refNo','Ref No'],['hsn','HSN/SAC code'],['woNo','Work order No'],['woDate','Work order date'],['woValue','Work order / contract value'],['commence','Commencement date','date'],['completion','Completion date','date'],['extension','Extension date (if extended)','date'],['gst','GST rate %'],['isd','ISD details'],['sdpbg','SD/PBG details'],['pd','PD details'],['indem','Indemnity bond value'],['labLic','Labour licence'],['pf','PF number'],['pan','PAN number'],['gstin','GST number'],['cess','Applicable builders cess'],['insOwner','Insurance against owner supplied material'],['transit','Transit / marine cargo insurance'],['wcp','Workmen compensation policy'],['thirdParty','Third party insurance'],['bank','Bank account'],['ifsc','IFSC code'],['holder','Account holder'],['poa','Power of attorney'],['dept','Name of department','area'],['work','Name of work','area'],['invWork','Invoice description of services','area'],['billTo','Customer / billing to (invoice)','area'],['org1','Header line 1'],['org2','Header line 2'],['siteA','Site (checklist, pre-requisite, master)'],['siteB','Site (other documents)']];
 function field(path,label,type){
@@ -951,7 +951,7 @@ function field(path,label,type){
 }
 function getP(p){const[a,b]=p.split('.');return R()[a][b]}
 function setP(p,v){const[a,b]=p.split('.');R()[a][b]=v}
-function bindAll(root){$$('[data-b]',root).forEach(el=>{const v=getP(el.dataset.b);el.value=v==null?'':v;el.oninput=()=>{setP(el.dataset.b,el.value);onChange(el.dataset.b)};
+function bindAll(root){$$('[data-b]',root).forEach(el=>{let v=getP(el.dataset.b);if(el.type==='date'&&typeof omISO91==='function'){const iso=omISO91(v);if(iso&&iso!==v){v=iso;setP(el.dataset.b,iso)}}el.value=v==null?'':v;el.oninput=()=>{setP(el.dataset.b,el.value);onChange(el.dataset.b)};
  if(el.dataset.b==='t.raNo')el.onchange=()=>{const old=raKey(R()),nk=String(parseInt(el.value));if(!/^\d+$/.test(nk)||nk===old)return;if(DB.ras[nk]){toast('RA '+nk+' already exists');el.value=R().t.raNo=old;return}const ra=R();delete DB.ras[old];DB.ras[nk]=ra;ra.t.raNo=nk;DB.cur=nk;save();hdrBadge();bar();toast('RA number set to '+nk+(predOf(ra)?' - upto previous now auto from RA '+(nk-1):''))};})}
 function onChange(p){save();bar();hdrBadge();if(p==='t.raNo'||p==='t.billFmt'){}}
 function toast(t){const e=$('#toast');e.classList.remove('warn');e.textContent=t;e.classList.add('on');clearTimeout(window.__toastT218);window.__toastT218=setTimeout(()=>e.classList.remove('on'),Math.min(6000,1800+String(t).length*35))}
@@ -1260,7 +1260,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.17',APP_REV='r11290';
+const APP_VER='v5.99.17',APP_REV='r11292';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -1361,7 +1361,7 @@ async function syncNow(manual){
     a=confirm('"'+nm+'": this phone and the Google Sheet both have different changes.\n\nOK = use the Google Sheet version\nCancel = keep this phone version and overwrite the Sheet')?'pull':'push'}
    if(a==='del'){await sApi({action:'del',id,sheet:id==='meta'?'':'RA '+id.slice(3)});if(id.startsWith('ra_')){let tx=(SC.pdata||{})[id]||'';await sApi({action:'put',id:'tomb_'+id.slice(3),ua:Date.now(),text:JSON.stringify({ts:Date.now(),ra:tx?JSON.parse(tx):null}),sheet:'',view:null});if(SC.pdata)delete SC.pdata[id]}SC.pdel=SC.pdel.filter(x=>x!==id);delete SC.h[id];delete SC.ua[id];delete lst[id]}
    else if(a==='pull'){const g=got[id];if(!g)continue;const o=JSON.parse(g.text);
-    if(id==='meta'){DB.items=o.items;DB.nextId=o.nextId;DB.contractPending98=!!o.contractPending98;DB.logoL=ioclLogo(o.logoL);DB.logoR=o.logoR;SC.h[id]=hsh(JSON.stringify(metaObj()))}
+    if(id==='meta'){DB.items=o.items;DB.nextId=o.nextId;DB.contractPending98=!!o.contractPending98;DB.logoL=ioclLogo(o.logoL);DB.logoR=o.logoR;let _mg95=false;try{_mg95=(typeof omMergeAtt95==='function')?omMergeAtt95(o):false}catch(e){_mg95=false}if(_mg95){delete SC.h[id]}else{SC.h[id]=hsh(JSON.stringify(metaObj()))}}
     else{const n=id.slice(3);DB.ras[n]=o;SC.h[id]=hsh(JSON.stringify(DB.ras[n]))}
     SC.ua[id]=g.ua;pulled++}
    else if(a==='push'){const ua=Math.max(Date.now(),(+lst[id]||0)+1);const n=id.slice(3);
@@ -7659,7 +7659,7 @@ const A69MN=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','
 const A69MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const A69DOW=['SUN','MON','TUE','WED','THU','FRI','SAT'];
 /* r11270 fix: DB is null until login/boot finishes - never touch it at script load. Lazy init on first use. */
-function db69(){if(typeof DB==='undefined'||!DB)return null;DB.att69=DB.att69||{};DB.attX69=DB.attX69||[];DB.attEmp69=DB.attEmp69||{};DB.wageOv69=DB.wageOv69||{};return DB}
+function db69(){if(typeof DB==='undefined'||!DB)return null;DB.att69=DB.att69||{};DB.attX69=DB.attX69||[];DB.attEmp69=DB.attEmp69||{};DB.wageOv69=DB.wageOv69||{};DB.attX69del=DB.attX69del||{};DB.mkTs69=DB.mkTs69||{};DB.wageTs69=DB.wageTs69||{};return DB}
 function att69DefMk(ra){const d=new Date(((ra&&ra.t&&(ra.t.end||ra.t.start))||'')+'T00:00:00'),n=isNaN(d)?new Date():d;return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')}
 function att69mk(ra){return (ra&&ra.attMonth69)||att69DefMk(ra)}
 function att69Dim(mk){return new Date(+mk.slice(0,4),+mk.slice(5),0).getDate()}
@@ -7826,7 +7826,7 @@ function att69Edit(mk,row){db69();if(!row)return;const dim=att69Dim(mk),y=mk.sli
  body+=`<button class="btn sec" id="e69clear">Clear month changes</button></div>`;
  const ov=m69((row.x?'Extra member':'Team member')+' - '+row.name,body);
  ov.querySelector('#e69save').onclick=()=>{const emp=ov.querySelector('#e69emp').value.trim();
-  if(x){x.name=ov.querySelector('#e69name').value.trim()||x.name;x.desig=ov.querySelector('#e69desig').value.trim();x.skill=ov.querySelector('#e69skill').value;x.emp=emp}
+  if(x){x.name=ov.querySelector('#e69name').value.trim()||x.name;x.desig=ov.querySelector('#e69desig').value.trim();x.skill=ov.querySelector('#e69skill').value;x.emp=emp;x.ts=Date.now()}
   else DB.attEmp69[row.pid]=emp;
   const j=ov.querySelector('#e69join').value,rs=ov.querySelector('#e69resign').value;
   const dv=v=>{if(!v)return 0;if(v<min||v>max){toast('Date must be inside '+A69MON[mo]+' '+y);return -1}return +v.slice(8)};
@@ -7835,7 +7835,7 @@ function att69Edit(mk,row){db69();if(!row)return;const dim=att69Dim(mk),y=mk.sli
   save();ov.remove();drawAtt69()};
  ov.querySelector('#e69clear').onclick=()=>{delete rec.ov[row.key];save();ov.remove();drawAtt69()};
  const sk=ov.querySelector('#e69skip');if(sk)sk.onclick=()=>{rec.skip=rec.skip||[];const i=rec.skip.indexOf(row.xid);if(i>=0)rec.skip.splice(i,1);else rec.skip.push(row.xid);save();ov.remove();drawAtt69()};
- const del=ov.querySelector('#e69del');if(del)del.onclick=()=>{if(confirm('Delete '+x.name+' from the extra members list for all months?')){DB.attX69=DB.attX69.filter(z=>z.id!==row.xid);save();ov.remove();drawAtt69()}}}
+ const del=ov.querySelector('#e69del');if(del)del.onclick=()=>{if(confirm('Delete '+x.name+' from the extra members list for all months?')){DB.attX69=DB.attX69.filter(z=>z.id!==row.xid);DB.attX69del=DB.attX69del||{};DB.attX69del[row.xid]=Date.now();save();ov.remove();drawAtt69()}}}
 function att69ExtraModal(mk){db69();const body=irow69('x69name','Name','')+omProfSel86('x69desig','')+ /* r11286 item 87: designation picked from the portal Profile list */
  `<label style="display:flex;flex-direction:column;font-size:12px;gap:2px">Skill Type<select id="x69skill" style="padding:7px;font-size:14px"><option value="">-</option>${DECL68_CATS.map(c=>`<option>${c[1]}</option>`).join('')}</select></label>`+
  irow69('x69emp','Emp. Code','his ID for this person')+
@@ -7843,7 +7843,7 @@ function att69ExtraModal(mk){db69();const body=irow69('x69name','Name','')+omPro
  <p class="hint">Extra members show in every month by default. Use Edit &gt; Remove from this month to skip one month.</p>`;
  const ov=m69('Add extra member',body,560,true); /* r11286 item 87: outside click does not close */
  ov.querySelector('#x69save').onclick=()=>{const nm=ov.querySelector('#x69name').value.trim();if(!nm){toast('Name needed');return}
-  DB.attX69.push({id:'x'+Date.now(),name:nm,desig:ov.querySelector('#x69desig').value.trim(),skill:ov.querySelector('#x69skill').value,emp:ov.querySelector('#x69emp').value.trim()});
+  DB.attX69.push({id:'x'+Date.now(),ts:Date.now(),name:nm,desig:ov.querySelector('#x69desig').value.trim(),skill:ov.querySelector('#x69skill').value,emp:ov.querySelector('#x69emp').value.trim()});
   save();ov.remove();drawAtt69()}}
 /* ---- wage tab ---- */
 function wageCardHtml69(mk){const rows=wage69Rows(mk),mo=+mk.slice(5)-1,y=mk.slice(0,4);
@@ -8895,6 +8895,193 @@ html body #portal .pt .snd94{padding:0!important;display:inline-flex!important;a
     setTimeout(function(){try{URL.revokeObjectURL(u)}catch(e){}},60000);
    }catch(e){toast('Could not print - try again')}
   };
+ }catch(e){}
+})();
+</script>
+<script>
+/* r11291 item 94: PO Date is a real date field (dd-mm-yyyy + calendar picker), and a PO date stored in an older format is converted on read so existing bills keep it. */
+(function(){
+ try{
+  if(window.__om94)return;window.__om94=1;
+  var MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  function pad2(n){n=String(n);return n.length<2?'0'+n:n}
+  function ok(y,m,d){var dt=new Date(y,m-1,d);return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d}
+  window.omISO91=function(v){
+   if(v==null||v==='')return '';
+   var s=String(v).trim(),m;
+   m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+   if(m){var y=+m[1],mo=+m[2],d=+m[3];return ok(y,mo,d)?y+'-'+pad2(mo)+'-'+pad2(d):''}
+   m=/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/.exec(s);
+   if(m){var d2=+m[1],m2=+m[2],y2=+m[3];return ok(y2,m2,d2)?y2+'-'+pad2(m2)+'-'+pad2(d2):''}
+   m=/^(\d{1,2})[\s\-]+([A-Za-z]{3,9})[\s,\-]+(\d{4})$/.exec(s);
+   if(m){var i=MON.indexOf(m[2].slice(0,3).toUpperCase()),d3=+m[1],y3=+m[3];if(i>=0&&ok(y3,i+1,d3))return y3+'-'+pad2(i+1)+'-'+pad2(d3)}
+   m=/^([A-Za-z]{3,9})\s+(\d{1,2}),?\s+(\d{4})$/.exec(s);
+   if(m){var i2=MON.indexOf(m[1].slice(0,3).toUpperCase()),d4=+m[2],y4=+m[3];if(i2>=0&&ok(y4,i2+1,d4))return y4+'-'+pad2(i2+1)+'-'+pad2(d4)}
+   return '';
+  };
+ }catch(e){}
+})();
+</script>
+<script>
+/* r11292 item 95: extra members and attendance now travel in the Sheet meta record. Members merge additively (nothing local is dropped), deletions carry tombstones, and a month's attendance follows the last change made to that month. */
+(function(){
+ try{
+  if(window.__om95)return;window.__om95=1;
+  var _lastH=null;
+  function hh(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return h+':'+s.length}
+  function sortK(o){
+   if(o==null||typeof o!=='object')return o;
+   if(Object.prototype.toString.call(o)==='[object Array]')return o.map(sortK);
+   var out={},ks=Object.keys(o).sort();
+   for(var i=0;i<ks.length;i++)out[ks[i]]=sortK(o[ks[i]]);
+   return out;
+  }
+  function canon(v){try{return JSON.stringify(sortK(v))}catch(e){return ''}}
+  function cmpId(a,b){a=String(a&&a.id||'');b=String(b&&b.id||'');return a<b?-1:(a>b?1:0)}
+  function localPay(){
+   return {attX69:(DB.attX69||[]).slice().sort(cmpId),attX69del:DB.attX69del||{},att69:DB.att69||{},mkTs69:DB.mkTs69||{},attEmp69:DB.attEmp69||{},wageOv69:DB.wageOv69||{},wageTs69:DB.wageTs69||{}};
+  }
+  function remotePay(o){
+   o=o||{};
+   return {attX69:(o.attX69||[]).slice().sort(cmpId),attX69del:o.attX69del||{},att69:o.att69||{},mkTs69:o.mkTs69||{},attEmp69:o.attEmp69||{},wageOv69:o.wageOv69||{},wageTs69:o.wageTs69||{}};
+  }
+  window.omMergeAtt95=function(o){
+   if(!o)return false;
+   if(typeof DB==='undefined'||!DB)return false;
+   DB.attX69=DB.attX69||[];DB.attX69del=DB.attX69del||{};DB.att69=DB.att69||{};DB.mkTs69=DB.mkTs69||{};
+   DB.attEmp69=DB.attEmp69||{};DB.wageOv69=DB.wageOv69||{};DB.wageTs69=DB.wageTs69||{};
+   var rdel=o.attX69del||{},k;
+   for(k in rdel){if(Object.prototype.hasOwnProperty.call(rdel,k)){var t=+rdel[k]||0;if(!DB.attX69del[k]||(+DB.attX69del[k]||0)<t)DB.attX69del[k]=t}}
+   var byId={};
+   DB.attX69.forEach(function(m){if(m&&m.id)byId[m.id]=m});
+   (o.attX69||[]).forEach(function(m){
+    if(!m||!m.id)return;
+    var L=byId[m.id];
+    if(!L){
+     var rec={id:m.id,name:m.name,desig:m.desig,skill:m.skill,emp:m.emp,ts:+m.ts||0};
+     DB.attX69.push(rec);byId[m.id]=rec;return;
+    }
+    if((+m.ts||0)>(+L.ts||0)){L.name=m.name;L.desig=m.desig;L.skill=m.skill;L.emp=m.emp;L.ts=+m.ts||0}
+   });
+   DB.attX69=DB.attX69.filter(function(m){var d=DB.attX69del[m.id];return !(d&&(+d||0)>=(+m.ts||0))});
+   var rmk=o.att69||{},rts=o.mkTs69||{};
+   Object.keys(rmk).forEach(function(mk){
+    var lt=+DB.mkTs69[mk]||0,rt=+rts[mk]||0;
+    if(!DB.att69[mk]){DB.att69[mk]=rmk[mk];if(rt>lt)DB.mkTs69[mk]=rt}
+    else if(rt>lt){DB.att69[mk]=rmk[mk];DB.mkTs69[mk]=rt}
+   });
+   var rw=o.wageOv69||{},rwt=o.wageTs69||{};
+   Object.keys(rw).forEach(function(mk){
+    var lt=+DB.wageTs69[mk]||0,rt=+rwt[mk]||0;
+    if(!DB.wageOv69[mk]){DB.wageOv69[mk]=rw[mk];if(rt>lt)DB.wageTs69[mk]=rt}
+    else if(rt>lt){DB.wageOv69[mk]=rw[mk];DB.wageTs69[mk]=rt}
+   });
+   var re=o.attEmp69||{};
+   Object.keys(re).forEach(function(p){if(DB.attEmp69[p]==null||DB.attEmp69[p]==='')DB.attEmp69[p]=re[p]});
+   return canon(localPay())!==canon(remotePay(o));
+  };
+  var _metaObj=window.metaObj;
+  if(typeof _metaObj==='function'){
+   window.metaObj=function(){
+    var m=_metaObj.apply(this,arguments);
+    try{
+     if(typeof DB==='undefined'||!DB)return m;
+     var p=localPay(),LIM=42000;
+     m.attX69=p.attX69;m.attX69del=p.attX69del;m.attEmp69=p.attEmp69;
+     m.att69=p.att69;m.mkTs69=p.mkTs69;m.wageOv69=p.wageOv69;m.wageTs69=p.wageTs69;
+     if(JSON.stringify(m).length>LIM){
+      var mks=Object.keys(m.att69).sort();
+      while(mks.length&&JSON.stringify(m).length>LIM){var k1=mks.shift();delete m.att69[k1];delete m.mkTs69[k1]}
+      var wks=Object.keys(m.wageOv69).sort();
+      while(wks.length&&JSON.stringify(m).length>LIM){var k2=wks.shift();delete m.wageOv69[k2];delete m.wageTs69[k2]}
+     }
+    }catch(e){}
+    return m;
+   };
+  }
+  var _save=window.save;
+  if(typeof _save==='function'){
+   window.save=function(){
+    try{
+     if(typeof DB!=='undefined'&&DB){
+      var h=hh(canon(localPay()));
+      if(h!==_lastH){
+       _lastH=h;
+       var mk=null;
+       try{if(typeof att69mk==='function'&&typeof R==='function')mk=att69mk(R())}catch(e){}
+       if(mk){
+        DB.mkTs69=DB.mkTs69||{};DB.wageTs69=DB.wageTs69||{};
+        var t=Date.now();DB.mkTs69[mk]=t;DB.wageTs69[mk]=t;
+       }
+      }
+     }
+    }catch(e){}
+    return _save.apply(this,arguments);
+   };
+  }
+  try{if(typeof DB!=='undefined'&&DB)_lastH=hh(canon(localPay()))}catch(e){}
+ }catch(e){}
+})();
+</script>
+<script>
+/* r11292 item 96: lists he adds in the app (custom reasons and places in the equipment check) and the marks that go with them now travel in the shared Sheet record, so a second device sees them after its next sync. Nothing here runs at load: every read is lazy and every call is guarded. */
+(function(){
+ try{
+  if(window.__om96)return;window.__om96=1;
+  var REC='tomb_portal_hselists_v1',TSK='om_hselists_ts_v1';
+  var LK=['om_hse_reasons_v1','om_hse_dests_v1','om_hse_reasons_hide_v1','om_hse_dests_hide_v1'];
+  var LS=window.localStorage,SP=window.Storage&&window.Storage.prototype;
+  var busy=0,pokeT=null;
+  function jget(k,d){var v=null;try{v=LS.getItem(k)}catch(e){}if(v==null)return d;try{var x=JSON.parse(v);return x==null?d:x}catch(e){return d}}
+  function put(k,v){try{SP.setItem.call(LS,k,JSON.stringify(v))}catch(e){}}
+  function tsm(){var m=jget(TSK,{});return (m&&typeof m==='object'&&!Array.isArray(m))?m:{}}
+  function tsset(k,t){var m=tsm();m[k]=t;put(TSK,m)}
+  function nk(s){return String(s==null?'':s).trim().toLowerCase().replace(/\s+/g,' ')}
+  function nm(x){return typeof x==='string'?x:String((x&&x.n)||'')}
+  function uni(a,b){var o=[],seen={};function add(l){for(var i=0;i<l.length;i++){var it=l[i],n=nk(nm(it));if(!n||seen[n])continue;seen[n]=1;o.push(it)}}add(a||[]);add(b||[]);return o}
+  function stamp(k){var m=tsm();m[k]=Math.max(Date.now(),(+m[k]||0)+1);put(TSK,m)}
+  try{if(SP&&!SP.__om96){var si=SP.setItem;SP.setItem=function(k,v){var r=si.apply(this,arguments);try{if(this===LS&&LK.indexOf(String(k))>=0)stamp(String(k))}catch(e){}return r};SP.__om96=1}}catch(e){}
+  function local(){var o={ts:{},v:{}},m=tsm();for(var i=0;i<LK.length;i++){var k=LK[i],v=jget(k,null);if(v==null)continue;o.ts[k]=+m[k]||0;o.v[k]=v}return o}
+  function merge(rem){var m=tsm(),ch=0,need=0,mg=m._m||{};if(!rem||typeof rem!=='object')rem=null;
+   for(var i=0;i<LK.length;i++){
+    var k=LK[i],lv=jget(k,null),lt=+m[k]||0,rv=rem&&rem.v?rem.v[k]:undefined,rt=rem?+((rem.ts||{})[k]||0):0;
+    if(lv!=null&&!Array.isArray(lv))lv=null;
+    if(rv!=null&&!Array.isArray(rv))rv=undefined;
+    if(rv===undefined){if(lv){need=1;mg[k]=1}continue}
+    if(!mg[k]){var out=uni(lv,rv);if(JSON.stringify(out)!==JSON.stringify(lv)){put(k,out);ch=1}if(JSON.stringify(out)!==JSON.stringify(rv))need=1;mg[k]=1;continue}
+    if(lv==null){put(k,rv);m[k]=rt;ch=1;continue}
+    if(rt>lt){put(k,rv);m[k]=rt;ch=1;continue}
+    if(lt>rt){need=1;continue}
+    if(JSON.stringify(rv)!==JSON.stringify(lv)){put(k,rv);m[k]=rt;ch=1}
+   }
+   m._m=mg;put(TSK,m);
+   return {ch:ch,need:need};
+  }
+  function redraw(){try{if(document.querySelector('.hs-wrap')&&!document.querySelector('.hs-modal')&&typeof window.draw==='function')window.draw()}catch(e){}}
+  async function run(){
+   if(busy)return;if(typeof window.sApi!=='function')return;
+   var SC=null;try{SC=window.SC}catch(e){}
+   if(!SC||!SC.url||!SC.key)return;
+   if(navigator.onLine===false)return;
+   busy=1;
+   try{
+    var g=(await window.sApi({action:'get',ids:[REC]})).items?.[REC];
+    var rem=null;try{rem=g&&g.text?JSON.parse(g.text):null}catch(e){rem=null}
+    var r=merge(rem);
+    if(r.need){
+     var ua=Math.max(Date.now(),+((g&&g.ua)||0)+1),loc=local(),m=tsm();
+     for(var k in loc.v){loc.ts[k]=ua;m[k]=ua}
+     put(TSK,m);
+     var txt=JSON.stringify(loc);
+     if(txt.length<=45000)await window.sApi({action:'put',id:REC,ua:ua,text:txt,sheet:'',view:null});
+    }
+    if(r.ch)redraw();
+   }catch(e){}finally{busy=0}
+  }
+  window.omSync96=run;
+  function poke(){if(busy)return;clearTimeout(pokeT);pokeT=setTimeout(function(){run()},2500)}
+  try{var api=window.sApi;if(typeof api==='function'&&!api.__om96){var w=function(){var p=api.apply(this,arguments);try{if(p&&p.then)p.then(poke,function(){})}catch(e){}return p};w.__om96=1;window.sApi=w}}catch(e){}
+  setTimeout(poke,4000);
  }catch(e){}
 })();
 </script>
