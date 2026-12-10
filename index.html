@@ -1260,7 +1260,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.17',APP_REV='r11298';
+const APP_VER='v5.99.17',APP_REV='r11299';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -7796,9 +7796,12 @@ const irow69=(id,label,val,ph,type)=>`<label style="display:flex;flex-direction:
 function attCardHtml69(mk){const dim=att69Dim(mk),y=+mk.slice(0,4),mo=+mk.slice(5)-1,rows=att69Rows(mk);
  let h=`<div class="card"><h3>Attendance - ${A69MON[mo]} ${y}<span class="sp"></span><input type="month" id="ag69m" value="${mk}" style="font-size:14px;padding:5px"></h3>
  <p class="hint">Tap a day to toggle Week-off (default: all Sundays); every other day is Present. Use Edit for Emp. Code, joining and resignation dates. The Wage Sheet and Self Declaration follow this month. Prints from Printouts (manpower bills).</p>
- <div class="ag69wrap"><table class="ag69"><thead><tr><th class="nm">Name</th>`;
+ <div class="ag69wrap"><table class="ag69"><thead><tr><th class="nm" rowspan="2">Name</th>`;
+ /* r11299 item 99: weekday row above the date numbers, the same order as the printed Attendance Sheet */
+ for(let d=1;d<=dim;d++)h+=`<th class="dw"><span>${A69DOW[new Date(y,mo,d).getDay()]}</span></th>`;
+ h+='<th rowspan="2">Tot</th><th rowspan="2"></th></tr><tr>';
  for(let d=1;d<=dim;d++)h+=`<th title="${A69DOW[new Date(y,mo,d).getDay()]}">${d}</th>`;
- h+='<th>Tot</th><th></th></tr></thead><tbody>';
+ h+='</tr></thead><tbody>';
  for(const r of rows){h+=`<tr><td class="nm">${esc(r.name)}${r.x?' <span class="tagx">extra</span>':''}<br><span class="ag69ds">${esc(att69Desig(r))}</span></td>`;
   for(const cc of r.cells){const cls=cc.st==='WO'?'aW':cc.st==='NJ'?'aJ':cc.st==='RS'?'aR':'aP';
    h+=`<td class="${cls}"${cc.st==='P'||cc.st==='WO'?` data-k="${r.key}" data-d="${cc.d}"`:''}>${cc.st==='WO'?'W':cc.st==='P'?'P':'-'}</td>`}
@@ -9387,6 +9390,169 @@ html body #portal .pt .snd94{padding:0!important;display:inline-flex!important;a
   if(typeof _sn==='function'&&!_sn.__om98d){var wn=function(){var p=_sn.apply(this,arguments);try{Promise.resolve(p).then(function(){schedule(1200)},function(){})}catch(e){}return p};wn.__om98d=1;window.syncNow=wn}
   try{window.addEventListener('online',function(){schedule(3000)})}catch(e){}
   setTimeout(function(){schedule(3500)},4500);
+ }catch(e){}
+})();
+</script>
+
+
+<script>
+/* r11299 item 106: on a narrow phone the bottom bar's sync label is absolutely positioned at the right edge
+   and sits on top of the "Invoice total" block. Below 700px the label gets its own row under the totals,
+   one line, smaller, with a hairline above it, and the app's bottom padding grows with it.
+   r11299 item 99: the attendance header now carries a weekday row above the date numbers. Both rows stay
+   sticky, the second row sticks under the first, and the weekday text is sized to fit the existing column
+   width so no day column changes size. Desktop, print and every other screen are untouched. */
+(function(){
+ try{
+  if(window.__om106)return;window.__om106=1;
+  var css='@media (max-width:700px){'
+   +'html body #bar{row-gap:0!important;padding:6px 8px 3px!important;align-items:center!important}'
+   +'html body #bar .svb{position:static!important;right:auto!important;top:auto!important;transform:none!important;'
+   +'flex:1 0 100%!important;order:99!important;text-align:center!important;margin:2px 0 0 0!important;'
+   +'padding-top:2px!important;border-top:1px solid rgba(255,255,255,.22)!important;line-height:1.2!important;'
+   +'color:#cfe6ff!important;animation:none!important}'
+   +'html body #bar .svb br{display:none!important}'
+   +'html body #bar .svb #sv,html body #bar .svb #sy{font-size:10px!important;opacity:.9!important}'
+   +'html body #bar .svb #sy{display:inline-block!important;margin-left:6px!important}'
+   +'#app{padding-bottom:106px!important}'
+   +'}'
+   +'table.ag69 thead tr:nth-child(2) th{top:17px}'
+   +'table.ag69 th.dw{padding-left:1px;padding-right:1px;font-weight:700;font-size:9px}'
+   +'table.ag69 th.dw span{display:inline!important}';
+  var st=document.createElement('style');st.id='om106';st.textContent=css;
+  (document.body||document.documentElement).appendChild(st);
+ }catch(e){}
+})();
+</script>
+<style id="om100">
+/* r11299 item 100: the Individual Signature with Revenue Stamp column needs ~25 mm of clear height on the printed wage sheet.
+   Every body row gets the same taller height so no single cell is taller than its row; the TOTAL line stays compact
+   so the sheet still prints on one landscape A4 page. */
+table.wg69 tbody td{height:108px}
+table.wg69 tr.tot td{height:auto}
+</style>
+<script>
+/* r11299 item 101: View / View All in the Printouts button row, and a SES gate on Print / Print All.
+   View and View All reuse the item 88 full-screen viewer (window.raShowViewer) - no second viewer.
+   The SES gate only wraps the two print buttons; viewing stays open, as asked. */
+(function(){
+ try{
+  if(window.__om101)return; window.__om101=1;
+
+  /* ---- which SES numbers this bill has: the Details field plus every uploaded SES file ---- */
+  window.omSesList101=function(ra){
+   var out=[],seen={};
+   try{
+    ra=ra||R(); var t=(ra&&ra.t)||{};
+    Object.keys(t).forEach(function(k){
+     if(/^ses/i.test(k)){var v=String(t[k]==null?'':t[k]).trim(); if(v&&!seen[v]){seen[v]=1;out.push(v)}}
+    });
+    var d=raDocsOf(ra)||{};
+    (d.ses||[]).forEach(function(f){
+     var v=String((f&&f.sesNo)||'').trim();
+     if(v&&(f.kind||'ses')==='ses'&&!seen[v]){seen[v]=1;out.push(v)}
+    });
+   }catch(e){}
+   return out;
+  };
+  window.omHasSes101=function(ra){return window.omSesList101(ra).length>0};
+
+  /* ---- plain message box with an OK button (not a toast) ---- */
+  window.omMsg101=function(text){
+   try{
+    var o=document.createElement('div');
+    o.style.cssText='position:fixed;inset:0;background:#13253d99;z-index:2147483602;display:flex;align-items:center;justify-content:center;padding:16px';
+    o.innerHTML='<div role="dialog" aria-modal="true" style="background:#fff;color:#111;border-radius:12px;padding:18px;max-width:420px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.4)">'
+     +'<div id="omMsgT101" style="font-size:15px;line-height:1.45;margin:0 0 16px"></div>'
+     +'<div style="display:flex;justify-content:flex-end"><button class="btn org" id="omMsgOk101" style="min-width:96px">OK</button></div></div>';
+    document.body.appendChild(o);
+    o.querySelector('#omMsgT101').textContent=String(text==null?'':text);
+    function done(){try{o.remove()}catch(e){}}
+    o.querySelector('#omMsgOk101').onclick=done;
+    o.onclick=function(e){if(e.target===o)done()};
+    try{o.querySelector('#omMsgOk101').focus()}catch(e){}
+    return true;
+   }catch(e){return false}
+  };
+
+  /* ---- the sheets in the item 88 viewer ---- */
+  window.omViewSheets101=function(keys){
+   try{
+    keys=(keys||[]).filter(Boolean);
+    if(!keys.length){try{toast('Tick at least one document')}catch(e){}return}
+    var ra=R(),c=calc(ra);
+    var title='RA '+String((ra.t||{}).raNo||'')+' - '+(keys.length===1?'1 sheet':keys.length+' sheets');
+    window.raShowViewer(title,null);
+    var st=window.__raVw86; if(!st||!st.body)return;
+    var body=st.body, ld=body.querySelector('#raVwLoad86'); if(ld)ld.remove();
+    ['raVwDl','raVwPr','raVwSh'].forEach(function(id){var b=document.getElementById(id);if(b)b.style.display='none'});
+    st.zi101=1;
+    var pages=keys.map(function(k){
+     var wrap=document.createElement('div');
+     wrap.style.cssText='margin:0 auto 12px;background:#fff;box-shadow:0 2px 10px #0006';
+     wrap.innerHTML=docHTML(ra,k,c);
+     body.appendChild(wrap);
+     var doc=wrap.firstElementChild;
+     if(doc){doc.style.margin='0';doc.style.boxShadow='none';wrap.__nat=doc.offsetWidth||794;wrap.__doc=doc}
+     return wrap;
+    });
+    function fit(){
+     var avail=Math.max(180,body.clientWidth-20);
+     pages.forEach(function(w){
+      if(!w.__doc)return;
+      var base=avail/(w.__nat||794);
+      try{w.__doc.style.zoom=String(+(base*(st.zi101||1)).toFixed(4))}catch(e){}
+     });
+    }
+    fit();
+    var zin=document.getElementById('raZmI'),zout=document.getElementById('raZmO'),lbl=document.getElementById('raZmL');
+    function step(f){
+     st.zi101=Math.max(0.6,Math.min(4,(st.zi101||1)*f));
+     fit();
+     if(lbl)lbl.textContent=Math.round(st.zi101*100)+'%';
+    }
+    if(zin)zin.onclick=function(){step(1.5)};
+    if(zout)zout.onclick=function(){step(1/1.5)};
+    if(lbl)lbl.textContent='100%';
+    try{body.scrollTop=0}catch(e){}
+   }catch(e){try{toast('Could not open the viewer')}catch(x){}}
+  };
+
+  /* ---- put View / View All in the row and gate the two print buttons ---- */
+  function omWire101(){
+   try{
+    var bar=document.querySelector('#tab-docs .pvbtns'); if(!bar)return;
+    var pOne=bar.querySelector('#pOne'), pSel=bar.querySelector('#pSel');
+    if(pOne&&!bar.querySelector('#vOne')){
+     var vOne=document.createElement('button');vOne.type='button';vOne.id='vOne';vOne.className='btn sec sm';vOne.textContent='View';
+     var vAll=document.createElement('button');vAll.type='button';vAll.id='vAll';vAll.className='btn sec sm';vAll.textContent='View All';
+     bar.insertBefore(vOne,pOne); bar.insertBefore(vAll,pOne);
+     vOne.onclick=function(){
+      var keys=DOCS.map(function(d){return d[0]}).filter(function(k){return sel.has(k)});
+      if(!keys.length){try{toast('Tick at least one document')}catch(e){}return}
+      window.omViewSheets101(keys);
+     };
+     vAll.onclick=function(){window.omViewSheets101(DOCS.map(function(d){return d[0]}))};
+    }
+    if(pOne)pOne.onclick=function(){
+     if(!window.omHasSes101()){window.omMsg101('Please enter SES number first');return}
+     printDocs([curDoc]);
+    };
+    if(pSel)pSel.onclick=function(){
+     if(!window.omHasSes101()){window.omMsg101('Please enter SES number first');return}
+     printDocs(DOCS.map(function(d){return d[0]}).filter(function(k){return sel.has(k)}));
+    };
+   }catch(e){}
+  }
+  window.omWire101=omWire101;
+
+  var orig=window.drawDocs;
+  if(typeof orig==='function'){
+   window.drawDocs=function(){var out=orig.apply(this,arguments);omWire101();return out};
+   try{drawDocs=window.drawDocs}catch(e){}
+  }
+  /* the Printouts page may already be drawn when this block loads */
+  try{if(document.getElementById('tab-docs')&&document.getElementById('tab-docs').innerHTML.length>200)omWire101()}catch(e){}
  }catch(e){}
 })();
 </script>
