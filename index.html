@@ -1261,7 +1261,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.17',APP_REV='r11303';
+const APP_VER='v5.99.17',APP_REV='r11304';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -5470,10 +5470,24 @@ function raBillRec(el){const k=el.dataset.bdo||el.dataset.bdl||el.dataset.bpr||e
 async function raDeleteDoc58(r,d,i,refresh){const rec=d.ses[i];if(!rec)return;
  if(!await omConfirm104((rec&&rec.name)||''))return;
  if(!navigator.onLine)return toast('No internet - connect to delete');
- const gone=await omDeleteFile104(rec.id); /* r11302: the file goes first; the row stays if Drive refused */
- if(!gone)return;
- d.ses.splice(i,1);save();try{if(window.omDocsDel98)await window.omDocsDel98(r,[rec.id])}catch(e){}scheduleSync(600);refresh();
- try{const cu=raBlobCache.get(rec.id);if(cu){try{URL.revokeObjectURL(cu)}catch(e){}raBlobCache.delete(rec.id)}}catch(e){}}
+ /* r11304 item 105: the row leaves the list at once, and only a real failure puts it back */
+ const row=rec,idx=i,rf=(typeof refresh==='function')?refresh:drawBills;
+ d.ses.splice(i,1);try{rf()}catch(e){}
+ const ok=await omDeleteFile104(row.id);
+ if(!ok){
+  d.ses.splice(Math.min(idx,d.ses.length),0,row);try{rf()}catch(e){}
+  const why=String(window.omDelWhy104||'');
+  const plain=/^(Drive|Not allowed|No file id|Delete step failed|A delete)/.test(why);
+  const t=plain?('The file was not deleted. '+why):'The file was not deleted. The reply from the server did not arrive. Check the file in Drive, then try again.';
+  try{if(window.omMsg101)window.omMsg101(t);else alert(t)}catch(e){}
+  scheduleSync(600);
+  return;
+ }
+ save();
+ try{if(window.omDocsDel98)await window.omDocsDel98(r,[row.id])}catch(e){}
+ scheduleSync(600);
+ try{const cu=raBlobCache.get(row.id);if(cu){try{URL.revokeObjectURL(cu)}catch(e){}raBlobCache.delete(row.id)}}catch(e){}
+ try{if(window.omSmall104)window.omSmall104(window.omDelKept104?'Removed. The file is kept for the other row.':'File deleted');else toast('File deleted')}catch(e){}}
 function wireRaBillsDocs(refresh){const rf=refresh||drawBills;
  $$('[data-bdo]').forEach(el=>el.onclick=e=>{e.stopPropagation();const x=raBillRec(el);if(x.rec)raDocOpenRec(x.rec)});
  $$('[data-bde]').forEach(el=>el.onclick=e=>{e.stopPropagation();const x=raBillRec(el);if(!x.rec)return;raDeleteDoc58(x.r,x.d,x.i,rf)})}
@@ -9618,8 +9632,7 @@ table.wg69 tr.tot td{height:auto}
      o.style.cssText='position:fixed;inset:0;background:#13253d99;z-index:2147483603;display:flex;align-items:center;justify-content:center;padding:16px';
      o.innerHTML='<div role="dialog" aria-modal="true" style="background:#fff;color:#111;border-radius:12px;padding:18px;max-width:420px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.4)">'
       +'<div style="font-size:15px;line-height:1.45;margin:0 0 6px">Delete this file?</div>'
-      +'<div id="omCnfN104" style="font-size:14px;font-weight:700;word-break:break-all;margin:0 0 10px"></div>'
-      +'<div style="font-size:12.5px;opacity:.75;margin:0 0 16px">It is removed for good. This cannot be undone.</div>'
+      +'<div id="omCnfN104" style="font-size:14px;font-weight:700;word-break:break-all;margin:0 0 16px"></div>'
       +'<div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn sec" id="omCnfNo104" style="min-width:96px">No</button><button class="btn red" id="omCnfYes104" style="min-width:96px">Yes</button></div></div>';
      document.body.appendChild(o);
      o.querySelector('#omCnfN104').textContent=String(name||'');
@@ -9641,6 +9654,17 @@ table.wg69 tr.tot td{height:auto}
     return used;
    }catch(e){return true}
   };
+  window.omSmall104=function(text){
+   try{
+    var old=document.getElementById('omSmall104');if(old)old.remove();
+    var o=document.createElement('div');o.id='omSmall104';
+    o.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:78px;background:#177245;color:#fff;font-size:14px;font-weight:600;padding:10px 18px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.28);z-index:2147483603;max-width:88vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .18s ease';
+    o.textContent=String(text==null?'':text);
+    document.body.appendChild(o);
+    setTimeout(function(){try{o.style.opacity='1'}catch(e){}},16);
+    setTimeout(function(){try{o.style.opacity='0';setTimeout(function(){try{o.remove()}catch(e){}},220)}catch(e){}},2600);
+   }catch(e){}
+  };
   window.omIdCount104=function(id){
    try{
     var n=0;
@@ -9653,21 +9677,18 @@ table.wg69 tr.tot td{height:auto}
    }catch(e){return 2}
   };
   window.omDeleteFile104=async function(id){
-   if(window.omIdCount104(id)>1){try{toast('Removed from this bill. The file is kept because another row still uses it.')}catch(e){}return true}
+   window.omDelWhy104='';window.omDelKept104=false;
+   if(window.omIdCount104(id)>1){window.omDelKept104=true;return true}
    var why='';
    /* r11303: the server answers ok:true when the file is already gone, so one retry settles a reply that was lost on the way back */
    for(var attempt=0;attempt<2;attempt++){
     try{
      var r=await sApi({action:'rafile_delperm',id:id});
-     if(r&&r.ok===true){try{toast('Deleted')}catch(e){}return true}
+     if(r&&r.ok===true)return true;
      why=(r&&r.error)?String(r.error):'The server did not confirm the delete.';
     }catch(e){why=String((e&&e.message)||e||'')}
    }
-   try{
-    var t='The delete could not be confirmed. Nothing was changed in the app. Check the file in Drive, then try again.';
-    if(why)t+='\n\nReason: '+why;
-    if(window.omMsg101)window.omMsg101(t);else alert(t);
-   }catch(e){}
+   window.omDelWhy104=why;
    return false;
   };
  }catch(e){}
