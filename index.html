@@ -1260,7 +1260,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.17',APP_REV='r11289';
+const APP_VER='v5.99.17',APP_REV='r11290';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -8575,6 +8575,322 @@ html body #portal .pt .snd94{padding:0!important;display:inline-flex!important;a
     var u8=await raFileFetch(rec);
     var u=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));
     var pages=await window.raPdfPages86(u,null,{w:MIDW});
+    window.raPdfPrintPages86(pages);
+    setTimeout(function(){try{URL.revokeObjectURL(u)}catch(e){}},60000);
+   }catch(e){toast('Could not print - try again')}
+  };
+ }catch(e){}
+})();
+</script>
+<script>
+/* r11290 item 93: nothing heavy may run while he is tapping. First page paints at screen density, the sharp pass runs only when the viewer is idle, one page at a time, and it stops the moment he touches anything. */
+(()=>{
+ try{
+  if(window.__om93)return;window.__om93=1;
+  var LOWMAX=1400,LOWMIN=900,HIW=2000,BUDGET=20000000,IDLE_MS=1200;
+  function stale(st){return window.__raVw86!==st}
+  function blobSrc(cv){
+   return new Promise(function(res){
+    try{cv.toBlob(function(b){try{res(b?URL.createObjectURL(b):cv.toDataURL('image/jpeg',0.9))}catch(e){res(cv.toDataURL('image/jpeg',0.9))}},'image/jpeg',0.9)}
+    catch(e){try{res(cv.toDataURL('image/jpeg',0.9))}catch(e2){res('')}}
+   });
+  }
+  async function draw(doc,n,targetW){
+   var page=await doc.getPage(n);
+   var vp1=page.getViewport({scale:1});
+   var scale=Math.max(0.4,Math.min(6,targetW/vp1.width));
+   var vp=page.getViewport({scale});
+   var cv=document.createElement('canvas');
+   cv.width=Math.max(1,Math.ceil(vp.width));cv.height=Math.max(1,Math.ceil(vp.height));
+   await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+   var src=await blobSrc(cv);
+   try{cv.width=0;cv.height=0}catch(e){}
+   return {src:src,land:vp.width>vp.height,n:n,total:doc.numPages,w:Math.ceil(vp.width)};
+  }
+  function hostW(){return (window.__raVw86&&window.__raVw86.body&&window.__raVw86.body.clientWidth)||390}
+  function dpr(){return Math.min(3,Math.max(1,window.devicePixelRatio||1))}
+  function lowW(){return Math.min(LOWMAX,Math.max(LOWMIN,Math.round(hostW()*dpr())))}
+  function hiW(doc,aspect){
+   var want=Math.min(HIW,Math.max(1500,Math.round(hostW()*dpr()*2.4)));
+   var byBudget=Math.sqrt(BUDGET/(Math.max(1,doc.numPages)*aspect));
+   return Math.max(900,Math.min(want,byBudget));
+  }
+  async function loadDoc(u){
+   var blob=await (await fetch(u)).blob();
+   var buf=new Uint8Array(await blob.arrayBuffer());
+   var doc=await pdfjsLib.getDocument({data:buf,isEvalSupported:false,disableAutoFetch:true,disableStream:true}).promise;
+   return {blob:blob,doc:doc};
+  }
+  window.raPdfPages86=async function(u,onPage,opts){
+   var d=await loadDoc(u);
+   var flat=(opts&&opts.w)||((opts&&opts.hi)?0:lowW());
+   var out=[];
+   for(var n=1;n<=d.doc.numPages;n++){
+    var pg=await d.doc.getPage(n),vp1=pg.getViewport({scale:1});
+    var w=flat||hiW(d.doc,vp1.height/vp1.width);
+    var it=await draw(d.doc,n,w);
+    out.push(it);
+    if(onPage)await onPage(it,out);
+   }
+   return out;
+  };
+  function toDataUrl(src){
+   return new Promise(function(res){
+    try{
+     if(!src||String(src).indexOf('blob:')!==0)return res(src);
+     fetch(src).then(function(r){return r.blob()}).then(function(b){
+      var fr=new FileReader();
+      fr.onload=function(){res(fr.result||src)};
+      fr.onerror=function(){res(src)};
+      fr.readAsDataURL(b);
+     }).catch(function(){res(src)});
+    }catch(e){res(src)}
+   });
+  }
+  window.raPdfPrintPages86=function(pages){
+   var pa=document.getElementById('print-area');
+   if(!pages||!pages.length)return toast('The pages are still opening. Try again in a moment.');
+   if(!pa)return toast('Printing is not available here');
+   var go=function(list){
+    try{
+     pa.innerHTML=list.map(function(p,i){return '<section class="doc '+(p.land?'L':'P')+' raPdfPg86"><img alt="Page '+(i+1)+' of '+list.length+'" src="'+p.src+'"></section>'}).join('');
+     pa.dataset.paged='';
+    }catch(e){}
+    var done=false;var clean=function(){if(done)return;done=true;try{pa.innerHTML=''}catch(e){}};
+    try{window.addEventListener('afterprint',clean,{once:true})}catch(e){}
+    var printed=false;
+    var fire=function(){if(printed)return;printed=true;try{window.print()}catch(e){toast('Printing is not available in this browser')}setTimeout(clean,4000)};
+    var imgs=pa.querySelectorAll('img'),left=imgs.length;
+    if(!left)return setTimeout(fire,60);
+    var guard=setTimeout(fire,1500);
+    var one=function(){left--;if(left<=0){clearTimeout(guard);setTimeout(fire,60)}};
+    for(var i=0;i<imgs.length;i++){var im=imgs[i];if(im.complete)one();else{im.onload=one;im.onerror=one}}
+   };
+   var list=pages.map(function(p){return {src:p.src,land:p.land}});
+   var need=false;
+   list.forEach(function(p){if(String(p.src).indexOf('blob:')===0)need=true});
+   if(!need)return go(list);
+   var fired=false;
+   var wd=setTimeout(function(){if(!fired){fired=true;go(list)}},2500);
+   Promise.all(list.map(function(p){return toDataUrl(p.src).then(function(d){return {src:d,land:p.land}})})).then(function(out){if(fired)return;fired=true;clearTimeout(wd);go(out)}).catch(function(){if(fired)return;fired=true;clearTimeout(wd);go(list)});
+   return true;
+  };
+  function canUseSheet(){
+   try{
+    if(!navigator.share)return false;
+    return /Android|iPhone|iPad|iPod|Mobile|Silk|Opera Mini/i.test(navigator.userAgent||'');
+   }catch(e){return false}
+  }
+  window.raPdfShare86=function(){
+   var st=window.__raVw86;
+   if(!st)return false;
+   var name=st.name||'printout.pdf';
+   var f=st.file;
+   try{
+    if(f&&canUseSheet()&&navigator.canShare&&navigator.canShare({files:[f]})){
+     var pr=navigator.share({files:[f],title:name});
+     if(pr&&pr.catch)pr.catch(function(e){if(!e||e.name!=='AbortError')toast('Could not open the share sheet - use Download instead')});
+     return true;
+    }
+   }catch(e){}
+   if(!f)return toast('Still getting the file ready - tap Share again in a moment');
+   try{
+    var a=document.createElement('a');a.href=st.blobUrl||st.u;a.download=name;a.click();
+    toast(canUseSheet()?'Sharing files is not supported in this browser. The PDF is saved - share it from your Files app.':'This browser has no share sheet. The PDF is saved to your Downloads - attach it from there.');
+   }catch(e){toast('Could not share - use Download instead')}
+   return false;
+  };
+  window.raCloseViewer=function(){
+   var s=window.__raVw86;
+   try{if(raViewObj){raViewObj.ov.remove();raViewObj=null}}catch(e){}
+   try{if(window.__raVw86)window.__raVw86=null}catch(e){}
+   if(!s)return;
+   try{if(s.idleTimer)clearTimeout(s.idleTimer)}catch(e){}
+   s.idleTimer=null;s.abort=true;
+   try{if(s.doc&&s.doc.destroy)s.doc.destroy()}catch(e){}
+   s.doc=null;
+   setTimeout(function(){
+    try{
+     var pa=document.getElementById('print-area');if(pa&&pa.innerHTML.trim())return;
+     (s.pages||[]).forEach(function(p){if(p&&p.src&&String(p.src).indexOf('blob:')===0)try{URL.revokeObjectURL(p.src)}catch(e){}});
+     if(s.blobUrl)try{URL.revokeObjectURL(s.blobUrl)}catch(e){}
+     s.pages=[];s.blob=null;s.file=null;s.blobUrl=null;
+    }catch(e){}
+   },6000);
+  };
+  function addPage(st,it){
+   if(!st.pages.length&&st.loader)try{st.loader.remove()}catch(e){}
+   var wrap=document.createElement('div');wrap.className='raPg86';
+   var img=document.createElement('img');img.className='raPgImg86';img.alt='Page '+it.n+' of '+it.total;img.src=it.src;
+   wrap.appendChild(img);st.body.appendChild(wrap);
+   st.pages.push({n:it.n,wrap:wrap,img:img,src:it.src,land:it.land,hi:false,busy:false});
+   if(st.applyZoom)st.applyZoom();
+  }
+  function visiblePage(st){
+   var b=st.body;if(!b)return null;
+   var bt=b.getBoundingClientRect();
+   var best=null,bestD=1e9;
+   st.pages.forEach(function(p){
+    if(p.hi||p.busy)return;
+    var r=p.wrap.getBoundingClientRect();
+    var d=(r.top>=bt.top&&r.top<bt.bottom)?0:Math.min(Math.abs(r.top-bt.top),Math.abs(r.bottom-bt.bottom));
+    if(d<bestD){bestD=d;best=p}
+   });
+   return best;
+  }
+  async function sharpOne(st,rec){
+   if(!rec||rec.hi||rec.busy)return false;
+   var doc=st.doc;if(!doc||stale(st)||st.abort)return false;
+   rec.busy=true;
+   var done=false;
+   try{
+    var pg=await doc.getPage(rec.n),vp1=pg.getViewport({scale:1});
+    var tw=hiW(doc,vp1.height/vp1.width);
+    if(tw<=rec.w*1.15){rec.hi=true;rec.busy=false;return false}
+    var it=await draw(doc,rec.n,tw);
+    if(stale(st)||st.abort){rec.busy=false;return false}
+    var tmp=new Image();tmp.src=it.src;
+    try{await tmp.decode()}catch(e){}
+    try{tmp.src=''}catch(e){}
+    if(stale(st)||st.abort){rec.busy=false;return false}
+    var old=rec.src;
+    rec.src=it.src;rec.hi=true;rec.w=it.w;rec.img.src=it.src;done=true;
+    if(old&&String(old).indexOf('blob:')===0)setTimeout(function(){try{URL.revokeObjectURL(old)}catch(e){}},4000);
+   }catch(e){}
+   rec.busy=false;
+   return done;
+  }
+  function bump(st){
+   st.lastAct=Date.now();
+   if(st.idleTimer){clearTimeout(st.idleTimer);st.idleTimer=null}
+   if(st.heavy)st.abortIdle=true;
+  }
+  function armIdle(st){
+   if(stale(st))return;
+   if(st.idleTimer)clearTimeout(st.idleTimer);
+   st.idleTimer=setTimeout(function(){st.idleTimer=null;idleTick(st)},IDLE_MS);
+  }
+  async function idleTick(st){
+   if(stale(st)||st.heavy||st.abortIdle)return;
+   try{if(document.hidden)return}catch(e){}
+   if(Date.now()-(st.lastAct||0)<IDLE_MS-50)return armIdle(st);
+   if(st.slow&&st.zi===0)return;
+   var rec=visiblePage(st);
+   if(!rec)return;
+   st.heavy=true;
+   try{await sharpOne(st,rec)}catch(e){}
+   st.heavy=false;
+   if(stale(st))return;
+   if(visiblePage(st))armIdle(st);
+  }
+  window.raShowViewer=function(name,u){
+   try{window.raCloseViewer()}catch(e){}
+   var ov=document.createElement('div');ov.className='raView';
+   ov.innerHTML='<div class="box" id="raVwBox86"><div class="vh raVwh86"><span class="t"></span>'
+    +'<button type="button" class="btn sm" id="raVwDl">Download</button>'
+    +'<button type="button" class="btn sm" id="raVwPr">Print</button>'
+    +'<button type="button" class="btn sm" id="raVwSh">Share</button>'
+    +'<button type="button" class="btn red sm" id="raVwX">Close</button></div>'
+    +'<div class="raVwBody86" id="raVwBody86"><div class="raVwLoad86" id="raVwLoad86">Opening ...</div></div>'
+    +'<div class="raZoom86" id="raZoom86"><button type="button" id="raZmO" aria-label="Zoom out">&#8722;</button><span id="raZmL">100%</span><button type="button" id="raZmI" aria-label="Zoom in">+</button></div></div>';
+   ov.querySelector('.t').textContent=name;
+   document.body.appendChild(ov);
+   var st={ov:ov,name:String(name||'printout.pdf'),u:null,body:ov.querySelector('#raVwBody86'),loader:ov.querySelector('#raVwLoad86'),pages:[],token:Date.now(),blob:null,blobUrl:null,file:null,doc:null,zi:0,hiDone:false,lastAct:Date.now(),idleTimer:null,heavy:false,abort:false,abortIdle:false,slow:false};
+   window.__raVw86=st;
+   var ZL=[100,150,200,300,400];
+   st.applyZoom=function(){
+    try{
+     var b=st.body;if(!b)return;
+     var pct=ZL[st.zi];
+     var inner=Math.max(120,b.clientWidth-20);
+     var ratio=b.scrollWidth?b.scrollLeft/b.scrollWidth:0;
+     b.querySelectorAll('.raPg86').forEach(function(pg){
+      if(pct===100){pg.style.width='';pg.style.maxWidth='';pg.style.margin='0 auto 10px'}
+      else{pg.style.maxWidth='none';pg.style.width=Math.round(inner*pct/100)+'px';pg.style.margin='0 0 10px'}
+     });
+     var lb=ov.querySelector('#raZmL');if(lb)lb.textContent=pct+'%';
+     b.scrollLeft=pct===100?0:Math.round(ratio*b.scrollWidth);
+    }catch(e){}
+   };
+   ['pointerdown','touchstart','wheel','scroll'].forEach(function(ev){
+    try{ov.addEventListener(ev,function(){bump(st)},{passive:true})}catch(e){}
+   });
+   try{ov.querySelector('#raZmI').onclick=function(){if(st.zi<ZL.length-1){st.zi++;st.applyZoom()}bump(st);st.abortIdle=false;armIdle(st)}}catch(e){}
+   try{ov.querySelector('#raZmO').onclick=function(){if(st.zi>0){st.zi--;st.applyZoom()}bump(st)}}catch(e){}
+   try{raViewObj={u:null,ov:ov,name:name}}catch(e){}
+   ov.querySelector('#raVwX').onclick=function(){window.raCloseViewer()};
+   ov.onclick=function(e){if(e.target===ov)window.raCloseViewer()};
+   ov.querySelector('#raVwDl').onclick=function(){
+    bump(st);
+    var s=window.__raVw86;if(!s)return;
+    var url=s.blobUrl||s.u;
+    if(!url)return toast('Still opening - try again in a moment');
+    var a=document.createElement('a');a.href=url;a.download=s.name;a.click();
+   };
+   ov.querySelector('#raVwPr').onclick=function(){
+    bump(st);
+    var s=window.__raVw86;if(!s)return;
+    window.raPdfPrintPages86(s.pages.map(function(p){return {src:p.src,land:p.land}}));
+   };
+   ov.querySelector('#raVwSh').onclick=function(){bump(st);window.raPdfShare86()};
+   if(u)window.raViewerSet(u);
+  };
+  window.raViewerSet=function(u){
+   var st=window.__raVw86;if(!st)return;
+   st.u=u;try{if(raViewObj)raViewObj.u=u}catch(e){}
+   var token=st.token;
+   (async function(){
+    try{
+     var blob=st.blob;
+     if(!blob){var r=await fetch(u);blob=await r.blob()}
+     if(stale(st)||st.token!==token)return;
+     st.blob=blob;
+     try{st.blobUrl=URL.createObjectURL(blob)}catch(e){}
+     try{st.file=new File([blob],st.name||'printout.pdf',{type:'application/pdf'})}catch(e){}
+     var buf=new Uint8Array(await blob.arrayBuffer());
+     var doc=await pdfjsLib.getDocument({data:buf,isEvalSupported:false,disableAutoFetch:true,disableStream:true}).promise;
+     if(stale(st)||st.token!==token)return;
+     st.doc=doc;
+     var t1=performance.now();
+     var it=await draw(doc,1,lowW());
+     if(stale(st)||st.token!==token)return;
+     st.slow=(performance.now()-t1)>600;
+     addPage(st,it);
+     st.lastAct=Date.now();
+     for(var n=2;n<=doc.numPages;n++){
+      await new Promise(function(r){setTimeout(r,80)});
+      if(stale(st)||st.token!==token)return;
+      var itn=await draw(doc,n,lowW());
+      if(stale(st)||st.token!==token)return;
+      addPage(st,itn);
+     }
+     st.abortIdle=false;
+     armIdle(st);
+    }catch(e){
+     if(stale(st)||st.token!==token)return;
+     try{if(st.loader)st.loader.remove()}catch(e2){}
+     var d=document.createElement('div');d.className='raVwErr86';
+     d.textContent='These pages could not be drawn here. Use Download (the file opens in your PDF app) or Share.';
+     st.body.appendChild(d);
+    }
+   })();
+  };
+  window.raDocOpenRec=async function(rec){
+   if(!rec)return;
+   if(raBlobCache.has(rec.id)){window.raShowViewer(rec.name,raBlobCache.get(rec.id));return}
+   if(!navigator.onLine)return toast('No internet - the file lives online, connect to view');
+   window.raShowViewer(rec.name,null);
+   var st=window.__raVw86;
+   try{var u=await raBlobFor(rec);if(window.__raVw86===st)window.raViewerSet(u)}catch(e){window.raCloseViewer();toast('Could not open the file - try again')}
+  };
+  window.raDocPrintRec=async function(rec){
+   if(!rec)return;
+   if(!navigator.onLine)return toast('No internet - connect to print');
+   toast('Preparing '+rec.name+' ...');
+   try{
+    var u8=await raFileFetch(rec);
+    var u=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));
+    var pages=await window.raPdfPages86(u,null,{w:1700});
     window.raPdfPrintPages86(pages);
     setTimeout(function(){try{URL.revokeObjectURL(u)}catch(e){}},60000);
    }catch(e){toast('Could not print - try again')}
