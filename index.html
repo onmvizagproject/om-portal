@@ -1114,10 +1114,20 @@ function drawDetails(){
  $$('[data-ckd]').forEach(b=>b.onclick=async()=>{const n=b.dataset.ckd,doc=(DB.chkDocs||{})[n];if(!doc)return;
   if(!await omConfirm104((doc&&doc.name)||''))return;
   if(!navigator.onLine)return toast('No internet - connect to delete');
-  const gone=await omDeleteFile104(doc.id);
-  if(!gone)return;
-  delete DB.chkDocs[n];save();scheduleSync(600);drawDetails();
-  try{const cu=raBlobCache.get(doc.id);if(cu){try{URL.revokeObjectURL(cu)}catch(e){}raBlobCache.delete(doc.id)}}catch(e){}});
+  /* r11309 item 113b: the row leaves at once, the same way the RA file rows do; Drive and the record finish behind it */
+  const keep=doc;delete DB.chkDocs[n];save();try{drawDetails()}catch(e){}
+  scheduleSync(600);
+  const gone=await omDeleteFile104(keep.id);
+  if(!gone){
+   DB.chkDocs[n]=keep;save();try{drawDetails()}catch(e){}
+   const why=String(window.omDelWhy104||'');
+   const plain=/^(Drive|Not allowed|No file id|Delete step failed|A delete)/.test(why);
+   const t=plain?('The file was not deleted. '+why):'The file was not deleted. The reply from the server did not arrive. Check the file in Drive, then try again.';
+   try{if(window.omMsg101)window.omMsg101(t);else alert(t)}catch(e){}
+   scheduleSync(600);return;
+  }
+  try{const cu=raBlobCache.get(keep.id);if(cu){try{URL.revokeObjectURL(cu)}catch(e){}raBlobCache.delete(keep.id)}}catch(e){}
+  try{if(window.omSmall104)window.omSmall104('File deleted');else toast('File deleted')}catch(e){}});
 }
 function nextBanner(){
  const ra=R(),no=DB.ras[String((+ra.t.raNo||0)+1)]?(+ra.t.raNo||0)+1:nextRaNo(),p=predOf(ra),k=raKey(ra),hasNext=!!DB.ras[String((+k)+1)];
@@ -1275,7 +1285,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.17',APP_REV='r11308';
+const APP_VER='v5.99.17',APP_REV='r11309';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -5462,7 +5472,7 @@ async function raFileUpload(file,kind,sesNo,ra){ra=ra||R();
   const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(Error('read failed'));r.readAsDataURL(file)});
   const j=await sApi({action:'rafile_upload',ra:String(ra.t.raNo||''),kind:kind==='mes'?'ses':kind,sesNo,filename:file.name,b64});
   if(!j||j.ok!==true||!j.id)throw Error('upload failed');
-  const d=raDocsOf(ra),rec={id:j.id,name:(j.name&&/\.[a-z0-9]{2,5}$/i.test(j.name))?j.name:file.name,sesNo,url:j.url||'',kind}; /* r11263 item 27: keep the real extension */
+  const d=raDocsOf(ra),rec={id:j.id,name:String((file&&file.name)||j.name||''),sesNo,url:j.url||'',kind}; /* r11309 item 114: the file keeps the exact name it has on his device */ /* r11263 item 27: keep the real extension */
   d.ses.push(rec); /* r11301 item 104: a new upload never removes an older file - it stays until he deletes it himself */
   save();scheduleSync(600);if(curTab==='bills')drawBills();else if(curTab==='details')drawDetails();else showDoc(curDoc);raBlobCache.set(rec.id,URL.createObjectURL(file));toast('Saving the file record ...') /* r11306: the confirmation comes after the Sheet write */
  }catch(e){toast('Upload failed - check internet and try again')}}
@@ -5491,13 +5501,31 @@ function raAskSesNo(cb,title){const tt=$('#toast');if(tt){tt.classList.remove('o
 async function raUploadQueue58(fs,kind,firstNo,ra){
  /* r11267 item 32: no number dialog anywhere. The number already on the bill is reused automatically (firstNo still wins if a caller passes one);
     extra files in the same pick get -2, -3, ... so each is kept instead of replacing the previous one. */
+ let okN=0,badN=[],noUp=[];
  for(let i=0;i<fs.length;i++){
   let no='';
   if(kind!=='po'){
    const base=String(firstNo||((ra&&ra.t&&ra.t.sesNo)||'')).trim();
    no=i===0?base:(base?base+'-'+(i+1):'');
   }
-  await raFileUpload(fs[i],kind,no,ra)
+  const cnt=()=>{try{return (((ra||{}).docs||{}).ses||[]).length}catch(e){return 0}};
+  const b4=cnt();let r=null;try{r=await raFileUpload(fs[i],kind,no,ra)}catch(e){r=null}
+  const af=cnt(); /* r11309 item 114: count what really landed, not what was attempted */
+  if(af>b4&&!(r&&r.ok===false))okN++;
+  else if(af>b4)badN.push(String(fs[i].name||'file'));   /* in Drive, record not saved yet - it is retried */
+  else noUp.push(String(fs[i].name||'file'));            /* never uploaded - he has to try again */
+ }
+ /* r11309 item 114: one honest line for a batch - never one success line over a partial failure */
+ if(fs.length>1){
+  var line;
+  if(!badN.length&&!noUp.length)line=fs.length+' files saved.';
+  else if(badN.length){
+   line=badN.length+(badN.length>1?' files are':' file is')+' in Drive but the record did not save: '+badN.join(', ')+'. Keep this page open, it will be saved when the connection is back.';
+   if(noUp.length)line+=' '+noUp.length+(noUp.length>1?' files':' file')+' did not upload: '+noUp.join(', ')+'. Try again.';
+  }else{
+   line=okN+' of '+fs.length+' files saved. '+noUp.length+(noUp.length>1?' files':' file')+' did not upload: '+noUp.join(', ')+'. Try again.';
+  }
+  try{if(window.omSmall104)window.omSmall104(line);else toast(line)}catch(e){}
  }
 }
 
@@ -5516,7 +5544,7 @@ async function chkUpload56(n,file){
   if(!j||j.ok!==true||!j.id)throw Error('upload failed');
   if(!DB.chkDocs)DB.chkDocs={};
   const old=DB.chkDocs[n];/* r11301 item 104: the older checklist file is kept, never removed automatically */
-  DB.chkDocs[n]={id:j.id,name:j.name||file.name,sesNo:n==='po'?'MainPO':'Item'+n};
+  DB.chkDocs[n]={id:j.id,name:String(file.name||j.name||''),sesNo:n==='po'?'MainPO':'Item'+n}; /* r11309 item 114: the name on his device, unchanged */
   save();scheduleSync(600);drawDetails();raBlobCache.set(j.id,URL.createObjectURL(file));toast('Stored permanently: '+DB.chkDocs[n].name)
  }catch(e){toast('Upload failed - check internet and try again')}}
 /* r11252: Bills-page Stored SES & MES & PO section + Print All SES insertion */
@@ -9420,7 +9448,9 @@ html body #portal .pt .snd94{padding:0!important;display:inline-flex!important;a
    var w=async function(file,kind,sesNo,ra){
     var n=null,before=null;
     try{n=raNoOf(ra||((typeof R==='function')?R():null));before=snap(n)}catch(e){}
-    var out=await _up.apply(this,arguments);
+    var out=null,threw=false;
+    try{out=await _up.apply(this,arguments)}catch(e){threw=true} /* r11309 item 114: a failed upload must count as failed in a batch */
+    if(threw)return {ok:false};
     try{
      if(n){
       var now=snap(n),gone=[];Object.keys(before||{}).forEach(function(i){if(!now[i])gone.push(i)});
@@ -9431,6 +9461,7 @@ html body #portal .pt .snd94{padding:0!important;display:inline-flex!important;a
       if(!ent){var nm=String((file&&file.name)||'');curSes(n).forEach(function(f){if(!ent&&nm&&String(f.name||'')===nm)ent=f})}
       if(ent){
        /* r11307 item 110: the confirmation waits for one write, not three calls. The read-back runs behind it. */
+       var _st=null;
        var failUp=function(){
         try{SC.err='the file record did not save';scSave();setSy()}catch(e){}
         try{var _tb=$('#toast');if(_tb)_tb.classList.remove('on')}catch(e){}
@@ -9439,13 +9470,14 @@ html body #portal .pt .snd94{padding:0!important;display:inline-flex!important;a
        var wrote=false;
        try{await putDocs(n,curSes(n),delOf(n));wrote=true}catch(e){wrote=false}
        if(wrote){
-        toast('Stored permanently: '+ent.name);
-        try{Promise.resolve(readBack(n,ent.id)).then(function(ok){if(!ok)failUp()},function(){})}catch(e){}
-       } else {failUp()}
+        _st=true;toast('Stored permanently: '+ent.name);
+        try{Promise.resolve(readBack(n,ent.id)).then(function(ok){if(!ok){_st=false;failUp()}},function(){})}catch(e){}
+       } else {_st=false;failUp()}
+       window.__omUpSt=_st;
       }
      }
     }catch(e){}
-    return out;
+    return (window.__omUpSt===true||window.__omUpSt===false)?{ok:window.__omUpSt}:out;
    };
    w.__om98=1;window.raFileUpload=w;
   }
