@@ -570,7 +570,21 @@ function load(){
   DB.ras['30']=defaultRA(30);
  }
 }
-function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(DB));$('#sv')&&($('#sv').textContent='Saved');scheduleSync()}catch(e){storageOK=false;$('#sv')&&($('#sv').textContent='Not saved - use Backup')}},250);$('#sv')&&($('#sv').textContent='Saving...')}
+function omStamp105(){
+ /* r11305 item 107: remember when this device last changed each record, so a divergence can be settled silently */
+ try{
+  if(!SC||!SC.h)return;
+  var now=Date.now(),loc={meta:JSON.stringify(metaObj())};
+  for(var n in DB.ras)loc['ra_'+n]=JSON.stringify(DB.ras[n]);
+  SC.lm=SC.lm||{};
+  for(var id in loc){
+   if(!(id in SC.h))continue;
+   if(hsh(loc[id])!==SC.h[id]){if(!SC.lm[id])SC.lm[id]=now}
+   else delete SC.lm[id];
+  }
+ }catch(e){}
+}
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{omStamp105();localStorage.setItem(KEY,JSON.stringify(DB));$('#sv')&&($('#sv').textContent='Saved');scheduleSync()}catch(e){storageOK=false;$('#sv')&&($('#sv').textContent='Not saved - use Backup')}},250);$('#sv')&&($('#sv').textContent='Saving...')}
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const R=()=>DB.ras[(window.selK77!=null&&DB.ras[window.selK77])?window.selK77:DB.cur];
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1261,7 +1275,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.17',APP_REV='r11304';
+const APP_VER='v5.99.17',APP_REV='r11305';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -1299,6 +1313,13 @@ function viewOf(n){
  const ra=DB.ras[n],c=calc(ra);const rows=[['RA Bill Package - RA '+ra.t.raNo],['Bill no',billNo(ra)],['Period',fd(ra.t.start)+' to '+fd(ra.t.end)],['PO no',ra.t.po],['Invoice no',ra.t.invNo],['Bill date',fd(ra.t.billDate)],['This bill (taxable)',c.E12],['GST',c.E13],['Net payable',c.net],['Invoice total',c.invTot],[],['Svc no','Description','Unit','Rate','Upto previous qty','This bill qty','Upto date qty','This bill amount']];
  itemsFor98(ra).forEach((it,i)=>{if(it.k==='B'){const r=c.rows[i];rows.push([it.s,it.d,it.u,r.rate,r.p,r.q,r.uq,r.ta])}else rows.push([it.s,it.d])});
  return rows.map(r=>r.map(gd))}
+/* r11305: the footer must never show a raw JavaScript error to the user */
+function omErrPlain105(e){
+ var m=String((e&&e.message)||e||'').trim();
+ if(!m)return 'could not update. It will try again.';
+ if(/Cannot read|Cannot set|is not a function|is not defined|reading '|of undefined|of null|Unexpected token|SyntaxError|TypeError|ReferenceError|RangeError|InternalError/i.test(m))return 'could not update. It will try again.';
+ return m;
+}
 let syncing=false,syncAgain=false,syncT=null;
 function scheduleSync(ms){if(!SC.url||!SC.key)return;clearTimeout(syncT);syncT=setTimeout(()=>syncNow(false),ms??800)}
 async function syncNow(manual){
@@ -1352,24 +1373,26 @@ async function syncNow(manual){
   for(const id of planOrder78){
    let a=plan[id];const L=local[id];
    if(a==='skip')continue;
-   if(a==='tconf'){if(p999Context)throw Error('RA '+id.slice(3)+' / deletion conflict. Resolve it in RA Bill before synchronization/backup.');a=confirm('RA '+id.slice(3)+' was deleted on another phone, but you changed it here.\n\nOK = delete it here too (a copy stays in Temporarily Deleted)\nCancel = keep it and restore it on all phones')?'ldel':'readd'}
+   if(a==='tconf'){if(p999Context)throw Error('RA '+id.slice(3)+' / deletion in progress. Let the current operation finish, then the app settles it by itself.');a=(window.omResolve105(id,lst['tomb_'+id.slice(3)])==='push')?'readd':'ldel';
+    /* r11305 item 107: no question any more - his newer edit brings the bill back, an older one accepts the deletion */
+   }
    if(a==='ldel'){const n=id.slice(3);if(Object.keys(DB.ras).length<2){continue}
     trAdd(n,DB.ras[n],'Another device (Sheet sync)');delete DB.ras[n];delete SC.h[id];delete SC.ua[id];dl++;scSave();continue}
    if(a==='readd'){await sApi({action:'del',id:'tomb_'+id.slice(3),sheet:''});a='push'}
    if(a==='conf'){const g=got[id];if(g&&g.text===L){SC.h[id]=hsh(L);SC.ua[id]=g.ua;continue}
     const nm=id==='meta'?'items/logos':'RA '+id.slice(3);
-    if(p999Context)throw Error(nm+' / concurrent changes. Resolve them in RA Bill before synchronization/backup.');
+    if(p999Context)throw Error(nm+' / update in progress. Let the current operation finish, then the app settles it by itself.');
     /* r11298 item 105: the old question offered "Cancel = keep this phone version and overwrite the Sheet", so pressing Cancel (which reads like "do nothing") destroyed the other copy. Now nothing is written until one side is chosen on purpose, and each button states what it does. */
-    a=await omAsk3(nm);
-    if(a==='skip'){continue}}
+    /* r11305 item 107: never ask. The newer copy wins; a tie or an unknown time gives the Sheet the win */
+    a=window.omResolve105(id,lst[id]);}
    if(a==='del'){await sApi({action:'del',id,sheet:id==='meta'?'':'RA '+id.slice(3)});if(id.startsWith('ra_')){let tx=(SC.pdata||{})[id]||'';await sApi({action:'put',id:'tomb_'+id.slice(3),ua:Date.now(),text:JSON.stringify({ts:Date.now(),ra:tx?JSON.parse(tx):null}),sheet:'',view:null});if(SC.pdata)delete SC.pdata[id]}SC.pdel=SC.pdel.filter(x=>x!==id);delete SC.h[id];delete SC.ua[id];delete lst[id]}
    else if(a==='pull'){const g=got[id];if(!g)continue;const o=JSON.parse(g.text);
     if(id==='meta'){DB.items=o.items;DB.nextId=o.nextId;DB.contractPending98=!!o.contractPending98;DB.logoL=ioclLogo(o.logoL);DB.logoR=o.logoR;if(o.chkDocs&&typeof o.chkDocs==='object')DB.chkDocs=o.chkDocs;if(o.declWage&&typeof o.declWage==='object')DB.declWage=o.declWage;/* r11298 item 102 */let _mg95=false;try{_mg95=(typeof omMergeAtt95==='function')?omMergeAtt95(o):false}catch(e){_mg95=false}if(_mg95){delete SC.h[id]}else{SC.h[id]=hsh(JSON.stringify(metaObj()))}}
     else{const n=id.slice(3);DB.ras[n]=o;SC.h[id]=hsh(JSON.stringify(DB.ras[n]))}
-    SC.ua[id]=g.ua;pulled++}
+    SC.ua[id]=g.ua;if(SC.lm)delete SC.lm[id];pulled++}
    else if(a==='push'){const ua=Math.max(Date.now(),(+lst[id]||0)+1);const n=id.slice(3);
     await sApi({action:'put',id,ua,text:L,sheet:id==='meta'?'':'RA '+n,view:id==='meta'?null:viewOf(n)});
-    SC.h[id]=hsh(L);SC.ua[id]=ua;lst[id]=ua;delete lst['tomb_'+n];pushed++}
+    SC.h[id]=hsh(L);SC.ua[id]=ua;lst[id]=ua;delete lst['tomb_'+n];if(SC.lm)delete SC.lm[id];pushed++}
    else if(a==='ok'){}
    scSave();
   }
@@ -1378,9 +1401,14 @@ async function syncNow(manual){
   if(pulled||dl){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}
    if(!manual&&document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){window.__raStale=1}else{window.__raStale=0;setLogos();hdrBadge();bar();tab(curTab)}}
   if(pulled&&!manual)toast('Updated from Sheet: '+pulled+' item(s)');setSy();if(manual)toast('Google Sheet synced: '+pulled+' downloaded, '+pushed+' uploaded'+(dl?', '+dl+' deleted':''));
- }catch(e){SC.err=String(e.message||e).slice(0,80);scSave();setSy();if(manual)toast('Sheet error: '+SC.err)}
+ }catch(e){SC.err=omErrPlain105(e).slice(0,80);SC.errRaw=String((e&&e.message)||e).slice(0,300);scSave();setSy();if(manual)toast('Sheet error: '+SC.err)}
  finally{syncing=false;if(syncAgain){syncAgain=false;scheduleSync(1500)}}
 }
+window.omResolve105=function(id,remoteAt){
+ /* newer copy wins; a tie, a missing time or an unreadable time gives the Sheet the win */
+ var lt=+(((SC&&SC.lm)||{})[id]||0),rt=+remoteAt||0;
+ return (lt>0&&rt>0&&lt>rt)?'push':'pull';
+};
 window.addEventListener('online',()=>scheduleSync(1000));
 window.addEventListener('focus',()=>scheduleSync(600));
 window.addEventListener('pageshow',()=>scheduleSync(400));
@@ -9335,26 +9363,7 @@ html body #portal .pt .snd94{padding:0!important;display:inline-flex!important;a
    }catch(e){}finally{busy=false;if(again){again=false;setTimeout(sync,1200)}}
   }
 
-  /* one question, three answers, and none of them writes anything until it is chosen */
-  window.omAsk3=function(nm){
-   return new Promise(function(res){
-    var o=document.createElement('div');
-    o.style.cssText='position:fixed;inset:0;background:#13253d99;z-index:2147483601;display:flex;align-items:center;justify-content:center;padding:16px';
-    var lbl='<small style="display:block;font-weight:400;opacity:.8;margin-top:2px">';
-    o.innerHTML='<div role="dialog" aria-modal="true" style="background:#fff;color:#111;border-radius:12px;padding:18px;max-width:460px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.4)">'
-     +'<h3 style="margin:0 0 8px">Both copies changed</h3>'
-     +'<div style="margin:0 0 12px;font-size:14px;line-height:1.45"><b>'+esc(nm)+'</b> was changed on this device and in the Google Sheet. Nothing has been written yet. Choose one:</div>'
-     +'<div style="display:flex;flex-direction:column;gap:8px">'
-     +'<button class="btn sec" data-a="pull" style="text-align:left">Use the Google Sheet version'+lbl+'replaces this device copy</small></button>'
-     +'<button class="btn red" data-a="push" style="text-align:left">Keep this device version'+lbl+'overwrites the Sheet copy</small></button>'
-     +'<button class="btn sec" data-a="skip" style="text-align:left">Decide later'+lbl+'writes nothing now</small></button>'
-     +'</div></div>';
-    document.body.appendChild(o);
-    function done(v){try{o.remove()}catch(e){}res(v)}
-    Array.prototype.forEach.call(o.querySelectorAll('[data-a]'),function(b){b.onclick=function(){done(b.getAttribute('data-a'))}});
-    o.onclick=function(e){if(e.target===o)done('skip')};
-   });
-  };
+  /* r11305 item 107: the "both copies changed" question is gone. Divergence is settled silently by time. */
 
   /* upload: tell the truth - only say stored once the link is read back from the Sheet */
   var _up=window.raFileUpload;
