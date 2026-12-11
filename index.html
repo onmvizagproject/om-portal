@@ -1285,7 +1285,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.17',APP_REV='r11311';
+const APP_VER='v5.99.17',APP_REV='r11315';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -1413,7 +1413,7 @@ async function syncNow(manual){
    else if(a==='ok'){}
    scSave();
   }
-  /* r11311 item 110/D: the file-list pass runs inside this cycle, with the list already in hand */
+  /* r11315 item 110/D: the file-list pass runs inside this cycle, with the list already in hand */
   try{if(window.__omDocsSync110)await window.__omDocsSync110(lst)}catch(e){}
   if(!DB.ras[DB.cur]){const ks=Object.keys(DB.ras).sort((a,b)=>b-a);DB.cur=ks[0]}
   SC.last=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});SC.err='';SC.info='Sheet has RA: '+Object.keys(lst).filter(k=>k.startsWith('ra_')&&!lst['tomb_'+k.slice(3)]).map(k=>k.slice(3)).sort((a,b)=>a-b).join(', ')+' | This phone: '+Object.keys(DB.ras).sort((a,b)=>a-b).join(', ');scSave();
@@ -1940,7 +1940,7 @@ setInterval(()=>{if(document.hidden||matchMedia('(max-width:700px)').matches)ret
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.thm'))ptThemeCycle()});
 new MutationObserver(ms=>{if(ms.length&&ms.every(m=>m.target.closest?.('.pclk,#dr69badge')||m.target.parentElement?.closest('.pclk,#dr69badge')))return;if([...document.querySelectorAll('.thm')].some(b=>!b.innerHTML))ptThemeApply(ptThemeGet())}).observe(document.body||document.documentElement,{childList:true,subtree:true});
 function ptDefaultOrg(){const chain=[['ga','','GA Incharge',''],['eic','ga','EIC',''],['ae','eic','AE / TPI',''],['pm','ae','Project Manager','']];const out=chain.map(([id,parent_id,designation,department])=>({id,parent_id,designation,department,name:'',phone:'',photo:''}));for(const d of ['Office','HSE','Mechanical','Electrical','PE Technician','Plumber']){const id=d.toLowerCase().replace(/ /g,'_');out.push({id,parent_id:'pm',name:'',phone:'',designation:d+' lead',department:d,photo:''});out.push({id:id+'_staff',parent_id:id,name:'',phone:'',designation:'Staff / Helper',department:d,photo:''})}return out}
-function orgValidate(rows){if(!Array.isArray(rows)||!rows.length||rows.length>150)throw Error('Organogram must have 1 to 150 rows.');const ids=new Set();for(const r of rows){if(!r.id||ids.has(r.id))throw Error('Duplicate or empty id: '+r.id);ids.add(r.id);for(const k of ['id','parent_id','name','designation','department'])if(typeof r[k]!=='string'||r[k].length>180)throw Error('Invalid '+k);if(r.display_id!==undefined&&(typeof r.display_id!=='string'||r.display_id.length>40))throw Error('Invalid display_id');if(r.phone!==undefined&&(typeof r.phone!=='string'||!/^[0-9+()\-\s.]{0,30}$/.test(r.phone)))throw Error('Invalid phone for '+r.id+' (digits, +, -, spaces only)');if(r.skill!==undefined&&r.skill!==''&&!['Highly Skilled','Skilled','Semi-Skilled','Un-Skilled'].includes(r.skill))throw Error('Invalid Skill Type for '+r.id+' (Highly Skilled, Skilled, Semi-Skilled or Un-Skilled)');if(r.photo&&(!/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(r.photo)||r.photo.length>70000))throw Error('Invalid or oversized photo');if(r.signature&&(typeof r.signature!=='string'||!/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(r.signature)||r.signature.length>70000))throw Error('Invalid or oversized signature image');}if(rows.filter(r=>!r.parent_id).length!==1)throw Error('Exactly one top person must have blank parent_id.');for(const r of rows){if(r.parent_id&&!ids.has(r.parent_id))throw Error('Unknown parent_id '+r.parent_id);let cur=r,seen=new Set();while(cur){if(seen.has(cur.id))throw Error('Reporting loop at '+r.id);seen.add(cur.id);cur=rows.find(x=>x.id===cur.parent_id)}}return rows}
+function orgValidate(rows){if(!Array.isArray(rows)||!rows.length||rows.length>150)throw Error('Organogram must have 1 to 150 rows.');const ids=new Set();for(const r of rows){if(!r.id||ids.has(r.id))throw Error('Duplicate or empty id: '+r.id);ids.add(r.id);for(const k of ['id','parent_id','name','designation','department'])if(typeof r[k]!=='string'||r[k].length>180)throw Error('Invalid '+k);if(r.display_id!==undefined&&(typeof r.display_id!=='string'||r.display_id.length>40))throw Error('Invalid display_id');if(r.phone!==undefined&&(typeof r.phone!=='string'||!/^[0-9+()\-\s.]{0,30}$/.test(r.phone)))throw Error('Invalid phone for '+r.id+' (digits, +, -, spaces only)');if(r.joined!==undefined&&r.joined!==''&&(typeof r.joined!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.joined)))throw Error('Invalid joining date for '+r.id+' (use a real date)');if(r.resigned!==undefined&&r.resigned!==''&&(typeof r.resigned!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.resigned)))throw Error('Invalid resignation date for '+r.id+' (use a real date)');if(r.joined&&r.resigned&&r.resigned<=r.joined)throw Error('Resignation date must be after the joining date for '+r.id);if(r.skill!==undefined&&r.skill!==''&&!['Highly Skilled','Skilled','Semi-Skilled','Un-Skilled'].includes(r.skill))throw Error('Invalid Skill Type for '+r.id+' (Highly Skilled, Skilled, Semi-Skilled or Un-Skilled)');if(r.photo&&(!/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(r.photo)||r.photo.length>70000))throw Error('Invalid or oversized photo');if(r.signature&&(typeof r.signature!=='string'||!/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(r.signature)||r.signature.length>70000))throw Error('Invalid or oversized signature image');}if(rows.filter(r=>!r.parent_id).length!==1)throw Error('Exactly one top person must have blank parent_id.');for(const r of rows){if(r.parent_id&&!ids.has(r.parent_id))throw Error('Unknown parent_id '+r.parent_id);let cur=r,seen=new Set();while(cur){if(seen.has(cur.id))throw Error('Reporting loop at '+r.id);seen.add(cur.id);cur=rows.find(x=>x.id===cur.parent_id)}}return rows}
 let orgObserver=null,orgDismiss=null;
 function ptOrgCleanup(){if(orgObserver){orgObserver.disconnect();orgObserver=null}if(orgDismiss){document.removeEventListener('pointerdown',orgDismiss);orgDismiss=null}document.querySelector('.orgpop')?.remove()}
 // v5.8: each person from Project Manager down belongs to exactly one summary row.
@@ -1997,16 +1997,16 @@ function ptOrg(B){
 }
 function ptOrgEditor(B){
  if(!ptIsAdmin())return;let rows=JSON.parse(JSON.stringify(ptGet().org)),selected=rows[0].id;
- B.innerHTML=`<h2>Organogram editor</h2><p class="sub">Save changes to sync photos, signature images and staff details to all connected devices.</p><div class="orgeditgrid"><div class="pcard orgeditor orgeditlist"><h3>Staff list</h3><div id="olist" class="orglist"></div><button class="sv" id="oadd">Add person</button><button class="sv" id="odel" style="background:#b42318;${ptRole()==='admin'?'':'display:none'}">Delete selected</button></div><div class="pcard orgeditor orgeditperson"><h3>Selected person</h3><div class="orgfields"><label>System ID (fixed)<input id="oid" maxlength="100" readonly title="Fixed internal ID - report history, signatures and passwords stay linked to it. Use Staff ID below for the ID shown in reports and pickers."></label><label>Reports to<select id="opar"></select></label><label>Name<input id="oname"></label><label>Designation<select id="odes"></select><button type="button" class="sv" id="odeslist" style="margin-top:4px">Edit designation list</button></label><label>Profile (group shown everywhere)<select id="oprof"></select><button type="button" class="sv" id="oproflist" style="margin-top:4px">Edit profile list</button></label><label>Skill Type<select id="oskill"><option value="">Not set</option><option>Highly Skilled</option><option>Skilled</option><option>Semi-Skilled</option><option>Un-Skilled</option></select></label><label>Staff ID (editable)<input id="odid" maxlength="40" placeholder="Shown under the name and in person pickers"></label><label>Department<input id="odept"></label><label>Phone number<input id="ophone" type="tel" inputmode="tel" placeholder="+91 98765 43210"></label><label style="display:flex;align-items:center;gap:8px;grid-column:1/-1"><input id="oshow196" type="checkbox" checked style="width:18px;height:18px">Show in Organogram and summary</label><div class="orgmediafields" style="grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px"><label>Photo<input type="file" id="ophoto" accept="image/*"></label><label>Signature image<input type="file" id="osignature" accept="image/png,image/jpeg,image/webp"><button type="button" class="sv" id="osigremove">Remove signature</button></label></div></div><details class="orgeditguidance"><summary>Photo &amp; signature guidance</summary><p class="orghelp">Photo is resized to 160 x 160 and compressed before saving. Signature images are resized to fit 640 x 240 without cropping. Upload photo and signature images here; Excel imports do not fetch outside image links. A signature image is not a cryptographic digital signature and is not applied to bills or forms automatically.</p></details><div id="opreview"></div><p class="orghelp">Edits apply to the draft automatically as you type or switch people. Save &amp; sync organogram sends everything to all devices.</p></div><div class="pcard orgeditor orgeditimport"><h3>Excel / CSV import</h3><details><summary>Import instructions</summary><p class="orghelp">First sheet, header row: <b>id, parent_id, name, designation, department, phone</b> (phone, display_id and skill columns are optional; old 5-column files still work and keep existing values; skill is the Skill Type - Highly Skilled, Skilled, Semi-Skilled or Un-Skilled). Unique id for each person; parent_id is their manager's id. Only the top GA Incharge has blank parent_id. A new import replaces the whole organogram after confirmation; existing photos and signature images are retained when ids match.</p></details><input type="file" id="oimport" accept=".xlsx,.xls,.csv"><button class="sv" id="oexport">Export Excel</button><button class="sv" id="otemplate">Download CSV template</button><p id="oimportstatus" class="orghelp"></p></div><div class="pcard orgeditactions"><button class="sv" id="osave">Save &amp; sync organogram</button><button class="sv" id="oview">View saved organogram</button><p id="oerr" class="pe"></p><p class="orghelp" id="pts">${esc(ptStatus())}</p></div></div>`;
+ B.innerHTML=`<h2>Organogram editor</h2><p class="sub">Save changes to sync photos, signature images and staff details to all connected devices.</p><div class="orgeditgrid"><div class="pcard orgeditor orgeditlist"><h3>Staff list</h3><div id="olist" class="orglist"></div><button class="sv" id="oadd">Add person</button><button class="sv" id="odel" style="background:#b42318;${ptRole()==='admin'?'':'display:none'}">Delete selected</button></div><div class="pcard orgeditor orgeditperson"><h3>Selected person</h3><div class="orgfields"><label>System ID (fixed)<input id="oid" maxlength="100" readonly title="Fixed internal ID - report history, signatures and passwords stay linked to it. Use Staff ID below for the ID shown in reports and pickers."></label><label>Reports to<select id="opar"></select></label><label>Name<input id="oname"></label><label>Designation<select id="odes"></select><button type="button" class="sv" id="odeslist" style="margin-top:4px">Edit designation list</button></label><label>Profile (group shown everywhere)<select id="oprof"></select><button type="button" class="sv" id="oproflist" style="margin-top:4px">Edit profile list</button></label><label>Skill Type<select id="oskill"><option value="">Not set</option><option>Highly Skilled</option><option>Skilled</option><option>Semi-Skilled</option><option>Un-Skilled</option></select></label><label>Staff ID (editable)<input id="odid" maxlength="40" placeholder="Shown under the name and in person pickers"></label><label>Department<input id="odept"></label><label>Phone number<input id="ophone" type="tel" inputmode="tel" placeholder="+91 98765 43210"></label><label>Date of joining<input id="ojoind" type="date" title="Any year. The person appears in attendance, wage sheets and printouts from this month onward; leave blank for a person who was always there."></label><label>Date of resignation<input id="oresign" type="date" title="First non-working day, any year. The person is listed through that month and not after it; leave blank while working."></label><label style="display:flex;align-items:center;gap:8px;grid-column:1/-1"><input id="oshow196" type="checkbox" checked style="width:18px;height:18px">Show in Organogram and summary</label><div class="orgmediafields" style="grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px"><label>Photo<input type="file" id="ophoto" accept="image/*"></label><label>Signature image<input type="file" id="osignature" accept="image/png,image/jpeg,image/webp"><button type="button" class="sv" id="osigremove">Remove signature</button></label></div></div><details class="orgeditguidance"><summary>Photo &amp; signature guidance</summary><p class="orghelp">Photo is resized to 160 x 160 and compressed before saving. Signature images are resized to fit 640 x 240 without cropping. Upload photo and signature images here; Excel imports do not fetch outside image links. A signature image is not a cryptographic digital signature and is not applied to bills or forms automatically.</p></details><div id="opreview"></div><p class="orghelp">Edits apply to the draft automatically as you type or switch people. Save &amp; sync organogram sends everything to all devices.</p></div><div class="pcard orgeditor orgeditimport"><h3>Excel / CSV import</h3><details><summary>Import instructions</summary><p class="orghelp">First sheet, header row: <b>id, parent_id, name, designation, department, phone</b> (phone, display_id and skill columns are optional; old 5-column files still work and keep existing values; skill is the Skill Type - Highly Skilled, Skilled, Semi-Skilled or Un-Skilled). Unique id for each person; parent_id is their manager's id. Only the top GA Incharge has blank parent_id. A new import replaces the whole organogram after confirmation; existing photos and signature images are retained when ids match.</p></details><input type="file" id="oimport" accept=".xlsx,.xls,.csv"><button class="sv" id="oexport">Export Excel</button><button class="sv" id="otemplate">Download CSV template</button><p id="oimportstatus" class="orghelp"></p></div><div class="pcard orgeditactions"><button class="sv" id="osave">Save &amp; sync organogram</button><button class="sv" id="oview">View saved organogram</button><p id="oerr" class="pe"></p><p class="orghelp" id="pts">${esc(ptStatus())}</p></div></div>`;
  const error=e=>$('#oerr').textContent=e.message||e;
  const DESIG_DEF75=['Project Manager','HSE lead','Front Desk Executive','Mechanical lead','Staff / Helper','Electrical lead','PE Technician lead','Plumber lead','Plumber','Petroller','Office lead','Helper','Staff'];
  const PROF_DEF75=window.PROF_DEF75=window.PROF_DEF75||['Project Manager','HSE Officer','FDE','Mechanical','Electrician','PE Technician','Plumber','Petroller','Helper']; /* r11286 item 87: shared with the attendance Designation dropdown */
  const list75=(key,def,extra)=>{const l=((ptGet()[key])||[]).slice();for(const v of (def||[]).concat(extra||[]))if(v&&!l.includes(v))l.push(v);const off=ptGet()[key+'Off']||[];return l.filter(v=>!off.includes(v))};
  const fillSel75=(id,list,val,blank)=>{const el=$('#'+id);if(!el)return;el.innerHTML=(blank?'<option value="">'+esc(blank)+'</option>':'')+list.map(v=>'<option'+(v===val?' selected':'')+'>'+esc(v)+'</option>').join('')+(val&&!list.includes(val)?'<option selected>'+esc(val)+'</option>':'');el.value=val||''};
- const applyDraft=()=>{const r=rows.find(x=>x.id===selected);if(!r)return;r.name=$('#oname').value.trim();r.designation=$('#odes').value.trim();{const v68=$('#oskill').value;if(v68)r.skill=v68;else delete r.skill;}{const v150=$('#odid').value.trim();if(v150)r.display_id=v150;else delete r.display_id;}{const v75=$('#oprof').value;if(v75)r.profile=v75;else delete r.profile;}r.department=$('#odept').value.trim();r.phone=$('#ophone').value.trim();r.parent_id=$('#opar').value;if($('#oshow196').checked)delete r.hide;else r.hide=true};
+ const applyDraft=()=>{const r=rows.find(x=>x.id===selected);if(!r)return;r.name=$('#oname').value.trim();r.designation=$('#odes').value.trim();{const v68=$('#oskill').value;if(v68)r.skill=v68;else delete r.skill;}{const v150=$('#odid').value.trim();if(v150)r.display_id=v150;else delete r.display_id;}{const v75=$('#oprof').value;if(v75)r.profile=v75;else delete r.profile;}r.department=$('#odept').value.trim();r.phone=$('#ophone').value.trim();{const vj=$('#ojoind').value;if(vj)r.joined=vj;else delete r.joined;}{const vr=$('#oresign').value;if(vr)r.resigned=vr;else delete r.resigned;}r.parent_id=$('#opar').value;if($('#oshow196').checked)delete r.hide;else r.hide=true};
  const applyCheck=()=>{const r=rows.find(x=>x.id===selected);if(!r)return true;const old={...r};applyDraft();try{orgValidate(rows);if(r.hide===true&&!r.parent_id)throw Error('The top person must stay shown in the Organogram.');$('#oerr').textContent='';return true}catch(e){Object.assign(r,old);error(e);return false}};
- const render=()=>{const r=rows.find(x=>x.id===selected)||rows[0];selected=r.id;$('#olist').innerHTML=rows.map(x=>`<button data-id="${esc(x.id)}" class="${x.id===selected?'sel':''}">${esc(x.name||x.designation||x.id)} <small>(${esc(x.display_id||x.id)})</small></button>`).join('');$$('#olist button').forEach(b=>b.onclick=()=>{if(selected!==b.dataset.id)applyCheck();selected=b.dataset.id;render()});fillSel75('odes',list75('desigList',DESIG_DEF75,rows.map(x=>x.designation)),r.designation,'');fillSel75('oprof',list75('profileList',PROF_DEF75,rows.map(x=>x.profile||'')),r.profile||'','Auto (from Designation / Department)');$('#oid').value=r.id;$('#oname').value=r.name;$('#oskill').value=r.skill||'';$('#odid').value=r.display_id||'';$('#odept').value=r.department;$('#ophone').value=r.phone||'';$('#oshow196').checked=r.hide!==true;$('#opar').innerHTML='<option value="">Top of chart</option>'+rows.filter(x=>x.id!==selected).map(x=>`<option value="${esc(x.id)}">${esc(x.name||x.designation)} (${esc(x.display_id||x.id)})</option>`).join('');$('#opar').value=r.parent_id;$('#opreview').innerHTML=r.photo?`<img src="${r.photo}" width="80" height="80" style="object-fit:cover;border-radius:50%">`:'';window.omFillFile($('#ophoto'),r.photo,r.photoFilename);window.omFillFile($('#osignature'),r.signature,r.signatureFilename);$('#osigremove').disabled=!r.signature;if(r.signature&&!(window.wfSigLocalOnly143Ids&&wfSigLocalOnly143Ids().includes(r.id)))$('#opreview').innerHTML+='<div style="margin-top:10px"><small>Signature image</small><br><img src="'+r.signature+'" alt="Signature preview" style="max-width:100%;width:240px;height:90px;object-fit:contain;background:white;border:1px solid #cfd7e3"></div>';try{const lo143=window.wfSigLocalOnly143Ids&&wfSigLocalOnly143Ids().includes(r.id),lab143=$('#osignature')&&$('#osignature').closest('label');if(lab143){lab143.style.display=lo143?'none':'';let nt143=document.getElementById('osiglocal143');if(lo143){if(!nt143&&lab143.parentNode){nt143=document.createElement('div');nt143.id='osiglocal143';nt143.className='hint';nt143.style.cssText='grid-column:1/-1';nt143.textContent='This role picks a signature image on the signing device for each action.';lab143.parentNode.insertBefore(nt143,lab143)}}else if(nt143)nt143.remove()}}catch(e){}};
- ['oname','odid','odept','ophone'].forEach(id=>{const el=$('#'+id);if(el)el.addEventListener('input',()=>{applyDraft();if(id==='oname'){const lb=document.querySelector('#olist button.sel'),r=rows.find(x=>x.id===selected);if(lb&&r)lb.innerHTML=esc(r.name||r.designation||r.id)+' <small>('+esc(r.display_id||r.id)+')</small>'}})});
+ const render=()=>{const r=rows.find(x=>x.id===selected)||rows[0];selected=r.id;$('#olist').innerHTML=rows.map(x=>`<button data-id="${esc(x.id)}" class="${x.id===selected?'sel':''}">${esc(x.name||x.designation||x.id)} <small>(${esc(x.display_id||x.id)})</small></button>`).join('');$$('#olist button').forEach(b=>b.onclick=()=>{if(selected!==b.dataset.id)applyCheck();selected=b.dataset.id;render()});fillSel75('odes',list75('desigList',DESIG_DEF75,rows.map(x=>x.designation)),r.designation,'');fillSel75('oprof',list75('profileList',PROF_DEF75,rows.map(x=>x.profile||'')),r.profile||'','Auto (from Designation / Department)');$('#oid').value=r.id;$('#oname').value=r.name;$('#oskill').value=r.skill||'';$('#odid').value=r.display_id||'';$('#odept').value=r.department;$('#ophone').value=r.phone||'';$('#ojoind').value=r.joined||'';$('#oresign').value=r.resigned||'';$('#oshow196').checked=r.hide!==true;$('#opar').innerHTML='<option value="">Top of chart</option>'+rows.filter(x=>x.id!==selected).map(x=>`<option value="${esc(x.id)}">${esc(x.name||x.designation)} (${esc(x.display_id||x.id)})</option>`).join('');$('#opar').value=r.parent_id;$('#opreview').innerHTML=r.photo?`<img src="${r.photo}" width="80" height="80" style="object-fit:cover;border-radius:50%">`:'';window.omFillFile($('#ophoto'),r.photo,r.photoFilename);window.omFillFile($('#osignature'),r.signature,r.signatureFilename);$('#osigremove').disabled=!r.signature;if(r.signature&&!(window.wfSigLocalOnly143Ids&&wfSigLocalOnly143Ids().includes(r.id)))$('#opreview').innerHTML+='<div style="margin-top:10px"><small>Signature image</small><br><img src="'+r.signature+'" alt="Signature preview" style="max-width:100%;width:240px;height:90px;object-fit:contain;background:white;border:1px solid #cfd7e3"></div>';try{const lo143=window.wfSigLocalOnly143Ids&&wfSigLocalOnly143Ids().includes(r.id),lab143=$('#osignature')&&$('#osignature').closest('label');if(lab143){lab143.style.display=lo143?'none':'';let nt143=document.getElementById('osiglocal143');if(lo143){if(!nt143&&lab143.parentNode){nt143=document.createElement('div');nt143.id='osiglocal143';nt143.className='hint';nt143.style.cssText='grid-column:1/-1';nt143.textContent='This role picks a signature image on the signing device for each action.';lab143.parentNode.insertBefore(nt143,lab143)}}else if(nt143)nt143.remove()}}catch(e){}};
+ ['oname','odid','odept','ophone','ojoind','oresign'].forEach(id=>{const el=$('#'+id);if(el)el.addEventListener('input',()=>{applyDraft();if(id==='oname'){const lb=document.querySelector('#olist button.sel'),r=rows.find(x=>x.id===selected);if(lb&&r)lb.innerHTML=esc(r.name||r.designation||r.id)+' <small>('+esc(r.display_id||r.id)+')</small>'}})});
  ['odes','oprof','oskill','opar','oshow196'].forEach(id=>{const el=$('#'+id);if(el)el.addEventListener('change',()=>{applyCheck()})});
  const editList75=(key,title,def,field)=>{applyDraft();const cur=list75(key,def,[]);const off=(ptGet()[key+'Off']||[]).slice();let renamed=false;const ov=document.createElement('div');ov.className='raView';
   ov.innerHTML=`<div class="box" style="height:auto;max-width:460px;width:94%"><div class="vh"><span class="t">${esc(title)}</span><button type="button" class="m69x" id="el75x" aria-label="Close without saving">&times;</button></div><div style="padding:14px;display:grid;gap:10px"><div id="el75rows" style="display:grid;gap:6px;max-height:40vh;overflow:auto"></div><p class="pe" id="el75err" role="alert"></p><div style="display:flex;gap:8px"><input id="el75new" placeholder="New entry" style="flex:1;padding:8px"><button type="button" class="sv" id="el75add">Add</button></div><p class="orghelp">Edit renames the entry and updates every person using it. Done saves and syncs; X or tapping outside closes without saving.</p><button type="button" class="sv" id="el75close">Done</button></div></div>`;
@@ -7790,7 +7790,19 @@ function att69Persons(){const out=[];try{const org=ptGet().org||[];
  const ancDept75=p=>{let cur=p,n=0;while(cur&&n++<60){const dd=String(cur.department||'').trim();if(dd)return dd;cur=byId75.get(String(cur.parent_id))}return ''};
  for(const p of org){if(!p||!p.name||p.hide===true)continue;
   if(keep){if(!keep.has(p.id))continue}else if(iocl(p))continue;
-  out.push({pid:String(p.id),name:p.name,desig:p.designation||p.department||'',dept:p.department||ancDept75(p),skill:p.skill||'',did:String(p.display_id||''),prof:String(p.profile||'')})}}catch(e){}return out}
+  out.push({pid:String(p.id),name:p.name,desig:p.designation||p.department||'',dept:p.department||ancDept75(p),skill:p.skill||'',did:String(p.display_id||''),prof:String(p.profile||''),joined:String(p.joined||''),resigned:String(p.resigned||'')})}}catch(e){}return out}
+/* r11315: join and resign are real dates. A stored day-of-month number from an older build still reads as a day of that month. */
+/* r11315: a member's own joining and resignation dates, read from whatever is recorded for them */
+function att69MemberDates(key){const J=[],R=[];for(const m of Object.keys(DB.att69||{})){const o=((DB.att69[m]||{}).ov||{})[key];if(!o)continue;
+ if(o.join){const s=typeof o.join==='number'?m+'-'+String(o.join).padStart(2,'0'):String(o.join).slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(s))J.push(s)}
+ if(o.resign){const s=typeof o.resign==='number'?m+'-'+String(o.resign).padStart(2,'0'):String(o.resign).slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(s))R.push(s)}}
+ J.sort();R.sort();return {join:J[0]||'',resign:R[R.length-1]||''}}
+function att69Eff(v,mk,kind){if(v==null||v===''||v===0)return{day:0};
+ if(typeof v==='number')return{day:v>0?v:0};
+ const s=String(v).slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return{day:0};
+ const first=mk+'-01',last=mk+'-'+String(att69Dim(mk)).padStart(2,'0');
+ if(kind==='join')return{day:s<first?1:(s>last?0:+s.slice(8))};
+ return{day:(s<first||s>last)?0:+s.slice(8)}}
 function att69MkRow(r,dim){const J=r.join||1,R=r.resign||0;let P=0,WO=0;const cells=[];
  for(let d=1;d<=dim;d++){let st;if(d<J)st='NJ';else if(R&&d>=R)st='RS';else if(r.wo.indexOf(d)>=0){st='WO';WO++}else{st='P';P++}cells.push({d,st})}
  const active=(R||dim)-J+1,fullP=dim-r.wo.filter(d=>d>=1&&d<=dim).length;
@@ -7798,14 +7810,18 @@ function att69MkRow(r,dim){const J=r.join||1,R=r.resign||0;let P=0,WO=0;const ce
 function att69Rows(mk){db69();const dim=att69Dim(mk),y=+mk.slice(0,4),mo=+mk.slice(5)-1,rec=att69Rec(mk);
  const sund=[];for(let d=1;d<=dim;d++)if(new Date(y,mo,d).getDay()===0)sund.push(d);
  const out=[];
- for(const p of att69Persons()){const k='p_'+p.pid,o=rec.ov[k]||{};out.push(att69MkRow({key:k,pid:p.pid,name:p.name,desig:p.desig,dept:p.dept,skill:p.skill,emp:p.did||DB.attEmp69[p.pid]||'',prof:p.prof||'',wo:o.wo||sund.slice(),join:o.join||0,resign:o.resign||0,x:false},dim))}
+ for(const p of att69Persons()){const k='p_'+p.pid;if((rec.skip||[]).indexOf(k)>=0)continue;const o=rec.ov[k]||{};const md=att69MemberDates(k);const oj=String(p.joined||'').slice(0,10),orj=String(p.resigned||'').slice(0,10);const jAuth=oj||md.join;if(jAuth&&mk<jAuth.slice(0,7))continue;const rAuth=orj||md.resign;if(rAuth&&(rAuth<=mk+'-01'||mk>rAuth.slice(0,7)))continue;const rSrc=o.resign||((orj&&orj.slice(0,7)===mk)?orj:0);const jSrc=o.join||((oj&&oj.slice(0,7)===mk)?oj:0);const jv=att69Eff(jSrc,mk,'join'),rv=att69Eff(rSrc,mk,'resign');if(oj&&oj.slice(0,7)===mk&&(+oj.slice(8)||1)>jv.day)jv.day=+oj.slice(8);out.push(att69MkRow({key:k,pid:p.pid,name:p.name,desig:p.desig,dept:p.dept,skill:p.skill,emp:p.did||DB.attEmp69[p.pid]||'',prof:p.prof||'',wo:o.wo||sund.slice(),join:jv.day,resign:rv.day,offroll:jv.off||rv.off,x:false},dim))}
  const skip=new Set(rec.skip||[]);
- for(const x of DB.attX69){if(skip.has(x.id))continue;const k='x_'+x.id,o=rec.ov[k]||{};out.push(att69MkRow({key:k,xid:x.id,name:x.name,desig:x.desig,dept:'',skill:x.skill||'',emp:x.emp||'',wo:o.wo||sund.slice(),join:o.join||0,resign:o.resign||0,x:true},dim))}
+ for(const x of DB.attX69){if(skip.has(x.id))continue;const k='x_'+x.id,o=rec.ov[k]||{};const md=att69MemberDates(k);if(md.join&&mk<md.join.slice(0,7))continue;if(md.resign&&(md.resign<=mk+'-01'))continue;const jv=att69Eff(o.join,mk,'join'),rv=att69Eff(o.resign,mk,'resign');out.push(att69MkRow({key:k,xid:x.id,name:x.name,desig:x.desig,dept:'',skill:x.skill||'',emp:x.emp||'',wo:o.wo||sund.slice(),join:jv.day,resign:rv.day,offroll:jv.off||rv.off,x:true},dim))}
  /* r11272 item 46: resigned in an earlier month = out of every later month, until the resignation is cleared */
  for(const r of out){if(att69Gone69(r.key,mk))r.gone69=true}
  const alive=out.filter(r=>!r.gone69);
  alive.sort((a,b)=>(ATT69_RANK[att69Group(a)]||50)-(ATT69_RANK[att69Group(b)]||50));return alive}
-function att69Gone69(key,mk){db69();if(!DB)return false;for(const m of Object.keys(DB.att69)){if(m<mk){const o=(DB.att69[m].ov||{})[key];if(o&&o.resign)return true}}return false}
+function att69Gone69(key,mk){db69();if(!DB)return false;const first=mk+'-01';
+ for(const m of Object.keys(DB.att69)){if(m>=mk)continue;const o=(DB.att69[m].ov||{})[key];if(!o||!o.resign)continue;
+  const s=typeof o.resign==='number'?m+'-'+String(o.resign).padStart(2,'0'):String(o.resign).slice(0,10);
+  if(s<first)return true}
+ return false}
 /* r11272 item 45: per-person designation corrections (his voice note) + helper-first classification.
    Helpers (incl. plumber/PE dept helpers) group as HLP; Mechanical->MECHANICAL (TECHNICIAN), Electrical->ELECTRICIAN. */
 const ATT69_NFIX={'K SUDHEER':'HLP','RAMA MURTHY':'HLP','MANOJ GOPE':'TECM','A SANTHOSH':'TECE','P JANARDHAN':'TECM'};
@@ -7917,7 +7933,9 @@ function attCardHtml69(mk){const dim=att69Dim(mk),y=+mk.slice(0,4),mo=+mk.slice(
   for(const cc of r.cells){const cls=cc.st==='WO'?'aW':cc.st==='NJ'?'aJ':cc.st==='RS'?'aR':'aP';
    h+=`<td class="${cls}"${cc.st==='P'||cc.st==='WO'?` data-k="${r.key}" data-d="${cc.d}"`:''}>${cc.st==='WO'?'W':cc.st==='P'?'P':'-'}</td>`}
   h+=`<td>${r.total}</td><td><button class="btn sec sm" data-e69="${r.key}">Edit</button></td></tr>`}
- h+=`</tbody></table></div><div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn org" id="ag69add">+ Add extra member</button><button class="btn sec" id="ag69reset">Reset this month</button></div></div>`;
+ const _sk69=(att69Rec(mk).skip||[]).length;
+ const _skl69=_sk69?('<p class="hint" style="margin:8px 2px" id="ag69skipn">'+_sk69+' removed this month <button class="btn sec sm" id="ag69restore">Restore</button></p>'):'';
+ h+=`</tbody></table></div>${_skl69}<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn org" id="ag69add">+ Add extra member</button><button class="btn sec" id="ag69reset">Reset this month</button></div></div>`;
  return h}
 function drawAtt69(){db69();const el=$('#tab-att');if(!el)return;const ra=R(),mk=att69mk(ra),rows=att69Rows(mk);el.innerHTML=attCardHtml69(mk);
  $('#ag69m').onchange=e=>{ra.attMonth69=e.target.value;save();drawAtt69()};
@@ -7926,40 +7944,50 @@ function drawAtt69(){db69();const el=$('#tab-att');if(!el)return;const ra=R(),mk
   if(i>=0)wo.splice(i,1);else wo.push(+td.dataset.d);o.wo=wo;save();drawAtt69()});
  $$('[data-e69]',el).forEach(b=>b.onclick=()=>att69Edit(mk,rows.find(r=>r.key===b.dataset.e69)));
  $('#ag69add').onclick=()=>att69ExtraModal(mk);
+ {const rb=$('#ag69restore');if(rb)rb.onclick=()=>{const _r69=att69Rec(mk,true);_r69.skip=[];save();drawAtt69()}}
  $('#ag69reset').onclick=()=>{if(confirm('Clear all saved attendance changes for '+A69MON[mo]+' '+y+'?')){delete DB.att69[mk];save();drawAtt69()}}}
 function att69Edit(mk,row){db69();if(!row)return;const dim=att69Dim(mk),y=mk.slice(0,4),mo=+mk.slice(5)-1,min=mk+'-01',max=mk+'-'+String(dim).padStart(2,'0');
  const rec=att69Rec(mk,true),o=rec.ov[row.key]=rec.ov[row.key]||{};
- const iso=d=>d?mk+'-'+String(d).padStart(2,'0'):'';
+ const iso=v=>{if(!v)return'';if(typeof v==='string')return v.slice(0,10);return mk+'-'+String(v).padStart(2,'0')};
  const x=row.x?DB.attX69.find(z=>z.id===row.xid):null;
  let body='';
  if(x){body+=irow69('e69name','Name',x.name)+omProfSel86('e69desig',x.desig); /* r11286 item 87 */
   body+=`<label style="display:flex;flex-direction:column;font-size:12px;gap:2px">Skill Type<select id="e69skill" style="padding:7px;font-size:14px"><option value="">-</option>${DECL68_CATS.map(c=>`<option${x.skill===c[1]?' selected':''}>${c[1]}</option>`).join('')}</select></label>`}
  body+=irow69('e69emp','Emp. Code',row.emp,'e.g. 8060733');
- body+=irow69('e69join','Joined on (blank = full month)',iso(row.join),'','date');
- body+=irow69('e69resign','Resigned on (first non-working day, blank = full month)',iso(row.resign),'','date');
+ body+=irow69('e69join','Joined on (any date, blank = full month)',iso(o.join),'','date');
+ body+=irow69('e69resign','Resigned on (first non-working day, blank = full month)',iso(o.resign),'','date');
  body+=`<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn org" id="e69save">Save</button>`;
- if(x)body+=`<button class="btn sec" id="e69skip">${(rec.skip||[]).includes(row.xid)?'Include in this month':'Remove from this month'}</button><button class="btn sec" id="e69del" style="color:#b42318">Delete member (all months)</button>`;
+ body+=`<button class="btn sec" id="e69skip">${(rec.skip||[]).includes(x?row.xid:row.key)?'Include in this month':'Remove from this month'}</button>`;
+ if(x)body+=`<button class="btn sec" id="e69del" style="color:#b42318">Delete member (all months)</button>`;
  body+=`<button class="btn sec" id="e69clear">Clear month changes</button></div>`;
  const ov=m69((row.x?'Extra member':'Team member')+' - '+row.name,body);
  ov.querySelector('#e69save').onclick=()=>{const emp=ov.querySelector('#e69emp').value.trim();
-  if(x){x.name=ov.querySelector('#e69name').value.trim()||x.name;x.desig=ov.querySelector('#e69desig').value.trim();x.skill=ov.querySelector('#e69skill').value;x.emp=emp;x.ts=Date.now()}
+  if(x){const pf69e=ov.querySelector('#e69desig').value.trim();if(!pf69e){toastWarn69('Choose the profile. Attendance, self declaration and wage all follow it.');return}}
+  if(x){x.name=ov.querySelector('#e69name').value.trim()||x.name;x.desig=ov.querySelector('#e69desig').value.trim();x.skill=ov.querySelector('#e69skill').value;if(emp)x.emp=emp;else delete x.emp;x.ts=Date.now()}
   else DB.attEmp69[row.pid]=emp;
   const j=ov.querySelector('#e69join').value,rs=ov.querySelector('#e69resign').value;
-  const dv=v=>{if(!v)return 0;if(v<min||v>max){toast('Date must be inside '+A69MON[mo]+' '+y);return -1}return +v.slice(8)};
-  const jd=dv(j),rd=dv(rs);if(jd<0||rd<0)return;
-  o.join=jd||0;o.resign=rd||0;if(jd&&rd&&rd<=jd){toast('Resigned on must be after Joined on');return}
+  /* r11315: a real joining or resignation date is accepted for any year, inside or outside the month on screen */
+  const dv=v=>{if(!v)return'';const s=String(v).slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(s)){toast('Enter a real date, like 04-02-2025');return -1}return s};
+  const jv=dv(j),rv=dv(rs);if(jv===-1||rv===-1)return;
+  if(jv&&rv&&rv<=jv){toast('Resigned on must be after Joined on');return}
+  o.join=jv||0;o.resign=rv||0;
   save();ov.remove();drawAtt69()};
  ov.querySelector('#e69clear').onclick=()=>{delete rec.ov[row.key];save();ov.remove();drawAtt69()};
- const sk=ov.querySelector('#e69skip');if(sk)sk.onclick=()=>{rec.skip=rec.skip||[];const i=rec.skip.indexOf(row.xid);if(i>=0)rec.skip.splice(i,1);else rec.skip.push(row.xid);save();ov.remove();drawAtt69()};
+ const sk=ov.querySelector('#e69skip');if(sk)sk.onclick=()=>{rec.skip=rec.skip||[];const _sk=x?row.xid:row.key;const i=rec.skip.indexOf(_sk);if(i>=0)rec.skip.splice(i,1);else rec.skip.push(_sk);save();ov.remove();drawAtt69()};
  const del=ov.querySelector('#e69del');if(del)del.onclick=()=>{if(confirm('Delete '+x.name+' from the extra members list for all months?')){DB.attX69=DB.attX69.filter(z=>z.id!==row.xid);DB.attX69del=DB.attX69del||{};DB.attX69del[row.xid]=Date.now();save();ov.remove();drawAtt69()}}}
+function toastWarn69(t){toast(t);try{$('#toast').classList.add('warn')}catch(e){}}
 function att69ExtraModal(mk){db69();const body=irow69('x69name','Name','')+omProfSel86('x69desig','')+ /* r11286 item 87: designation picked from the portal Profile list */
  `<label style="display:flex;flex-direction:column;font-size:12px;gap:2px">Skill Type<select id="x69skill" style="padding:7px;font-size:14px"><option value="">-</option>${DECL68_CATS.map(c=>`<option>${c[1]}</option>`).join('')}</select></label>`+
- irow69('x69emp','Emp. Code','his ID for this person')+
+ irow69('x69emp','Emp. Code','','his ID for this person')+
  `<div class="row" style="gap:8px"><button class="btn org" id="x69save">Add member</button></div>
  <p class="hint">Extra members show in every month by default. Use Edit &gt; Remove from this month to skip one month.</p>`;
  const ov=m69('Add extra member',body,560,true); /* r11286 item 87: outside click does not close */
  ov.querySelector('#x69save').onclick=()=>{const nm=ov.querySelector('#x69name').value.trim();if(!nm){toast('Name needed');return}
-  DB.attX69.push({id:'x'+Date.now(),ts:Date.now(),name:nm,desig:ov.querySelector('#x69desig').value.trim(),skill:ov.querySelector('#x69skill').value,emp:ov.querySelector('#x69emp').value.trim()});
+  const pf69=ov.querySelector('#x69desig').value.trim();
+  if(!pf69){toastWarn69('Choose the profile. Attendance, self declaration and wage all follow it.');return}
+  const emp69=ov.querySelector('#x69emp').value.trim();const rec69={id:'x'+Date.now(),ts:Date.now(),name:nm,desig:pf69,skill:ov.querySelector('#x69skill').value};
+  if(emp69)rec69.emp=emp69;
+  DB.attX69.push(rec69);
   save();ov.remove();drawAtt69()}}
 /* ---- wage tab ---- */
 function wageCardHtml69(mk){const rows=wage69Rows(mk),mo=+mk.slice(5)-1,y=mk.slice(0,4);
@@ -9293,7 +9321,7 @@ html body #portal .pt .snd94{padding:0!important;display:inline-flex!important;a
    window.save=function(){try{bump()}catch(e){}var out=_sv.apply(this,arguments);try{schedule(1500)}catch(e){}return out};
   }
   if(typeof _sn==='function'){
-   /* r11311 item 110/D: the file-list pass now runs inside the same cycle, so a finished sync must not
+   /* r11315 item 110/D: the file-list pass now runs inside the same cycle, so a finished sync must not
       schedule another sync - that would loop forever */
    window.syncNow=function(){return _sn.apply(this,arguments)};
   }
@@ -9347,7 +9375,7 @@ html body #portal .pt .snd94{padding:0!important;display:inline-flex!important;a
   function raNoOf(ra){try{var d=db();for(var k in ((d&&d.ras)||{})){if(d.ras[k]===ra)return k}}catch(e){}try{if(ra&&ra.t&&ra.t.raNo!=null)return String(ra.t.raNo)}catch(e){}return null}
   function snap(n){var s={};curSes(n).forEach(function(f){s[String(f.id)]=1});return s}
   function redraw(){try{if(typeof drawBills==='function'&&document.getElementById('tab-bills'))drawBills()}catch(e){}try{if(typeof drawDetails==='function'&&document.getElementById('tab-details'))drawDetails()}catch(e){}}
-  /* r11311 item 110/D: one loop - every file-list trigger goes through the main sync instead of a second timer */
+  /* r11315 item 110/D: one loop - every file-list trigger goes through the main sync instead of a second timer */
   function schedule(ms){try{if(typeof scheduleSync==='function'){scheduleSync(ms||1500);return}}catch(e){}clearTimeout(dtimer);dtimer=setTimeout(sync,ms||1500)}
   try{window.__omDocsSync110=sync}catch(e){}
 
@@ -9418,7 +9446,7 @@ html body #portal .pt .snd94{padding:0!important;display:inline-flex!important;a
    busy=true;
    try{
     await migrate();
-    /* r11311 item 110/D: reuse the list the main sync just fetched - one list per cycle, not two */
+    /* r11315 item 110/D: reuse the list the main sync just fetched - one list per cycle, not two */
     var lst=(shared&&typeof shared==='object')?shared:null;
     if(!lst){lst={};try{lst=(await sApi({action:'list'})).ids||{}}catch(e){lst={}}}
     Object.keys(lst).forEach(function(k){var v=+lst[k]||0;if(v>(+UA[k]||0))UA[k]=v}); /* r11307: keep the newest version number seen */
@@ -9541,7 +9569,7 @@ html body #portal .pt .snd94{padding:0!important;display:inline-flex!important;a
   var _sv=window.save;
   if(typeof _sv==='function'&&!_sv.__om98d){var ws=function(){var out=_sv.apply(this,arguments);try{schedule(1800)}catch(e){}return out};ws.__om98d=1;window.save=ws}
   var _sn=window.syncNow;
-  /* r11311 item 110/D: the file-list pass runs inside the same sync now, so a finished sync must not
+  /* r11315 item 110/D: the file-list pass runs inside the same sync now, so a finished sync must not
      schedule another one - that was the loop that raised idle calls */
   if(typeof _sn==='function'&&!_sn.__om98d){var wn=function(){return _sn.apply(this,arguments)};wn.__om98d=1;window.syncNow=wn}
   try{window.addEventListener('online',function(){schedule(3000)})}catch(e){}
@@ -9804,5 +9832,34 @@ table.wg69 tr.tot td{height:auto}
    return false;
   };
  }catch(e){}
+})();
+</script>
+
+<script>
+/* r11315: one list per sync pass. The pipeline pass and the RA pass each asked for the same index
+   of the Sheet; the second request now reuses the answer of the first inside one pass. Any write
+   clears the stored answer, so a list after a save always goes to the Sheet. */
+(function(){
+ var memo=null,at=0;
+ function wrap(){
+  if(typeof window.sApi!=='function'||window.sApi.__l1)return;
+  var orig=window.sApi;
+  var f=function(q){
+   try{
+    if(q&&q.action==='list'){
+     var now=Date.now();
+     if(memo&&(now-at)<1500)return memo;
+     at=now;
+     memo=orig.apply(this,arguments).then(function(r){return r},function(e){memo=null;throw e});
+     return memo;
+    }
+    if(q&&(q.action==='put'||q.action==='del'))memo=null;
+   }catch(e){}
+   return orig.apply(this,arguments);
+  };
+  f.__l1=1;window.sApi=f;
+ }
+ if(window.sApi){wrap();return}
+ var t=setInterval(function(){if(window.sApi){wrap();clearInterval(t)}},100);
 })();
 </script>
