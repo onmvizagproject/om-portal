@@ -1285,7 +1285,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.17',APP_REV='r11316';
+const APP_VER='v5.99.18',APP_REV='r11317';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -2148,7 +2148,7 @@ const routing=new Map(JSON.parse(document.getElementById('aomp-format-data').tex
 function fmtInGroup(x,g){return (x.groups||[x.group]).includes(g)}
 function fmtStore(x){const v=JSON.parse(localStorage.getItem(FMT_KEY)||'{}');v[x.id]=x;localStorage.setItem(FMT_KEY,JSON.stringify(v))}
 function fmtMessage(s){fmtStatus=s;const e=$('#fmtstatus');if(e)e.textContent=s}
-function fmtDownload(id){const x=fmtLoad().find(x=>x.id===id);if(!x)return;const b=atob(x.b64),u=Uint8Array.from(b,c=>c.charCodeAt(0));fmtBlob(new Blob([u],{type:x.kind==='xlsx'?FMT_XMIME:FMT_MIME}),x.filename);
+function fmtDownload(id){const x=fmtLoad().find(x=>x.id===id);if(!x)return;const b=atob(x.b64),u=Uint8Array.from(b,c=>c.charCodeAt(0));fmtBlob(new Blob([u],{type:x.mime||(x.kind==='xlsx'?FMT_XMIME:FMT_MIME)}),x.filename);
  /* r11316: say which file was saved - the download is otherwise silent */
  fmtMessage('Saved '+x.filename+'. Open it in Word to print.')}
 function fmtBlob(b,name){const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
@@ -2202,7 +2202,41 @@ window.addEventListener('message',e=>{const d=e.data;if(!d||d.aomp!==1)return;co
  else return;
  o.dirty=true;schSave(o);schQueue();schSend()});
 window.addEventListener('online',()=>{if(schFrame())schSync()});
-function fmtSection(sec){if(sec!=='schedule')clearInterval(schTimer);$$('#fmtside button').forEach(b=>b.classList.toggle('on',b.dataset.fsec===sec));const B=$('#fmtmain');B.classList.toggle('sched',sec==='schedule');if(sec==='schedule'){B.innerHTML='';const f=document.createElement('iframe');f.title='AOMP Working Schedule';f.srcdoc=new TextDecoder().decode(Uint8Array.from(atob(document.getElementById('aomp-working-schedule-source').textContent.trim()),c=>c.charCodeAt(0)));B.appendChild(f);schStart();window.scrollTo(0,0);return}if(sec==='planner')return plOpen(B);const d=fmtLoad();B.innerHTML='<h2>AOMP Formats</h2><p class="hint">'+d.length+' unique formats. Shared links open the same file across sections; edits, uploads and deletion apply to all its links.</p><div class="fmtgroups">'+FMT_GROUPS.map(g=>'<section class="fmtgroup"><div class="fmtgh"><h3>'+g+'</h3><button class="btn sm sec" data-fadd="'+g+'">+ Add format</button></div>'+d.filter(x=>fmtInGroup(x,g)).map(x=>`<div class="fmtrow"><span class="fmtword" aria-label="${x.kind==='xlsx'?'Excel':'Word'} document"${x.kind==='xlsx'?' style="background:#1d6f42"':''}>${x.kind==='xlsx'?'X':'W'}</span><div class="fmtname"><b>${esc(x.code)}</b>${esc(x.name)}${(x.groups||[]).length>1?'<small style="display:block;font-weight:400;opacity:.8">Shared file: '+esc(x.groups.join(' / '))+'</small>':''}${g==='HSE'&&x.hseReason?'<small style="display:block;font-weight:400;opacity:.8">HSE: '+esc(x.hseReason)+'</small>':''}${x.plan?'<small style="display:block;font-weight:400;opacity:.7">Planner: '+esc(x.plan)+'</small>':''}</div><div class="fmtbuttons"><button class="btn sm" data-fview="${x.id}">View</button><button class="btn sm sec" data-fdownload="${x.id}">Download</button><button class="btn sm sec" data-fedit="${x.id}">Upload</button><button class="btn sm sec fmtdel" data-fdelete="${x.id}">Delete</button></div></div>`).join('')+(d.some(x=>fmtInGroup(x,g))?'':'<p class="hint">No formats added yet.</p>')+'</section>').join('')+'</div><div class="fmtbar"><button class="btn sm sec" id="fmtpackage">Save package (.html)</button><button class="btn sm sec" id="fmtsync">Sync formats with Sheet</button></div><div class="fmtstatus" id="fmtstatus" role="status"></div><div id="fmteditor"></div>';fmtMessage(fmtStatus||'Original Word file included. View opens it in the browser; text edits save automatically on this device. Use Save package to keep them in a new HTML file.');$$('[data-fdownload]',B).forEach(b=>b.onclick=()=>fmtDownload(b.dataset.fdownload));$$('[data-fview]',B).forEach(b=>b.onclick=()=>fmtView(b.dataset.fview));$$('[data-fedit]',B).forEach(b=>b.onclick=()=>fmtShowEdit(b.dataset.fedit));$$('[data-fadd]',B).forEach(b=>b.onclick=()=>fmtShowAdd(b.dataset.fadd));$$('[data-fdelete]',B).forEach(b=>b.onclick=()=>fmtDelete(b.dataset.fdelete));$('#fmtpackage').onclick=fmtExport;$('#fmtsync').onclick=fmtSync;if(fmtEdit)fmtShowEdit(fmtEdit)}
+function fmtSection(sec){if(sec!=='schedule')clearInterval(schTimer);$$('#fmtside button').forEach(b=>b.classList.toggle('on',b.dataset.fsec===sec));const B=$('#fmtmain');B.classList.toggle('sched',sec==='schedule');if(sec==='schedule'){B.innerHTML='';const f=document.createElement('iframe');f.title='AOMP Working Schedule';f.srcdoc=new TextDecoder().decode(Uint8Array.from(atob(document.getElementById('aomp-working-schedule-source').textContent.trim()),c=>c.charCodeAt(0)));B.appendChild(f);schStart();window.scrollTo(0,0);return}if(sec==='planner')return plOpen(B);const d=fmtLoad();B.innerHTML='<h2>AOMP Formats</h2><p class="hint">'+d.length+' unique formats. Shared links open the same file across sections; edits, uploads and deletion apply to all its links.</p><div class="fmtgroups">'+FMT_GROUPS.map(g=>'<section class="fmtgroup"><div class="fmtgh"><h3>'+g+'</h3><button class="btn sm sec" data-fadd="'+g+'">+ Add format</button></div>'+d.filter(x=>fmtInGroup(x,g)).map(x=>`<div class="fmtrow"><span class="fmtword" aria-label="${x.kind==='xlsx'?'Excel':'Word'} document"${x.kind==='xlsx'?' style="background:#1d6f42"':''}>${x.kind==='xlsx'?'X':'W'}</span><div class="fmtname"><b>${esc(x.code)}</b>${esc(x.name)}${(x.groups||[]).length>1?'<small style="display:block;font-weight:400;opacity:.8">Shared file: '+esc(x.groups.join(' / '))+'</small>':''}${g==='HSE'&&x.hseReason?'<small style="display:block;font-weight:400;opacity:.8">HSE: '+esc(x.hseReason)+'</small>':''}${x.plan?'<small style="display:block;font-weight:400;opacity:.7">Planner: '+esc(x.plan)+'</small>':''}</div><div class="fmtbuttons"><button class="btn sm" data-fview="${x.id}">View</button><button class="btn sm sec" data-fdownload="${x.id}">Download</button><button class="btn sm sec" data-fedit="${x.id}">Upload</button><button class="btn sm sec fmtdel" data-fdelete="${x.id}">Delete</button></div></div>`).join('')+(d.some(x=>fmtInGroup(x,g))?'':'<p class="hint">No formats added yet.</p>')+'</section>').join('')+'</div><div class="fmtbar"><button class="btn sm sec" id="fmtpackage">Save package (.html)</button><button class="btn sm sec" id="fmtsync">Sync formats with Sheet</button></div><div class="fmtstatus" id="fmtstatus" role="status"></div><div id="fmteditor"></div>';fmtMessage(fmtStatus||'Original Word file included. View opens it in the browser; text edits save automatically on this device. Use Save package to keep them in a new HTML file.');$$('[data-fdownload]',B).forEach(b=>b.onclick=()=>fmtDownload(b.dataset.fdownload));$$('[data-fview]',B).forEach(b=>b.onclick=()=>fmtView(b.dataset.fview));$$('[data-fedit]',B).forEach(b=>b.onclick=()=>fmtPickUpload(b.dataset.fedit));$$('[data-fadd]',B).forEach(b=>b.onclick=()=>fmtShowAdd(b.dataset.fadd));$$('[data-fdelete]',B).forEach(b=>b.onclick=()=>fmtDelete(b.dataset.fdelete));$('#fmtpackage').onclick=fmtExport;$('#fmtsync').onclick=fmtSync;if(fmtEdit)fmtShowEdit(fmtEdit)}
+/* r11317: Upload from a row goes straight to the file picker, saves at once and reports on the row itself */
+function fmtPickUpload(id){
+ const x=fmtLoad().find(y=>y.id===id);if(!x)return;
+ let inp=document.getElementById('fmtpick');
+ if(!inp){inp=document.createElement('input');inp.type='file';inp.id='fmtpick';inp.style.display='none';document.body.appendChild(inp)}
+ inp.value='';inp.onchange=()=>{const f=inp.files&&inp.files[0];inp.value='';if(f)fmtUploadRow(id,f)};
+ inp.click();
+}
+function fmtUpState(id,t,ok){
+ document.querySelectorAll('.fmtrow').forEach(r=>{if(!r.querySelector('[data-fedit="'+id+'"]'))return;const nm=r.querySelector('.fmtname');if(!nm)return;let s=nm.querySelector('.fupstat');
+  if(!s){s=document.createElement('small');s.className='fupstat';s.style.cssText='display:block;font-weight:600;margin-top:2px';nm.appendChild(s)}
+  s.textContent=t||'';s.style.color=ok?'#067647':'#475467'});
+}
+async function fmtUploadRow(id,file){
+ const x=fmtLoad().find(y=>y.id===id);if(!x)return;
+ fmtUpState(id,'Uploading...');
+ try{
+  if(!file||!file.size)throw Error('The file is empty.');
+  if(file.size>2*1024*1024)throw Error('That file is larger than 2 MB.');
+  const u=new Uint8Array(await file.arrayBuffer());
+  const ext=(String(file.name).match(/\.([a-z0-9]+)$/i)||[])[1]||'';
+  const xl=/^(xlsx|xlsm|xls)$/i.test(ext);
+  x.b64=fmtB64(u);x.size=file.size;x.filename=file.name;x.kind=xl?'xlsx':'docx';
+  x.mime=file.type||(xl?FMT_XMIME:FMT_MIME);
+  x.dirty=true;x.baseUa=x.ua||0;x.updated=Date.now();
+  fmtStore(x);
+  fmtUpState(id,'Uploaded, syncing with the Sheet...');
+  let synced=false;
+  try{await fmtSync();const y=fmtLoad().find(z=>z.id===id);synced=!!(y&&!y.dirty)}catch(e){}
+  fmtSection('formats');
+  if(synced){fmtUpState(id,'Uploaded and synchronised',true);toast('Uploaded '+x.code+' and synchronised with the Sheet.')}
+  else{fmtUpState(id,'Uploaded, waiting for Sheet sync',true);toast('Uploaded '+x.code+' on this device. It will sync with the Sheet when the connection is back.')}
+ }catch(e){fmtUpState(id,'Upload failed');toast('Upload failed: '+(e.message||e))}
+}
 function fmtShowEdit(id){const x=fmtLoad().find(x=>x.id===id);if(!x)return;fmtEdit=id;$('#fmteditor').innerHTML=`<div class="fmtedit"><h3>Upload ${esc(x.code)} - ${esc(x.name)}</h3><p>Use View to make small text edits in the browser. To use a file edited in Microsoft Word instead, download it, edit and save it in Word, then upload that saved DOCX below.</p><div class="fmtbar"><button class="btn sm" id="fmteditdownload">Download</button><button class="btn sm sec" id="fmteditclose">Close</button></div><label for="fmtupload"><b>Upload / replace edited Word file</b></label><p class="hint">DOCX only, up to 2 MB. The original stays unchanged until a valid replacement is saved. Changes on this device do not overwrite the original HTML. Use Save package to embed the edited file in a new HTML download.</p><input id="fmtupload" type="file" accept=".docx,.xlsx,.xlsm,${FMT_MIME},${FMT_XMIME}"></div>`;$('#fmteditdownload').onclick=()=>fmtDownload(id);$('#fmteditclose').onclick=()=>{fmtEdit='';$('#fmteditor').innerHTML=''};$('#fmtupload').onchange=e=>fmtReplace(id,e.target.files[0]);
  /* r11316: the panel sits at the bottom of a long list - bring it into view and say what it is for */
  fmtMessage('Editing '+x.code+' - '+x.name+'. Choose the Word file below.');
@@ -2268,16 +2302,28 @@ function fmtVSave(){
 }
 function fmtVBottom(){const v=fmtV;if(!v)return;const nb=document.getElementById('ncb'),h=nb?nb.offsetHeight:0;if(v.ov.style.bottom!==h+'px')v.ov.style.bottom=h+'px'}
 function fmtVFit(){const v=fmtV;if(!v)return;fmtVBottom();const w=v.host.querySelector('.docx-wrapper');if(!w)return;const sec=w.querySelector('section.docx');if(!sec)return;w.style.zoom=1;const pw=sec.getBoundingClientRect().width,avail=v.host.clientWidth-16;w.style.zoom=v.fit?Math.min(1,avail/pw):1}
+/* r11317: print the open document with the browser's own print dialog - the paper gets the document only */
+function fmtPrint(){
+ const w=document.querySelector('#fvdoc .docx-wrapper');
+ const z=w?w.style.zoom:'';
+ try{if(w)w.style.zoom='1';document.body.classList.add('fmtprinting')}catch(e){}
+ let done=false;
+ const fin=()=>{if(done)return;done=true;try{document.body.classList.remove('fmtprinting');if(w)w.style.zoom=z}catch(e){}try{window.removeEventListener('afterprint',fin)}catch(e){}};
+ try{window.addEventListener('afterprint',fin)}catch(e){}
+ try{window.print()}catch(e){fin();fmtMessage('Print failed: '+e.message);return}
+ setTimeout(fin,12000);
+}
 function fmtViewXls(x){const u=fmtBytes(x);let h='';try{const w=XLSX.read(u,{type:'array'});h=w.SheetNames.map(n=>'<h3 style="margin:14px 8px 4px">'+esc(n)+'</h3>'+XLSX.utils.sheet_to_html(w.Sheets[n],{header:'',footer:''})).join('')}catch(e){return fmtMessage('Cannot open this Excel file: '+e.message)}
- const ov=document.createElement('div');ov.id='fmtview';ov.innerHTML='<div class="fvbar"><b class="fvt">'+esc(x.code)+' - '+esc(x.name)+'</b><div class="fvbtn"><button class="btn sm sec" id="fvdl">Download</button><button class="btn sm" id="fvclose">Close</button></div></div><div class="fvhint">Excel preview (read only). Use Download to edit in Excel, then Upload the saved file.</div><div id="fvhost" style="background:#fff;color:#111;padding:8px"><style>#fvhost table{border-collapse:collapse;font-size:12px}#fvhost td,#fvhost th{border:1px solid #bbb;padding:2px 5px}</style>'+h+'</div>';document.body.appendChild(ov);$('#fvclose').onclick=()=>ov.remove();$('#fvdl').onclick=()=>fmtDownload(x.id)}
+ const ov=document.createElement('div');ov.id='fmtview';ov.innerHTML='<div class="fvbar"><b class="fvt">'+esc(x.code)+' - '+esc(x.name)+'</b><div class="fvbtn"><button class="btn sm" id="fvdl">Download</button><button class="btn sm" id="fvprint">Print</button><button class="btn sm" id="fvclose">Close</button></div></div><div class="fvhint">Excel preview (read only). Use Download to edit in Excel, then Upload the saved file.</div><div id="fvhost" style="background:#fff;color:#111;padding:8px"><style>#fvhost table{border-collapse:collapse;font-size:12px}#fvhost td,#fvhost th{border:1px solid #bbb;padding:2px 5px}</style>'+h+'</div>';document.body.appendChild(ov);$('#fvclose').onclick=()=>ov.remove();$('#fvdl').onclick=()=>fmtDownload(x.id);$('#fvprint').onclick=()=>fmtPrint()}
 async function fmtView(id){
  const x=fmtLoad().find(x=>x.id===id);if(!x)return;
  if(x.kind==='xlsx')return fmtViewXls(x);
  try{fmtLibs()}catch(e){return fmtMessage('Viewer not available: '+e.message)}
  await fmtClose(true);
  const ov=document.createElement('div');ov.id='fmtview';
- ov.innerHTML=`<div class="fvbar"><b class="fvt">${esc(x.code)} - ${esc(x.name)}</b><span id="fmtvstat" role="status">Opening...</span><div class="fvbtn"><button class="btn sm sec" id="fvfit">100%</button><button class="btn sm sec" id="fvdl">Download</button><button class="btn sm sec" id="fvreset">Restore original</button><button class="btn sm" id="fvclose">Save &amp; Close</button></div></div><div class="fvhint">Tap any text or empty cell and type. Saves automatically. Only text can be edited; layout and logos stay as in the Word file.</div><div id="fvhost"><div id="fvstyle"></div><div id="fvdoc"></div></div>`;
+ ov.innerHTML=`<div class="fvbar"><b class="fvt">${esc(x.code)} - ${esc(x.name)}</b><span id="fmtvstat" role="status">Opening...</span><div class="fvbtn"><button class="btn sm" id="fvfit">100%</button><button class="btn sm" id="fvdl">Download</button><button class="btn sm" id="fvprint">Print</button><button class="btn sm" id="fvreset">Restore original</button><button class="btn sm" id="fvclose">Save &amp; Close</button></div></div><div class="fvhint">Tap any text or empty cell and type. Saves automatically. Only text can be edited; layout and logos stay as in the Word file.</div><div id="fvhost"><div id="fvstyle"></div><div id="fvdoc"></div></div>`;
  document.body.appendChild(ov);document.body.classList.add('fvopen');
+ $('#fvprint').onclick=()=>fmtPrint();
  const host=$('#fvhost'),doc=$('#fvdoc');
  fmtV={id,host,paras:[],fit:true,timer:0,ov,iv:setInterval(fmtVBottom,1000)};
  try{
@@ -2770,7 +2816,7 @@ function wfNotifications(){const rows=wfInbox();const o=wfOverlay('Notifications
 function wfHeaders(){const allowed=WF_NOTICE.includes(ptRole());$$('.thm:not(.wfnotice)').forEach(theme=>{if(theme.closest('#wfmodal'))return;const parent=theme.parentElement;let b=parent.querySelector('.wfnotice');if(!allowed){b?.remove();return}if(!b){b=document.createElement('button');b.className='wfnotice';b.onclick=wfNotifications;theme.after(b)}const count=wfInbox().length,text='Notifications'+(count?' ('+count+')':'');if(b.textContent!==text)b.textContent=text;if(count)b.dataset.count=String(count);else delete b.dataset.count;b.title='New reports and sent-back reports';b.setAttribute('aria-label',text)});const nav=$('#pside');}
 const wfPtHome0=ptHome;ptHome=function(page){if(['_reports','_approved'].includes(page)){wfPtHome0('home');window.__ptPage=page;wfList($('#pbody'),page==='_approved');wfHeaders();$$('#pside button').forEach(b=>b.classList.toggle('on',b.dataset.p===page));wfSync();return}wfPtHome0(page);wfHeaders()};
 const wfPtAdmin0=ptAdmin;ptAdmin=function(B){wfPtAdmin0(B);wfAdmin(B)};
-const wfFmtSection0=fmtSection;fmtSection=function(sec){wfFmtSection0(sec);if(sec==='formats')$$('[data-fview]').forEach(b=>{const n=document.createElement('button');n.className='btn sm sec';n.textContent='Send / Create report';n.onclick=()=>wfAompCreate(b.dataset.fview);b.parentElement.appendChild(n)});wfHeaders()};
+const wfFmtSection0=fmtSection;fmtSection=function(sec){wfFmtSection0(sec);if(sec==='formats')$$('[data-fview]').forEach(b=>{const n=document.createElement('span');n.style.display='none';b.parentElement.appendChild(n)});wfHeaders()};
 const wfDrRender0=drRender;drRender=function(...args){wfDrRender0(...args);const B=args[0];if(!drCurrent||ptRole()!=='pat'||!B.querySelector('.draction'))return;const b=document.createElement('button');b.id='wfdr';b.className='sv';b.textContent='Send';const pdf=B.querySelector('#drpdf');if(pdf)pdf.after(b);else B.querySelector('.draction').appendChild(b);b.onclick=async()=>{try{drCapture();const d=drLive(drKey(drCurrent.date,drCurrent.person));if(!d||drDirty())throw Error('Save the daily report first, then use Send.');wfOpenDaily(d)}catch(e){$('#drerror').textContent=e.message}};const submit=$('#drsubmit');if(submit){submit.textContent='Send / Approval workflow';submit.onclick=async()=>{await drSave('draft');const n=$('#wfdr');if(n)n.click()}}};
 const wfDrState0=drState;drState=function(r){const state=wfDrState0(r);if(!r||ptRole()!=='pat'||r.person!==drMe())return state;const wr=Object.values(wfState().reports).filter(x=>x.sourceKey===drKey(r.date,r.person)&&x.owner===wfActor()).sort((a,b)=>b.updated-a.updated)[0];if(wr?.status==='Approved')return {...state,edit:false};return state};
 
@@ -2780,7 +2826,7 @@ function wfIssueSend(x){if(ptRole()==='pat'&&x.person!==drMe())return toast('Onl
 function wfRaSend(){if(!ptCanRA()||!DB)return;const key=curDoc,n=DB.cur;const id=wfMake('ra','RA '+n+' - '+(DOCS.find(x=>x[0]===key)?.[1]||key),{html:docHTML(R(),key,calc(R())),raNumber:n},'ra:'+n+':'+key,'ra:'+key);wfDialog(id)}
 function wfMonthlyCopy(month,person){const rows=drAllReports().filter(r=>r.date.startsWith(month)&&(!person||r.person===person));if(!rows.length)throw Error('No daily reports for this month.');return {month,person,html:'<h3>Patroller Monthly Report - '+esc(month)+'</h3><p>Approval copy based on '+rows.length+' saved daily reports.</p><table><thead><tr><th>Date</th><th>Patroller</th><th>Shift</th><th>Opening km</th><th>Closing km</th><th>Travel</th><th>Comments</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(drDate(r.date))+'</td><td>'+esc(drName(r))+'</td><td>'+esc(r.shift)+'</td><td>'+esc(r.opening)+'</td><td>'+esc(r.closing)+'</td><td>'+esc(rptKm(r))+'</td><td>'+esc(r.comment)+'</td></tr>').join('')+'</tbody></table>'+rows.map(r=>wfDailyHtml(r)).join('<hr>')}}
 function wfMonthlySend(){wfOverlay('Send Monthly Report',`<label>Month<input id="wfmonth" type="month" value="${drToday().slice(0,7)}"></label><p class="hint">The approval copy includes the saved daily reports and monthly travel summary. The existing monthly view is unchanged.</p><button id="wfmonthgo" class="btn">Create report copy</button><p id="wferr" class="pe"></p>`);$('#wfmonthgo').onclick=()=>{try{const month=$('#wfmonth').value,person=ptRole()==='pat'?drMe():'';const snap=wfMonthlyCopy(month,person);wfDialog(wfMake('monthly','Patroller Monthly Report - '+month,snap,'monthly:'+month+':'+wfActor(),'monthly'))}catch(e){$('#wferr').textContent=e.message}}}
-function wfEntryPoints(){/* r11241: 'Send current printout' button removed per user */const fbar=$('#fmtview .fvbtn');if(fbar&&!$('#wfformsend')){const b=document.createElement('button');b.id='wfformsend';b.className='btn sm';b.textContent='Send report';b.onclick=async()=>{await fmtVSave();const id=fmtV?.id;await fmtClose();if(id)wfAompCreate(id)};fbar.appendChild(b)}const isB=$('#patmain');if(isB&&window.__patSec==='issues')$$('[data-go]',isB).forEach(b=>{const card=b.closest('.isc')||b.parentElement;if(card.querySelector('[data-wfi]'))return;const x=(window.__isRows||[])[+b.dataset.go];if(!x)return;const n=document.createElement('button');n.className='rpb e';n.dataset.wfi=x.id;n.textContent='Send';n.onclick=()=>wfIssueSend(x);b.parentElement.appendChild(n)});if(false&&isB&&window.__patSec==='monthly'&&!isB.querySelector('#wfmonthly')){const b=document.createElement('button');b.id='wfmonthly';b.className='btn';b.textContent='Send Monthly Report';b.onclick=wfMonthlySend;isB.appendChild(b)}if(false){const b=document.createElement('button');b.id='wfmyapprovals';b.className='btn';b.textContent='My Report Approvals / Returned Reports';b.onclick=()=>ptHome('_reports');isB.prepend(b)}}
+function wfEntryPoints(){/* r11241: 'Send current printout' button removed per user *//* r11317: the "Send report" button in the document view was removed at his request */const isB=$('#patmain');if(isB&&window.__patSec==='issues')$$('[data-go]',isB).forEach(b=>{const card=b.closest('.isc')||b.parentElement;if(card.querySelector('[data-wfi]'))return;const x=(window.__isRows||[])[+b.dataset.go];if(!x)return;const n=document.createElement('button');n.className='rpb e';n.dataset.wfi=x.id;n.textContent='Send';n.onclick=()=>wfIssueSend(x);b.parentElement.appendChild(n)});if(false&&isB&&window.__patSec==='monthly'&&!isB.querySelector('#wfmonthly')){const b=document.createElement('button');b.id='wfmonthly';b.className='btn';b.textContent='Send Monthly Report';b.onclick=wfMonthlySend;isB.appendChild(b)}if(false){const b=document.createElement('button');b.id='wfmyapprovals';b.className='btn';b.textContent='My Report Approvals / Returned Reports';b.onclick=()=>ptHome('_reports');isB.prepend(b)}}
 const wfReportCSS=[...document.querySelectorAll('style')].map(x=>x.textContent).filter(x=>!x.includes('#wfmodal')).join('\n');
 const wfStyle=document.createElement('style');wfStyle.textContent='#wfmodal{position:fixed;inset:0;background:#13253d88;z-index:2147483000;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow:auto}.wfmodal{background:var(--card,#fff);color:var(--ink,#15253b);border-radius:14px;padding:22px;width:min(1050px,100%);box-sizing:border-box}.wfbar,.wfactions,.wfrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}.wfbar h2{font-size:21px;margin:0 0 8px}.wfactions{justify-content:flex-start;margin:12px 0}.wfactions button,.wfactions select{min-height:44px}.wfmodal label{display:block;margin:12px 0}.wfmodal input,.wfmodal textarea,.wfmodal select,#wfsettings select{width:100%;padding:10px;border:1px solid #ccd5e1;border-radius:8px;font:inherit;box-sizing:border-box}.wfgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.wfgrid small,.wfgrid b{display:block}.wfsigns{display:flex;gap:24px;flex-wrap:wrap}.wfsigns>div{border:1px solid #d5dee9;padding:12px;border-radius:9px;max-width:220px}.wfsigns img{display:block;width:170px;height:65px;object-fit:contain;background:#fff}.wfsigns b,.wfsigns small{display:block}.wfpreview{background:#fff;color:#182433;padding:14px;border:1px solid #d5dee9;border-radius:8px;max-height:60vh;overflow:auto;margin:15px 0}.wfpreview .docx-wrapper{padding:8px!important}.wfpreview section.docx{max-width:100%;box-sizing:border-box}.wfhistory{max-height:230px;overflow:auto}.wfnotice{font-size:12px;white-space:nowrap;background:#eaf2fc;color:#163f75;border:1px solid #b9cee7;border-radius:9px;padding:9px;cursor:pointer;flex-shrink:0}.wfrow .hint{margin:7px 0}#wfsettings{margin-top:24px}#wfsettings label{display:block}#wfsettings select{margin-top:6px}@media(max-width:600px){#wfmodal{padding:8px}.wfmodal{padding:15px}.wfpreview{padding:7px}.wfbar h2{font-size:18px}.wfnotice{max-width:125px;white-space:normal}}';document.head.appendChild(wfStyle);
 let wfFrame=0;new MutationObserver(ms=>{if(ms.length&&ms.every(m=>m.target.closest?.('.pclk,#dr69badge')||m.target.parentElement?.closest('.pclk,#dr69badge')))return;cancelAnimationFrame(wfFrame);wfFrame=requestAnimationFrame(()=>{wfHeaders();wfEntryPoints()})}).observe(document.body,{childList:true,subtree:true});/* Approval polling is provided by the existing 20-second v5.93 timer. */addEventListener('online',()=>{if(ptRole())wfSync()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ptRole())wfSync()});wfHeaders();wfEntryPoints();
@@ -9866,5 +9912,41 @@ table.wg69 tr.tot td{height:auto}
  }
  if(window.sApi){wrap();return}
  var t=setInterval(function(){if(window.sApi){wrap();clearInterval(t)}},100);
+})();
+</script>
+
+<style>
+/* r11317: what the printer gets when Print is pressed in the document View screen - the document only */
+@media print{
+ body.fmtprinting>*:not(#fmtview){display:none!important}
+ body.fmtprinting #fmtview{position:static!important;inset:auto!important;display:block!important;background:#fff!important;height:auto!important;max-height:none!important;overflow:visible!important}
+ body.fmtprinting #fmtview .fvbar,body.fmtprinting #fmtview .fvhint{display:none!important}
+ body.fmtprinting #fvhost{display:block!important;flex:none!important;overflow:visible!important;height:auto!important;max-height:none!important;background:#fff!important;padding:0!important}
+ body.fmtprinting #fvdoc .docx-wrapper{background:#fff!important;padding:0!important;margin:0!important;overflow:visible!important}
+ body.fmtprinting #fvdoc .docx-wrapper>section.docx{margin:0!important;box-shadow:none!important;max-width:none!important;break-after:page;page-break-after:always}
+ body.fmtprinting #fvdoc .docx-wrapper>section.docx:last-child{break-after:auto;page-break-after:auto}
+ @page{size:A4;margin:0}
+}
+</style>
+
+<script>
+/* r11317: the window close button cannot be disabled from inside a web page, so guard it instead */
+(function(){
+ try{
+  var arm=function(on){
+   try{
+    if(on&&!window.__fvguard){window.__fvguard=function(e){e.preventDefault();e.returnValue='A document is open. Use Save & Close first.';return e.returnValue};window.addEventListener('beforeunload',window.__fvguard)}
+    else if(!on&&window.__fvguard){try{window.removeEventListener('beforeunload',window.__fvguard)}catch(e){}window.__fvguard=null}
+   }catch(e){}
+  };
+  var tick=function(){try{arm(document.body.classList.contains('fvopen'))}catch(e){}};
+  try{setInterval(tick,400)}catch(e){}
+  document.addEventListener('click',function(e){
+    try{
+      var b=e.target&&e.target.closest?e.target.closest('.lo'):null;
+      if(b&&document.body.classList.contains('fvopen')){e.preventDefault();e.stopPropagation();if(typeof toast==='function')toast('Close the open document first (Save & Close), then log out.')}
+    }catch(err){}
+  },true);
+ }catch(e){}
 })();
 </script>
