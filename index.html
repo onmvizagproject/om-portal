@@ -1285,7 +1285,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.20',APP_REV='r11319';
+const APP_VER='v5.99.21',APP_REV='r11320';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -2335,6 +2335,7 @@ function fmtPrint(){
   document.querySelectorAll('#fmtview table').forEach(e=>{const r=e.getBoundingClientRect();if(r.width>cw)cw=r.width});
   if(!cw)cw=w.scrollWidth||w.getBoundingClientRect().width||0;
   if(cw>PRINTW)zz=Math.max(0.5,Math.round(PRINTW/cw*1000)/1000);
+  if(fmtBandSrc&&zz>0.87)zz=0.87;
  }catch(e){}
  try{
   document.querySelectorAll('#fmtview table').forEach(t=>{
@@ -2350,15 +2351,65 @@ function fmtPrint(){
   });
  }catch(e){}
  const tab=fmtPpWrap();
+ try{
+  const tf=tab&&tab.querySelector('tfoot>tr>td');
+  if(tf&&fmtBandSrc)tf.classList.add('hasband');
+  document.querySelectorAll('#ppband').forEach(n=>n.remove());
+  if(fmtBandSrc){
+   const bd=document.createElement('div');bd.id='ppband';
+   const im=document.createElement('img');im.src=fmtBandSrc;im.alt='';
+   bd.appendChild(im);document.getElementById('fmtview').appendChild(bd);
+  }
+ }catch(e){}
  try{if(w)w.style.zoom=String(zz);document.body.classList.add('fmtprinting')}catch(e){}
  let done=false;
- const fin=()=>{if(done)return;done=true;try{document.body.classList.remove('fmtprinting');if(w)w.style.zoom=z;fmtPpUnwrap()}catch(e){}try{window.removeEventListener('afterprint',fin)}catch(e){}};
+ const fin=()=>{if(done)return;done=true;try{document.body.classList.remove('fmtprinting');if(w)w.style.zoom=z;document.querySelectorAll('#ppband').forEach(n=>n.remove());fmtPpUnwrap()}catch(e){}try{window.removeEventListener('afterprint',fin)}catch(e){}};
  try{window.addEventListener('afterprint',fin)}catch(e){}
  try{window.print()}catch(e){fin();fmtMessage('Print failed: '+e.message);return}
  setTimeout(fin,12000);
 }
 function fmtViewXls(x){const u=fmtBytes(x);let h='';try{const w=XLSX.read(u,{type:'array'});h=w.SheetNames.map(n=>'<h3 style="margin:14px 8px 4px">'+esc(n)+'</h3>'+XLSX.utils.sheet_to_html(w.Sheets[n],{header:'',footer:''})).join('')}catch(e){return fmtMessage('Cannot open this Excel file: '+e.message)}
  const ov=document.createElement('div');ov.id='fmtview';ov.innerHTML='<div class="fvbar"><b class="fvt">'+esc(x.code)+' - '+esc(x.name)+'</b><div class="fvbtn"><button class="btn sm" id="fvdl">Download</button><button class="btn sm" id="fvprint">Print</button><button class="btn sm" id="fvclose">Close</button></div></div><div class="fvhint">Excel preview (read only). Use Download to edit in Excel, then Upload the saved file.</div><div id="fvhost" style="background:#fff;color:#111;padding:8px"><style>#fvhost table{border-collapse:collapse;font-size:12px}#fvhost td,#fvhost th{border:1px solid #bbb;padding:2px 5px}</style>'+h+'</div>';document.body.appendChild(ov);$('#fvclose').onclick=()=>ov.remove();$('#fvdl').onclick=()=>fmtDownload(x.id);$('#fvprint').onclick=()=>fmtPrint()}
+/* r11320: the green footer band that each Word format carries in its own footer part, drawn at the bottom of every page */
+let fmtBandSrc=null;
+async function fmtBandFind(x){
+ try{
+  if(x.kind==='xlsx')return null;
+  const z=await JSZip.loadAsync(fmtBytes(x));
+  const feet=Object.keys(z.files).filter(n=>/^word\/footer\d*\.xml$/.test(n));
+  for(const f of feet){
+   const rp=f.replace(/^word\//,'word/_rels/')+'.rels';
+   if(!z.file(rp))continue;
+   const rels=await z.file(rp).async('string');
+   const m=rels.match(/Target="([^"]*media\/[^"]+)"/i);
+   if(!m)continue;
+   let p=m[1].replace(/^\.\.\//,'').replace(/^\//,'');
+   if(!/^word\//.test(p))p='word/'+p;
+   const mf=z.file(p);if(!mf)continue;
+   const b64=await mf.async('base64');
+   const ext=((p.match(/\.([a-z0-9]+)$/i)||[])[1]||'jpeg').toLowerCase();
+   return 'data:image/'+(ext==='jpg'?'jpeg':ext)+';base64,'+b64;
+  }
+ }catch(e){}
+ return null;
+}
+function fmtBandPaint(){
+ try{
+  const host=document.getElementById('fvhost');if(!host)return;
+  host.querySelectorAll('img.fvband').forEach(n=>n.remove());
+  if(!fmtBandSrc)return;
+  const wrap=host.querySelector('.docx-wrapper');if(!wrap)return;
+  wrap.style.position='relative';
+  const secW=794,PAGEH=Math.round(secW*297/210),BH=Math.round(secW*10.5/210);
+  const pages=Math.max(1,Math.ceil(wrap.scrollHeight/PAGEH));
+  for(let i=0;i<pages;i++){
+   const im=document.createElement('img');
+   im.className='fvband';im.src=fmtBandSrc;im.alt='';
+   im.style.cssText='position:absolute;left:0;width:100%;height:'+BH+'px;top:'+((i+1)*PAGEH-BH)+'px;pointer-events:none;z-index:2';
+   wrap.appendChild(im);
+  }
+ }catch(e){}
+}
 async function fmtView(id){
  const x=fmtLoad().find(x=>x.id===id);if(!x)return;
  if(x.kind==='xlsx')return fmtViewXls(x);
@@ -2377,6 +2428,10 @@ async function fmtView(id){
   const same=xp.length===rp.length;let ed=0;
   rp.forEach((el,i)=>{const o=same?fmtXmlText(xp[i]):null,t=fmtNorm(el.textContent),ok=same&&fmtNorm(o)===t;fmtV.paras.push({el,i:ok?i:-1,snap:t,xml:o});if(ok){el.contentEditable='true';el.spellcheck=false;el.classList.add('fved');ed++}});
   fmtV.editable=ed;
+  try{
+   fmtBandSrc=await fmtBandFind(x);
+   /* the band stays where the file puts it on screen; on paper it is repeated on every page */
+  }catch(e){}
   const blockFmt=e=>{if(/^(insertParagraph|insertLineBreak|insertFromDrop|insertReplacementText|insertFromYank)$/.test(e.inputType)||/^format/.test(e.inputType))e.preventDefault()};
   doc.addEventListener('beforeinput',blockFmt);
   doc.addEventListener('paste',e=>{const el=e.target.closest&&e.target.closest('.fved');if(!el)return;e.preventDefault();const t=(e.clipboardData.getData('text/plain')||'').replace(/[\r\n]+/g,' ');if(t)document.execCommand('insertText',false,t)});
@@ -9970,7 +10025,11 @@ table.wg69 tr.tot td{height:auto}
  body.fmtprinting #fvdoc .docx-wrapper,body.fmtprinting #fvhost{background:#fff!important;padding:0!important;margin:0!important;overflow:visible!important}
  body.fmtprinting #pptab{width:100%!important;border-collapse:collapse!important;table-layout:fixed!important}
  body.fmtprinting #pptab>thead>tr>td{height:12mm;padding:0!important;border:0!important;line-height:0}
- body.fmtprinting #pptab>tfoot>tr>td{height:12mm;padding:0!important;border:0!important;line-height:0}
+ body.fmtprinting #pptab>tfoot>tr>td{height:12mm;padding:0 10mm!important;border:0!important;line-height:0;vertical-align:top}
+ body.fmtprinting #pptab>tfoot>tr>td.hasband{height:22.5mm}
+ body.fmtprinting #ppband{position:fixed;left:10mm;bottom:12mm;width:190mm;height:10.5mm;z-index:9}
+ body.fmtprinting #ppband img{display:block;width:100%;height:100%;object-fit:fill}
+ body.fmtprinting img.fvband{display:none!important}
  body.fmtprinting #pptab>tbody>tr>td{padding:0 10mm!important;border:0!important;vertical-align:top!important}
  body.fmtprinting #pptab tr{break-inside:auto!important;page-break-inside:auto!important}
  body.fmtprinting #pptab thead{display:table-header-group!important}
