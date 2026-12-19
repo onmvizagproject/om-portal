@@ -1285,7 +1285,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.27',APP_REV='r11326';
+const APP_VER='v5.99.28',APP_REV='r11327';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -10430,4 +10430,142 @@ try{
   try{if(window.__fmtSec==='planner')fmtPpPageClear()}catch(e){}
  });
 }catch(e){}
+</script>
+<script>
+/* r11327: the Printouts row now reads the same way for all three pairs. The plain button acts on the
+   documents ticked in the grid, the "... All" button on every document of the bill.
+   View / View All already worked that way; Print now prints what is ticked instead of the document open
+   in the preview, Print All prints every document, and Share / Share All are new: they build the same
+   printouts as one PDF and hand it to the device's share sheet (or save it when the device cannot share).
+   Select All is now a button of the same shape as the rest of the row instead of a plain checkbox. */
+(function(){
+ try{
+  if(window.__om11327)return; window.__om11327=1;
+  var st=document.createElement('style');st.id='om11327css';
+  st.textContent=
+   '#tab-docs .card>h3.ph56 .pvbtns{flex-wrap:wrap;justify-content:flex-end}'+
+   '#tab-docs .pvbtns .pvbrk{display:none}'+
+   '#tab-docs .pvbtns .btn.sm{white-space:nowrap}'+
+   '@media(max-width:700px){#tab-docs .card>h3.ph56 .pvbtns{justify-content:flex-start;gap:6px}'+
+   '#tab-docs .pvbtns .pvbrk{display:block;flex-basis:100%;height:0;margin:0}'+
+   '#tab-docs .pvbtns .btn.sm{padding:6px 9px;font-size:12px}}';
+  document.head.appendChild(st);
+  function allKeys(){
+   try{var list=docsFor69(R()).map(function(d){return d[0]});if(list.length)return list}catch(e){}
+   return DOCS.map(function(d){return d[0]});
+  }
+  function ticked(){return allKeys().filter(function(k){return sel.has(k)})}
+  function docName(k){var d=DOCS.filter(function(x){return x[0]===k})[0];return (d&&d[1])||k}
+  async function buildPdf(keys){
+   var ra=R(),parts=[];
+   for(var i=0;i<keys.length;i++){
+    try{parts.push(await b120Pdf(ra,keys[i]))}catch(e){}
+   }
+   if(!parts.length)return null;
+   var scans=[];
+   try{
+    if(keys.indexOf('inv')>=0&&keys.length>1&&raDocsOf(ra).ses.length){
+     var up=await raSesPrintHTML(ra);
+     if(up){var tmp=document.createElement('div');tmp.innerHTML=up;
+      scans=[].slice.call(tmp.querySelectorAll('img')).map(function(im){return im.src}).filter(function(src){return /^data:image\/jpe?g/i.test(src)});}
+    }
+   }catch(e){}
+   var pdf=await PDFLib.PDFDocument.create();
+   for(var j=0;j<parts.length;j++){
+    var src=await PDFLib.PDFDocument.load(parts[j]);
+    var pages=await pdf.copyPages(src,src.getPageIndices());
+    pages.forEach(function(pg){pdf.addPage(pg)});
+   }
+   for(var m=0;m<scans.length;m++){
+    try{
+     var bin=atob(scans[m].split(',')[1]),u8=new Uint8Array(bin.length);
+     for(var b=0;b<bin.length;b++)u8[b]=bin.charCodeAt(b);
+     var img=await pdf.embedJpg(u8),pw=841.89,ph=595.28,page=pdf.addPage([pw,ph]);
+     var sc=Math.min(pw/img.width,ph/img.height);
+     page.drawImage(img,{x:(pw-img.width*sc)/2,y:(ph-img.height*sc)/2,width:img.width*sc,height:img.height*sc});
+    }catch(e){}
+   }
+   return {bytes:new Uint8Array(await pdf.save()),ra:ra};
+  }
+  var busy=false;
+  function shareDocs(keys){
+   if(!keys.length){try{toast('Tick at least one document')}catch(e){}return}
+   if(!window.omHasSes101()){window.omMsg101('Please enter SES number first');return}
+   if(busy){try{toast('Still preparing the last share. Please wait.')}catch(e){}return}
+   busy=true;
+   var one=keys.length===1;
+   try{toast('Preparing '+(one?docName(keys[0]):keys.length+' documents')+' to share...')}catch(e){}
+   (async function(){
+    try{
+     var out=await buildPdf(keys);
+     if(!out){try{toast('Could not prepare these documents. Try Print instead.')}catch(e){}return}
+     var name=('RA '+String((out.ra.t||{}).raNo||'')+' '+(one?docName(keys[0]):'Printouts')).replace(/[\\/:*?"<>|]+/g,'_').slice(0,120)+'.pdf';
+     var file=new File([out.bytes],name,{type:'application/pdf'});
+     var save=function(){try{fmtBlob(file,file.name);toast('Saved '+file.name+'. Share it from Files.')}catch(e){}};
+     try{
+      if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+       await navigator.share({files:[file],title:name.replace(/\.pdf$/,'')});
+       try{toast('Shared')}catch(e){}
+      }else save();
+     }catch(e){if(e&&e.name==='AbortError')return;save()}
+    }catch(e){try{toast('Could not prepare these documents. Try Print instead.')}catch(e){}}
+    finally{busy=false}
+   })();
+  }
+  function wire(){
+   try{
+    var bar=document.querySelector('#tab-docs .pvbtns');if(!bar)return;
+    var pOne=bar.querySelector('#pOne'),pSel=bar.querySelector('#pSel'),vOne=bar.querySelector('#vOne'),vAll=bar.querySelector('#vAll');
+    var sBtn=bar.querySelector('#sAllBtn');
+    if(!sBtn){
+     sBtn=document.createElement('button');sBtn.type='button';sBtn.id='sAllBtn';sBtn.className='btn sm';
+     bar.insertBefore(sBtn,bar.firstChild);
+    }
+    if(!bar.querySelector('#shOne')){
+     var sOne=document.createElement('button');sOne.type='button';sOne.id='shOne';sOne.className='btn sm';sOne.textContent='Share';
+     var sAll=document.createElement('button');sAll.type='button';sAll.id='shAll';sAll.className='btn sm';sAll.textContent='Share All';
+     bar.appendChild(sOne);bar.appendChild(sAll);
+    }
+    ['vOne','vAll','shOne','shAll'].forEach(function(id){var b=bar.querySelector('#'+id);if(b)b.className='btn sm'});
+    var brk=bar.querySelector('.pvbrk');
+    if(!brk){brk=document.createElement('span');brk.className='pvbrk';bar.insertBefore(brk,pOne||null)}
+    var lab=bar.parentElement?bar.parentElement.querySelector('label.sal'):null;
+    if(lab)lab.style.display='none';
+    var list=allKeys(),on=list.length>0&&list.every(function(k){return sel.has(k)});
+    sBtn.textContent=on?'Clear All':'Select All';
+    sBtn.setAttribute('aria-pressed',on?'true':'false');
+    sBtn.onclick=function(){
+     var l=allKeys(),wasOn=l.length>0&&l.every(function(k){return sel.has(k)});
+     sel=wasOn?new Set():new Set(l);
+     var cb=document.getElementById('sAll');if(cb)cb.checked=!wasOn;
+     try{showDoc(curDoc)}catch(e){}
+     setTimeout(wire,0);
+    };
+    if(vOne)vOne.onclick=function(){
+     var keys=ticked();
+     if(!keys.length){try{toast('Tick at least one document')}catch(e){}return}
+     window.omViewSheets101(keys);
+    };
+    if(vAll)vAll.onclick=function(){window.omViewSheets101(allKeys())};
+    if(pOne)pOne.onclick=function(){
+     if(!window.omHasSes101()){window.omMsg101('Please enter SES number first');return}
+     printDocs(ticked());
+    };
+    if(pSel)pSel.onclick=function(){
+     if(!window.omHasSes101()){window.omMsg101('Please enter SES number first');return}
+     printDocs(allKeys());
+    };
+    bar.querySelector('#shOne').onclick=function(){shareDocs(ticked())};
+    bar.querySelector('#shAll').onclick=function(){shareDocs(allKeys())};
+   }catch(e){}
+  }
+  window.omWire11327=wire;
+  var d=window.drawDocs;
+  if(typeof d==='function'){
+   window.drawDocs=function(){var out=d.apply(this,arguments);wire();return out};
+   try{drawDocs=window.drawDocs}catch(e){}
+  }
+  setTimeout(wire,400);
+ }catch(e){}
+})();
 </script>
