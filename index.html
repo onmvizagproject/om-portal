@@ -1285,7 +1285,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.26',APP_REV='r11325';
+const APP_VER='v5.99.27',APP_REV='r11326';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -2596,10 +2596,10 @@ function plTable(s){
  return html}
 function plOpen(B){
  const draw=()=>{const o=plLoad(),can=plCanImport();if(plSheet>=(o?o.sheets.length:0))plSheet=0;
-  const bar=`<div class="plbar">${can?'<label class="btn sm plimp" for="plfile">Import file</label><input id="plfile" type="file" accept=".xlsx,.xls,.xlsm,.csv" hidden>':''}<span class="plstat" id="plstat" role="status" ${can?'':'hidden'}>${esc(plMsg||(o?'Imported from '+o.fname+' on '+omDate84(new Date(o.imported)):'No file imported yet.'))}</span></div>`;
+  const bar=`<div class="plbar">${can?'<label class="btn sm plimp" for="plfile">Import file</label><input id="plfile" type="file" accept=".xlsx,.xls,.xlsm,.csv" hidden>':''}<span class="plstat" id="plstat" role="status" ${can?'':'hidden'}>${esc(plMsg||(o?'Imported from '+o.fname+' on '+omDate84(new Date(o.imported))+(o.pg?' | prints '+(o.pg.w>o.pg.h?'A4 landscape':'A4 portrait'):''):'No file imported yet.'))}</span></div>`;
   if(!o){B.innerHTML=bar+'<div class="pcard plempty"><h3>AOMP Planner</h3><p class="hint">Import the AOMP Excel file. Its heading and data will appear here.</p></div>'}
   else{const s=o.sheets[plSheet];B.innerHTML=bar+`<div class="plhead"><h2>${esc(plHeading(o,s))}</h2></div>`+(o.sheets.length>1?'<div class="pltabs">'+o.sheets.map((x,i)=>`<button class="${i===plSheet?'on':''}" data-pls="${i}">${esc(x.name)}</button>`).join('')+'</div>':'')+plTable(s)}
-  const inp=$('#plfile');if(inp)inp.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>8*1024*1024)throw Error('File is larger than 8 MB.');const u=new Uint8Array(await f.arrayBuffer());const wb=XLSX.read(u,{type:'array'});const n=plParse(wb,f.name);if(!await a11Import(n))return;plSheet=0;plMsg='Imported '+f.name+'. '+(a11Local().archiveUrl?'Old AOMP year stored in Drive.':'Completion marks kept.');draw()}catch(x){plMsg='Import failed: '+(x.name==='QuotaExceededError'?'browser storage is full.':x.message);draw()}};
+  const inp=$('#plfile');if(inp)inp.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>8*1024*1024)throw Error('File is larger than 8 MB.');const u=new Uint8Array(await f.arrayBuffer());const wb=XLSX.read(u,{type:'array'});const n=plParse(wb,f.name);try{n.pg=await plPageOf(u)}catch(e){}if(!await a11Import(n))return;plSheet=0;plMsg='Imported '+f.name+'. '+(a11Local().archiveUrl?'Old AOMP year stored in Drive.':'Completion marks kept.');draw()}catch(x){plMsg='Import failed: '+(x.name==='QuotaExceededError'?'browser storage is full.':x.message);draw()}};
   $$('[data-pls]',B).forEach(b=>b.onclick=()=>{plSheet=+b.dataset.pls;window.__plDept='';draw()});const pd=$('#pldept');if(pd)pd.onchange=e=>{window.__plDept=e.target.value;draw()}};
  draw();
  if(!plPulled){plPulled=true;plPull().then(ch=>{if(ch&&$('#fmtmain')&&window.__fmtSec==='planner')draw()})}}
@@ -10390,4 +10390,44 @@ async function fmtBandShared(){
  return null;
 }
 try{window.fmtBandShared=fmtBandShared}catch(e){}
+</script>
+
+<script>
+/* r11326: the AOMP planner prints on the page its own Excel file asks for. The page setup and
+   orientation are read from the file when it is imported and kept with it, so a landscape sheet
+   prints landscape and a portrait sheet prints portrait, with no setting to remember. */
+function fmtPpPageSet(w,h){
+ try{
+  var ps=document.getElementById('ppgsize');
+  if(!ps){ps=document.createElement('style');ps.id='ppgsize';document.body.appendChild(ps)}
+  ps.textContent='@page{size:'+w+'mm '+h+'mm;margin:0}';
+ }catch(e){}
+}
+function fmtPpPageClear(){try{var ps=document.getElementById('ppgsize');if(ps)ps.remove()}catch(e){}}
+async function plPageOf(u8){
+ try{
+  try{fmtLibs()}catch(e){}
+  var z=await JSZip.loadAsync(u8);
+  var f=Object.keys(z.files).filter(function(n){return /^xl\/worksheets\/sheet\d+\.xml$/.test(n)})[0];
+  var s=f?await z.file(f).async('string'):'';
+  var m=s.match(/<pageSetup[^>]*>/i);
+  var land=!!(m&&/orientation="landscape"/i.test(m[0]));
+  var ps=m&&/paperSize="(\d+)"/i.exec(m[0]);
+  var A={'9':[210,297],'8':[297,420],'11':[210,297],'1':[216,279]};
+  var wh=A[ps?ps[1]:'9']||[210,297];
+  return land?{w:wh[1],h:wh[0],land:true}:{w:wh[0],h:wh[1],land:false};
+ }catch(e){return {w:210,h:297,land:false}}
+}
+try{
+ window.addEventListener('beforeprint',function(){
+  try{
+   if(window.__fmtSec!=='planner')return;
+   var o=plLoad(),pg=(o&&o.pg)||{w:210,h:297};
+   fmtPpPageSet(pg.w,pg.h);
+  }catch(e){}
+ });
+ window.addEventListener('afterprint',function(){
+  try{if(window.__fmtSec==='planner')fmtPpPageClear()}catch(e){}
+ });
+}catch(e){}
 </script>
