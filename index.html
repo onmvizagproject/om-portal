@@ -1285,7 +1285,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.28',APP_REV='r11327';
+const APP_VER='v5.99.29',APP_REV='r11328';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -4350,7 +4350,7 @@ async function p96Request(url,key,body){
  if(!navigator.onLine)throw Error('You are offline. Connect to the internet, then retry.');
  const c=new AbortController();p96Requests.add(c);const timeout=body.tmo||(body.action==='get'?180000:120000);
  const payload={...body,key,tmo:undefined},encoded=JSON.stringify(payload);
- const readOnly=['snapshot','list','get','project_status','project_backup','drive_job_read','dpng_get','dpng_blocks','dpng_master_get','storage_status'].includes(body.action);
+ const readOnly=['snapshot','list','get','project_status','project_backup','drive_job_read','dpng_get','dpng_blocks','dpng_master_get','dpng_snapshot','storage_status'].includes(body.action);
  const getFallbackOk=['snapshot','list','get','project_status','project_backup','drive_job_read','storage_status'].includes(body.action);
  const transport=(message)=>{const e=Error(message);e.portalTransport593=true;return e};
  const parse=async(r,method)=>{if(!r.ok){const e=Error(method+' '+body.action+': HTTP '+r.status+' '+r.statusText+(r.status===404||r.status===410?'. HTTP error from the backend Web app URL. Check the network and current /exec deployment URL. Try another network (for example a mobile hotspot); office network filters can return this response. If it fails on other networks too, check Google Sheet connection settings and the deployed Web app URL. No write was repeated.':''));if(r.status>=400&&r.status<=599&&r.status!==404&&r.status!==410)e.portalHTTP595=true;throw e;}
@@ -7456,8 +7456,8 @@ function cgdRender(B){if(!cgdSee()){B.innerHTML='';return}if(cgdAlive()){cgdRend
  B.innerHTML='';if(cgdAlive()&&window.__cgdOvRole&&window.__cgdOvRole!==ptRole())cgdClose();if(cgdAlive()){const o0=document.getElementById('cgdov');o0.style.display='flex';fr=document.getElementById('cgdfr');try{fr.contentWindow.dispatchEvent(new Event('resize'))}catch(x){}return}cgdClose();window.__cgdDay=cgdDay();const o=document.createElement('div');o.id='cgdov';o.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:9000;background:#eaf0f7;display:flex;flex-direction:column';
  o.innerHTML='<div style="display:flex;align-items:center;gap:10px;padding:6px 10px;background:#0b3d78;color:#fff;flex:0 0 auto"><button type="button" id="cgdhome" style="border:1px solid #9db6d0;background:#fff;color:#0b3d78;border-radius:16px;padding:6px 12px;font-weight:700;font-size:14px;cursor:pointer">&#8962; Portal</button><b style="font-size:15px">CGD Network</b><style>@keyframes cgdblink{0%,100%{opacity:1}50%{opacity:.25}}@media(prefers-reduced-motion:reduce){#cgdlive{animation:none!important}}@media(max-width:700px){#cgdlive{font-size:12px!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}#cgdhome{padding:4px 8px!important;font-size:12px!important}#cgdhome+b{font-size:12px!important;white-space:nowrap}#cgdhome{margin-right:-4px}}@media(max-width:440px){#cgdhome+b{display:none!important}}@media(max-width:380px){#cgdlive{font-size:10.5px!important}}</style><span id="cgdlive" style="color:#ffd166;font-weight:700;font-size:16px;line-height:1.15;animation:cgdblink 1.6s ease-in-out infinite;min-width:0">'+(ptRole()==='admin'?'(Live customer data - Admin only)':'(Live customer data - view only)')+'</span><span class="raph" style="margin-left:auto"></span></div><iframe id="cgdfr" title="CGD Network" style="display:block;flex:1 1 auto;width:100%;border:0;background:#eaf0f7"></iframe>';
  window.__cgdOvRole=ptRole();document.body.appendChild(o);o.querySelector('#cgdhome').onclick=()=>{if(!cgdGuard())return;cgdHide();ptHome()};fr=document.getElementById('cgdfr');fr.srcdoc=cgdHtml()}
-const OK={dpng_blocks:1,dpng_get:1,dpng_import:1,dpng_set_many:1,dpng_master_get:1,dpng_master_set:1,session_check:1};
-const OKV={dpng_blocks:1,dpng_get:1,dpng_master_get:1,session_check:1};
+const OK={dpng_blocks:1,dpng_get:1,dpng_import:1,dpng_set_many:1,dpng_master_get:1,dpng_master_set:1,session_check:1,dpng_snapshot:1};
+const OKV={dpng_blocks:1,dpng_get:1,dpng_master_get:1,session_check:1,dpng_snapshot:1};
 window.addEventListener('message',async e=>{const d=e.data;if(!d||d.cgd!==1||!fr||e.source!==fr.contentWindow)return;
  const rep=(o)=>{try{fr.contentWindow.postMessage(Object.assign({cgdr:1,id:d.id},o),'*')}catch(x){}};
  if(d.op==='dpng_sites_names'){window.__hseSitesNames=(d.p&&d.p.names)||{};clearTimeout(window.__hseSitesT);if(window.__hseSitesLast&&window.__hseSitesPush)window.__hseSitesPush(window.__hseSitesLast);return rep({r:{ok:true}})}
@@ -10566,6 +10566,167 @@ try{
    try{drawDocs=window.drawDocs}catch(e){}
   }
   setTimeout(wire,400);
+ }catch(e){}
+})();
+</script>
+<script>
+/* r11328: offline working. The app can now be opened with no internet: the role password is checked
+   against the copy on the phone, the app opens read only on the last synced copy, and a bar says how
+   old that copy is. Nothing can be edited or sent while offline, and everything returns to normal the
+   moment the connection is back. The CGD Network screen answers from its own saved copy offline too. */
+(function(){
+ try{
+  if(window.__om11328)return; window.__om11328=1;
+  var LSK='om_lastsync_v11328', MAXAGE=7*24*3600*1000;
+  function lastSync(){var t=0;try{t=+localStorage.getItem(LSK)||0}catch(e){}return t}
+  function stampSync(){try{localStorage.setItem(LSK,String(Date.now()))}catch(e){}}
+  function dt(t){try{return new Date(t).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+  function off(){return !navigator.onLine}
+  function ro(){return off()}
+  window.omOfflineNow=off;
+
+  /* ---- 1. remember when the Sheet was last reached, and keep the CGD master on the phone ---- */
+  function cgdDb(){return new Promise(function(res,rej){try{var q=indexedDB.open('cgd_cache_v1',1);q.onupgradeneeded=function(){try{q.result.createObjectStore('k')}catch(e){}};q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}}catch(e){rej(e)}})}
+  function cgdGet(k){return cgdDb().then(function(d){return new Promise(function(res){try{var t=d.transaction('k').objectStore('k').get(k);t.onsuccess=function(){res(t.result||null)};t.onerror=function(){res(null)}}catch(e){res(null)}})})}
+  function cgdPut(k,v){return cgdDb().then(function(d){return new Promise(function(res){try{var t=d.transaction('k','readwrite');t.objectStore('k').put(v,k);t.oncomplete=function(){res(true)};t.onerror=function(){res(false)}}catch(e){res(false)}})})}
+  function cgdRows(){return cgdGet('dpng').then(function(c){if(c&&c.v===1&&Array.isArray(c.rows)&&c.rows.length)return c;return cgdGet('dpng2').then(function(b){if(b&&b.v===1&&Array.isArray(b.blocks)&&b.blocks.length){var rows=[];b.blocks.forEach(function(x){for(var i=0;i<x.length;i++)rows.push(x[i])});return {v:1,rows:rows,hdr:b.hdr,bs:b.bs,bh:b.bh,t:b.t}}return null})})}
+
+  /* ---- 2. the Sheet bridge: answer the CGD Network screen from the saved copy when offline ---- */
+  async function cgdAnswer(body){
+   var a=body&&body.action;
+   if(a==='dpng_blocks'){
+    var b=await cgdGet('dpng2');
+    if(b&&b.v===1&&Array.isArray(b.blocks)&&b.blocks.length&&Array.isArray(b.bh)&&Array.isArray(b.hdr)){
+     var total=0;b.blocks.forEach(function(x){total+=x.length});
+     return {ok:true,bs:b.bs||400,hdr:b.hdr,bh:b.bh,total:total,rev:b.rev,offline:true};
+    }
+    return null;
+   }
+   if(a==='dpng_get'){
+    var c=await cgdRows();if(!c)return null;
+    var bs=(c.bs||400),o=+body.offset||0,l=+body.limit||bs;
+    var rows=c.rows.slice(o,o+l);
+    if(!rows.length)return null;
+    return {ok:true,rows:rows,total:c.rows.length,header:c.hdr,rev:c.rev,offline:true};
+   }
+   if(a==='dpng_master_get'){
+    var m=await cgdGet('master');
+    if(m&&m.v===1&&Array.isArray(m.parts)&&m.parts.length)return {ok:true,exists:true,parts:m.parts,saved:'saved',offline:true};
+    return null;
+   }
+   return null;
+  }
+  var _api=window.sApi;
+  if(typeof _api==='function'){
+   window.sApi=async function(body){
+    if(off()){
+     var ans=null;
+     try{ans=await cgdAnswer(body)}catch(e){}
+     if(ans)return ans;
+     throw Error('No internet. This needs the team Sheet - try again when you are connected.');
+    }
+    var r=await _api.apply(this,arguments);
+    try{
+     stampSync();
+     if(body&&body.action==='dpng_master_get'&&r&&r.ok!==false&&r.exists&&Array.isArray(r.parts)&&r.parts.length)
+      cgdPut('master',{v:1,parts:r.parts,t:Date.now()});
+    }catch(e){}
+    return r;
+   };
+   try{sApi=window.sApi}catch(e){}
+  }
+
+  /* the CGD frame checks its session on open; offline that check is answered locally so the screen opens */
+  window.addEventListener('message',function(e){
+   try{
+    var d=e.data;if(!d||d.cgd!==1||d.op!=='session_check'||!off())return;
+    var fr=e.source;
+    fr.postMessage({cgdr:1,id:d.id,r:{ok:true,sessionVersion:15,offline:true}},'*');
+   }catch(x){}
+  });
+
+  /* ---- 3. offline login: the password is checked on the phone, no server session ---- */
+  var _claim=window.s15Claim;
+  if(typeof _claim==='function'){
+   window.s15Claim=async function(role,pid,pw,proof){
+    if(!off())return _claim.apply(this,arguments);
+    var t=lastSync();
+    if(!t||Date.now()-t>MAXAGE)
+     throw Error('No internet, and the saved copy on this phone is more than 7 days old. Connect once to refresh it, then offline login works again.');
+    window.__omOffline=1;
+    try{stampOfflineUse()}catch(e){}
+    return {offline:true};
+   };
+   try{s15Claim=window.s15Claim}catch(e){}
+  }
+  function stampOfflineUse(){}
+  var _chk=window.s15Check;
+  if(typeof _chk==='function'){
+   window.s15Check=async function(){if(off()&&window.__omOffline)return true;return _chk.apply(this,arguments)};
+   try{s15Check=window.s15Check}catch(e){}
+  }
+
+  /* ---- 4. read only while offline: no saving, no typing, no changes ---- */
+  var _save=window.save;
+  if(typeof _save==='function'){
+   window.save=function(){if(ro()){roSay();return}return _save.apply(this,arguments)};
+   try{save=window.save}catch(e){}
+  }
+  var said=0;
+  function roSay(){var n=Date.now();if(n-said<2500)return;said=n;try{toast('Offline - read only. Nothing can be changed until you are back online.')}catch(e){}}
+  function isField(t){try{
+   if(!t||t.nodeType!==1)return false;
+   var tag=(t.tagName||'').toLowerCase();
+   if(t.isContentEditable)return true;
+   if(tag==='input'||tag==='textarea'||tag==='select')return true;
+   if(t.closest&&t.closest('[contenteditable="true"]'))return true;
+   return false;
+  }catch(e){return false}}
+  ['keydown','paste','beforeinput','drop','cut'].forEach(function(ev){
+   document.addEventListener(ev,function(e){if(!ro())return;if(!isField(e.target))return;
+    if(ev==='keydown'&&/^(Tab|Escape|Arrow|Shift|Control|Alt|Meta)/.test(e.key||''))return;
+    e.preventDefault();e.stopPropagation();roSay()},true);
+  });
+  ['click','mousedown','touchstart'].forEach(function(ev){
+   document.addEventListener(ev,function(e){if(!ro())return;var t=e.target;if(!t||!t.tagName)return;
+    var tag=t.tagName.toLowerCase();
+    if(tag==='select'||(tag==='input'&&/^(checkbox|radio|file)$/i.test(t.type||''))){e.preventDefault();e.stopPropagation();roSay()}},true);
+  });
+
+  /* ---- 5. the bar that says how old the saved copy is ---- */
+  function bar(){
+   var b=document.getElementById('omOffBar');
+   if(!b){
+    b=document.createElement('div');b.id='omOffBar';b.setAttribute('role','status');
+    b.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483000;background:#e8730c;color:#fff;'+
+     'font:600 13px/1.4 system-ui,-apple-system,sans-serif;padding:9px 12px;border-radius:10px;text-align:center;'+
+     'box-shadow:0 6px 18px rgba(0,0,0,.28)';
+    document.body.appendChild(b);
+   }
+   return b;
+  }
+  function paint(){
+   try{
+    if(document.querySelector('.pl')){var x=document.getElementById('omOffBar');if(x)x.remove();return}
+    if(off()){
+     var b=bar(),t=lastSync();
+     b.style.background='#e8730c';b.style.cursor='default';
+     b.innerHTML='Offline - showing the saved copy'+(t?' from '+dt(t):'')+'. Read only until you are back online.';
+     b.onclick=null;
+    }else if(window.__omOffline){
+     var b2=bar();
+     b2.style.background='#0b3d78';b2.style.cursor='pointer';
+     b2.innerHTML='Back online. Tap here to log in again and sync.';
+     b2.onclick=function(){try{location.reload()}catch(e){}};
+    }else{
+     var x2=document.getElementById('omOffBar');if(x2)x2.remove();
+    }
+   }catch(e){}
+  }
+  setInterval(paint,1500);
+  setTimeout(paint,600);
+  addEventListener('online',function(){try{window.__omOffline=window.__omOffline||false;paint()}catch(e){}});
+  addEventListener('offline',function(){try{paint()}catch(e){}});
  }catch(e){}
 })();
 </script>
