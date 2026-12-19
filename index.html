@@ -1285,7 +1285,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.24',APP_REV='r11323';
+const APP_VER='v5.99.25',APP_REV='r11324';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -2435,6 +2435,8 @@ async function fmtView(id){
   fmtV.editable=ed;
   try{
    fmtBandSrc=await fmtBandFind(x);
+   /* r11324: a format whose own footer carries no band picture still gets the band the others carry */
+   if(!fmtBandSrc)fmtBandSrc=await fmtBandShared();
    /* r11321: the viewer has no page boxes, so the band is not drawn on screen; it prints on every page instead */
    if(fmtBandSrc){const pay=(fmtBandSrc.split(',')[1]||'');doc.querySelectorAll('img').forEach(im=>{try{if((im.src.split(',')[1]||'')===pay)im.style.display='none'}catch(e){}})}
   }catch(e){}
@@ -10324,4 +10326,28 @@ function fmtVPage(){
  }catch(e){}
 }
 try{window.fmtVPage=fmtVPage}catch(e){}
+</script>
+
+<script>
+/* r11324: the green band picture the Word formats carry in their footer parts. A format that has none
+   of its own (an older file, or one uploaded later) uses this same picture, so every printed page
+   ends the same way. The picture is read out of the formats already installed - nothing is invented
+   and nothing is added to the package - and kept on the device so it is read only once. */
+async function fmtBandShared(){
+ try{
+  var k='om_band_shared_v1';
+  try{var c=localStorage.getItem(k);if(c&&c.length>2000)return c}catch(e){}
+  var list=fmtLoad()||[];
+  for(var i=0;i<list.length;i++){
+   var f=list[i];
+   if(f.kind==='xlsx')continue;
+   try{
+    var b=await fmtBandFind(f);
+    if(b&&b.length>2000){try{localStorage.setItem(k,b)}catch(e){}return b}
+   }catch(e){}
+  }
+ }catch(e){}
+ return null;
+}
+try{window.fmtBandShared=fmtBandShared}catch(e){}
 </script>
