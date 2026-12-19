@@ -2301,7 +2301,7 @@ function fmtVSave(){
  });
 }
 function fmtVBottom(){const v=fmtV;if(!v)return;const nb=document.getElementById('ncb'),h=nb?nb.offsetHeight:0;if(v.ov.style.bottom!==h+'px')v.ov.style.bottom=h+'px'}
-function fmtVFit(){const v=fmtV;if(!v)return;fmtVBottom();const w=v.host.querySelector('.docx-wrapper');if(!w)return;const sec=w.querySelector('section.docx');if(!sec)return;w.style.zoom=1;const pw=sec.getBoundingClientRect().width,avail=v.host.clientWidth-16;w.style.zoom=v.fit?Math.min(1,avail/pw):1}
+function fmtVFit(){const v=fmtV;if(!v)return;fmtVBottom();const w=v.host.querySelector('.docx-wrapper');if(!w)return;const sec=w.querySelector('section.docx');if(!sec)return;w.style.zoom=1;const r=sec.getBoundingClientRect(),pw=r.width,ph=r.height,avail=v.host.clientWidth-56,availH=(v.host.clientHeight||0)-16;let z=1;if(v.fit){z=avail/pw}w.style.zoom=Math.max(0.3,Math.min(2.5,z))}
 /* r11317: print the open document with the browser's own print dialog - the paper gets the document only */
 function fmtPpWrap(){
  /* r11319: one page-sized band of white at the top and bottom of every printed sheet, without asking Chrome for page margins */
@@ -2327,6 +2327,8 @@ function fmtPrint(){
  /* r11318: one general rule for every report - fit the sheet inside the printable area, and repeat each table's heading row on every page */
  const w=document.querySelector('#fvdoc .docx-wrapper')||document.getElementById('fvhost');
  const z=w?w.style.zoom:'';
+ /* r11323: the screen now scales the page to the work area; the printer measures at 100% */
+ try{if(w)w.style.zoom='1'}catch(e){}
  const PRINTW=700; /* 185mm at 96dpi: A4 width less the 10mm side bands, with a little spare */
  let zz=1;
  try{
@@ -2442,6 +2444,7 @@ async function fmtView(id){
   doc.addEventListener('drop',e=>e.preventDefault());
   doc.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&/^[biu]$/i.test(e.key))e.preventDefault()});
   doc.addEventListener('input',()=>{fmtVStatus('Editing...');clearTimeout(fmtV.timer);fmtV.timer=setTimeout(fmtVSave,1200)});
+  try{fmtVPage()}catch(e){}
   fmtVFit();
   fmtVStatus(same?(ed+' text areas editable. Original file kept until you type.'):'View only: this file layout cannot be mapped for safe editing. Download it to edit in Word.',!same);
  }catch(err){fmtVStatus('Could not display: '+err.message+' Download the file to open it in Word.',true)}
@@ -10034,7 +10037,7 @@ table.wg69 tr.tot td{height:auto}
  body.fmtprinting #pptab>tfoot>tr>td.hasband{height:22.5mm}
  body.fmtprinting #ppband{position:fixed;left:5mm;bottom:5mm;width:200mm;height:10.5mm;z-index:9}
  body.fmtprinting #ppband img{display:block;width:100%;height:100%;object-fit:fill}
- body.fmtprinting img.fvband{display:none!important}
+ body.fmtprinting img.fvband,body.fmtprinting img.fvbandx,body.fmtprinting img.fvhdr{display:none!important}
  body.fmtprinting #pptab>tbody>tr>td{padding:0 10mm!important;border:0!important;vertical-align:top!important}
  body.fmtprinting #pptab tr{break-inside:auto!important;page-break-inside:auto!important}
  body.fmtprinting #pptab thead{display:table-header-group!important}
@@ -10229,4 +10232,96 @@ function fmtPageFit(z){
  }catch(e){return null}
 }
 try{window.fmtPageFit=fmtPageFit}catch(e){}
+</script>
+
+<script>
+/* r11323: the viewer shows the sheet the way it prints - the strip at 5 mm on every page, the green
+   band at the bottom, the content filling the space between them. Same geometry as the paper, and
+   the page is scaled up to fill the work area instead of sitting small in a grey field. */
+function fmtVPage(){
+ try{
+  var v=fmtV;if(!v)return;
+  var host=v.host,wrap=host.querySelector('.docx-wrapper');if(!wrap)return;
+  var secs=wrap.querySelectorAll('section.docx');if(!secs.length)return;
+  var PX=96/25.4,pad=5*PX,wpx=200*PX,bandH=10.5*PX;
+  var src=null,i,k;
+  for(i=0;i<secs.length&&!src;i++){
+   var h=secs[i].querySelector('header');
+   if(!h)continue;
+   var imgs=h.querySelectorAll('img');
+   for(k=0;k<imgs.length;k++){
+    var a=imgs[k];
+    if((a.naturalWidth||0)>=700&&a.naturalHeight>0&&a.naturalWidth/a.naturalHeight>=6){src=a.src;break}
+   }
+  }
+  for(i=0;i<secs.length;i++){
+   var sec=secs[i];
+   sec.style.position='relative';
+   var hh=sec.querySelector('header');
+   if(hh&&hh.style.display!=='none')hh.style.display='none';
+   sec.querySelectorAll('img.fvhdr,img.fvbandx').forEach(function(n){n.remove()});
+   if(src){
+    var hi=document.createElement('img');
+    hi.src=src;hi.className='fvhdr';hi.alt='';
+    hi.style.cssText='position:absolute;left:'+pad+'px;top:'+pad+'px;width:'+wpx+'px;height:auto;z-index:3;pointer-events:none';
+    sec.appendChild(hi);
+   }
+   if(typeof fmtBandSrc==='string'&&fmtBandSrc){
+    var bi=document.createElement('img');
+    bi.src=fmtBandSrc;bi.className='fvbandx';bi.alt='';
+    bi.style.cssText='position:absolute;left:'+pad+'px;bottom:'+pad+'px;width:'+wpx+'px;height:'+bandH+'px;z-index:3;pointer-events:none';
+    sec.appendChild(bi);
+   }
+  }
+  /* the content lives between the strip and the band, and fills it */
+  var TOP=18.5*PX,BOT=16*PX;
+  var els=null;
+  for(i=0;i<secs.length;i++){
+   var sc=secs[i];
+   sc.style.paddingTop=TOP+'px';
+   sc.style.paddingBottom=BOT+'px';
+  }
+  if(secs.length===1){
+   var art=secs[0].querySelector('article');
+   if(art){
+    var blocks=art.children,first=null,last=null;
+    for(k=0;k<blocks.length;k++){
+     if(blocks[k].style.display==='none')continue;
+     var r=blocks[k].getBoundingClientRect();
+     if(r.height<0.5&&r.width<0.5)continue;
+     if(!first)first=r;last=r;
+    }
+    if(first&&last){
+     var h0=last.bottom-first.top;
+     var pageH=secs[0].getBoundingClientRect().height;
+     var avail=pageH-TOP-BOT;
+     if(h0>0&&avail>0){
+      var f=avail/h0;
+      if(f>1.1)f=1.1;
+      if(f<0.88)f=0.88;
+      if(Math.abs(f-1)>0.02){
+       els=secs[0].querySelectorAll('td,th,p,div');
+       for(k=0;k<els.length;k++){
+        var el=els[k],cs=getComputedStyle(el),tag=el.tagName;
+        var lh=parseFloat(cs.lineHeight);
+        if(!(lh>0))lh=(parseFloat(cs.fontSize)||12)*1.2;
+        if(lh>0&&lh<200)el.style.lineHeight=(lh*f).toFixed(2)+'px';
+        if(tag==='TD'||tag==='TH'){
+         var pt=parseFloat(cs.paddingTop),pb=parseFloat(cs.paddingBottom);
+         if(pt>0)el.style.paddingTop=(pt*f).toFixed(2)+'px';
+         if(pb>0)el.style.paddingBottom=(pb*f).toFixed(2)+'px';
+        }else{
+         var mt=parseFloat(cs.marginTop),mb=parseFloat(cs.marginBottom);
+         if(mt>0)el.style.marginTop=(mt*f).toFixed(2)+'px';
+         if(mb>0)el.style.marginBottom=(mb*f).toFixed(2)+'px';
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }catch(e){}
+}
+try{window.fmtVPage=fmtVPage}catch(e){}
 </script>
