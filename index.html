@@ -1285,7 +1285,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.25',APP_REV='r11324';
+const APP_VER='v5.99.26',APP_REV='r11325';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -2327,9 +2327,17 @@ function fmtPrint(){
  /* r11318: one general rule for every report - fit the sheet inside the printable area, and repeat each table's heading row on every page */
  const w=document.querySelector('#fvdoc .docx-wrapper')||document.getElementById('fvhost');
  const z=w?w.style.zoom:'';
+ /* r11325: the paper takes the document's own size and orientation */
+ try{
+  document.documentElement.style.setProperty('--ppw',((fmtPg&&fmtPg.w)||210)+'mm');
+  var ps=document.getElementById('ppgsize');
+  if(!ps){ps=document.createElement('style');ps.id='ppgsize';document.body.appendChild(ps)}
+  ps.textContent='@page{size:'+((fmtPg&&fmtPg.w)||210)+'mm '+((fmtPg&&fmtPg.h)||297)+'mm;margin:0}';
+ }catch(e){}
  /* r11323: the screen now scales the page to the work area; the printer measures at 100% */
  try{if(w)w.style.zoom='1'}catch(e){}
- const PRINTW=700; /* 185mm at 96dpi: A4 width less the 10mm side bands, with a little spare */
+ let PRINTW=700; /* 185mm at 96dpi: A4 width less the 10mm side bands, with a little spare */
+ try{if(fmtPg&&fmtPg.w>fmtPg.h)PRINTW=Math.round((fmtPg.w-10)*700/185)}catch(e){}
  let zz=1;
  try{
   let cw=0;
@@ -2368,12 +2376,13 @@ function fmtPrint(){
  try{hdrUndo=fmtHdrLeft(zz)}catch(e){}
  try{fitUndo=fmtPageFit(zz)}catch(e){}
  let done=false;
- const fin=()=>{if(done)return;done=true;try{if(fitUndo){fitUndo();fitUndo=null}}catch(e){}try{if(hdrUndo){hdrUndo();hdrUndo=null}}catch(e){}try{document.body.classList.remove('fmtprinting');if(w)w.style.zoom=z;document.querySelectorAll('#ppband').forEach(n=>n.remove());fmtPpUnwrap()}catch(e){}try{window.removeEventListener('afterprint',fin)}catch(e){}};
+ const fin=()=>{if(done)return;done=true;try{if(fitUndo){fitUndo();fitUndo=null}}catch(e){}try{var ps=document.getElementById('ppgsize');if(ps)ps.remove()}catch(e){}try{if(hdrUndo){hdrUndo();hdrUndo=null}}catch(e){}try{document.body.classList.remove('fmtprinting');if(w)w.style.zoom=z;document.querySelectorAll('#ppband').forEach(n=>n.remove());fmtPpUnwrap()}catch(e){}try{window.removeEventListener('afterprint',fin)}catch(e){}};
  try{window.addEventListener('afterprint',fin)}catch(e){}
  try{window.print()}catch(e){fin();fmtMessage('Print failed: '+e.message);return}
  setTimeout(fin,12000);
 }
-function fmtViewXls(x){const u=fmtBytes(x);let h='';try{const w=XLSX.read(u,{type:'array'});h=w.SheetNames.map(n=>'<h3 style="margin:14px 8px 4px">'+esc(n)+'</h3>'+XLSX.utils.sheet_to_html(w.Sheets[n],{header:'',footer:''})).join('')}catch(e){return fmtMessage('Cannot open this Excel file: '+e.message)}
+function fmtViewXls(x){const u=fmtBytes(x);let h='';
+ try{fmtPageSize(x)}catch(e){}try{const w=XLSX.read(u,{type:'array'});h=w.SheetNames.map(n=>'<h3 style="margin:14px 8px 4px">'+esc(n)+'</h3>'+XLSX.utils.sheet_to_html(w.Sheets[n],{header:'',footer:''})).join('')}catch(e){return fmtMessage('Cannot open this Excel file: '+e.message)}
  const ov=document.createElement('div');ov.id='fmtview';ov.innerHTML='<div class="fvbar"><b class="fvt">'+esc(x.code)+' - '+esc(x.name)+'</b><div class="fvbtn"><button class="btn sm" id="fvdl">Download</button><button class="btn sm" id="fvprint">Print</button><button class="btn sm" id="fvclose">Close</button></div></div><div class="fvhint">Excel preview (read only). Use Download to edit in Excel, then Upload the saved file.</div><div id="fvhost" style="background:#fff;color:#111;padding:8px"><style>#fvhost table{border-collapse:collapse;font-size:12px}#fvhost td,#fvhost th{border:1px solid #bbb;padding:2px 5px}</style>'+h+'</div>';document.body.appendChild(ov);$('#fvclose').onclick=()=>ov.remove();$('#fvdl').onclick=()=>fmtDownload(x.id);$('#fvprint').onclick=()=>fmtPrint()}
 /* r11320: the green footer band that each Word format carries in its own footer part, drawn at the bottom of every page */
 let fmtBandSrc=null;
@@ -2415,10 +2424,40 @@ function fmtBandPaint(){
   }
  }catch(e){}
 }
+/* r11325: the paper follows the document. Every format carries its own page size; portrait or
+   landscape is taken from that size, and the strip, the band and the space between them follow it. */
+var fmtPg={w:210,h:297};
+async function fmtPageSize(x){
+ try{
+  try{fmtLibs()}catch(e){}
+  var z=await JSZip.loadAsync(fmtBytes(x));
+  if(x.kind==='xlsx'){
+   var f=Object.keys(z.files).filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n))[0];
+   var s=f?await z.file(f).async('string'):'';
+   var m=s.match(/<pageSetup[^>]*>/i);
+   var ori=m&&/orientation="landscape"/i.test(m[0]);
+   var ps=m&&/paperSize="(\d+)"/i.exec(m[0]);
+   var A4={9:[210,297]};
+   var wh=A4[ps?ps[1]:'9']||[210,297];
+   fmtPg=ori?{w:wh[1],h:wh[0]}:{w:wh[0],h:wh[1]};
+  }else{
+   var d=await z.file('word/document.xml').async('string');
+   var g=[...d.matchAll(/<w:pgSz[^>]*>/g)];
+   var t=g.length?g[g.length-1][0]:'';
+   var w=/w:w="(\d+)"/.exec(t),h=/w:h="(\d+)"/.exec(t);
+   if(w&&h){
+    var wm=Math.round(+w[1]/1440*25.4),hm=Math.round(+h[1]/1440*25.4);
+    fmtPg=(wm>hm)?{w:Math.max(wm,hm),h:Math.min(wm,hm)}:{w:Math.min(wm,hm),h:Math.max(wm,hm)};
+   }else fmtPg={w:210,h:297};
+  }
+ }catch(e){fmtPg={w:210,h:297}}
+ return fmtPg;
+}
 async function fmtView(id){
  const x=fmtLoad().find(x=>x.id===id);if(!x)return;
  if(x.kind==='xlsx')return fmtViewXls(x);
  try{fmtLibs()}catch(e){return fmtMessage('Viewer not available: '+e.message)}
+ try{await fmtPageSize(x)}catch(e){fmtPg={w:210,h:297}}
  await fmtClose(true);
  const ov=document.createElement('div');ov.id='fmtview';
  ov.innerHTML=`<div class="fvbar"><b class="fvt">${esc(x.code)} - ${esc(x.name)}</b><span id="fmtvstat" role="status">Opening...</span><div class="fvbtn"><button class="btn sm" id="fvfit">100%</button><button class="btn sm" id="fvdl">Download</button><button class="btn sm" id="fvprint">Print</button><button class="btn sm" id="fvreset">Restore original</button><button class="btn sm" id="fvclose">Save &amp; Close</button></div></div><div class="fvhint">Tap any text or empty cell and type. Saves automatically. Only text can be edited; layout and logos stay as in the Word file.</div><div id="fvhost"><div id="fvstyle"></div><div id="fvdoc"></div></div>`;
@@ -10037,7 +10076,7 @@ table.wg69 tr.tot td{height:auto}
  body.fmtprinting #pptab>thead>tr>td{height:19mm;padding:0!important;border:0!important;line-height:0}
  body.fmtprinting #pptab>tfoot>tr>td{height:16mm;padding:0 10mm!important;border:0!important;line-height:0;vertical-align:top}
  body.fmtprinting #pptab>tfoot>tr>td.hasband{height:22.5mm}
- body.fmtprinting #ppband{position:fixed;left:5mm;bottom:5mm;width:200mm;height:10.5mm;z-index:9}
+ body.fmtprinting #ppband{position:fixed;left:5mm;bottom:5mm;width:calc(var(--ppw,210mm) - 10mm);height:10.5mm;z-index:9}
  body.fmtprinting #ppband img{display:block;width:100%;height:100%;object-fit:fill}
  body.fmtprinting img.fvband,body.fmtprinting img.fvbandx,body.fmtprinting img.fvhdr{display:none!important}
  body.fmtprinting #pptab>tbody>tr>td{padding:0 10mm!important;border:0!important;vertical-align:top!important}
@@ -10101,7 +10140,7 @@ function fmtHdrLeft(z){
   var oldPar=par?par.getAttribute('style'):null;
   var oldBox=box.getAttribute('style'),oldIm=im.getAttribute('style');
   if(par)par.style.cssText='margin:0;padding:0;text-align:left;line-height:0;text-indent:0';
-  hdr.style.cssText='position:fixed;left:5mm;top:5mm;width:200mm;height:auto;margin:0;padding:0;border:0;overflow:visible;z-index:5';
+  hdr.style.cssText='position:fixed;left:5mm;top:5mm;width:calc(var(--ppw,210mm) - 10mm);height:auto;margin:0;padding:0;border:0;overflow:visible;z-index:5';
   var host=document.getElementById('fmtview')||document.body;
   host.appendChild(hdr);
   box.style.cssText='position:static;left:0;top:0;width:100%;height:auto;line-height:0;display:block';
@@ -10133,8 +10172,9 @@ function fmtPageFit(z){
   var wrap=doc.querySelector('.docx-wrapper')||doc;
   var mmpx=96/25.4,zz=(z&&z>0)?z:1;
   var TOP=18.5,BOT=281.5;
-  var capLast=(297-19-22.5-2)*mmpx;      /* last page: header 19mm, footer reserve 22.5mm, 2mm slack */
-  var capMid=(297-19-16-2)*mmpx;         /* other pages: 16mm footer reserve */
+  var PH=(typeof fmtPg==='object'&&fmtPg&&fmtPg.h>0)?fmtPg.h:297;
+  var capLast=(PH-19-22.5-2)*mmpx;      /* last page: header 19mm, footer reserve 22.5mm, 2mm slack */
+  var capMid=(PH-19-16-2)*mmpx;         /* other pages: 16mm footer reserve */
   var cap=capLast;
   var undoList=[];
   var setStyle=function(el,prop,val){undoList.push([el,prop,el.style[prop]]);el.style[prop]=val};
@@ -10245,7 +10285,7 @@ function fmtVPage(){
   var v=fmtV;if(!v)return;
   var host=v.host,wrap=host.querySelector('.docx-wrapper');if(!wrap)return;
   var secs=wrap.querySelectorAll('section.docx');if(!secs.length)return;
-  var PX=96/25.4,pad=5*PX,wpx=200*PX,bandH=10.5*PX;
+  var PX=96/25.4,pad=5*PX,wpx=((typeof fmtPg==='object'&&fmtPg&&fmtPg.w>0)?fmtPg.w-10:200)*PX,bandH=10.5*PX;
   var src=null,i,k;
   for(i=0;i<secs.length&&!src;i++){
    var h=secs[i].querySelector('header');
