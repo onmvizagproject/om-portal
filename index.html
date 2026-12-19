@@ -1285,7 +1285,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.23',APP_REV='r11322';
+const APP_VER='v5.99.24',APP_REV='r11323';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -2361,11 +2361,12 @@ function fmtPrint(){
    bd.appendChild(im);document.getElementById('fmtview').appendChild(bd);
   }
  }catch(e){}
- let hdrUndo=null;
+ let hdrUndo=null,fitUndo=null;
  try{if(w)w.style.zoom=String(zz);document.body.classList.add('fmtprinting')}catch(e){}
  try{hdrUndo=fmtHdrLeft(zz)}catch(e){}
+ try{fitUndo=fmtPageFit(zz)}catch(e){}
  let done=false;
- const fin=()=>{if(done)return;done=true;try{if(hdrUndo){hdrUndo();hdrUndo=null}}catch(e){}try{document.body.classList.remove('fmtprinting');if(w)w.style.zoom=z;document.querySelectorAll('#ppband').forEach(n=>n.remove());fmtPpUnwrap()}catch(e){}try{window.removeEventListener('afterprint',fin)}catch(e){}};
+ const fin=()=>{if(done)return;done=true;try{if(fitUndo){fitUndo();fitUndo=null}}catch(e){}try{if(hdrUndo){hdrUndo();hdrUndo=null}}catch(e){}try{document.body.classList.remove('fmtprinting');if(w)w.style.zoom=z;document.querySelectorAll('#ppband').forEach(n=>n.remove());fmtPpUnwrap()}catch(e){}try{window.removeEventListener('afterprint',fin)}catch(e){}};
  try{window.addEventListener('afterprint',fin)}catch(e){}
  try{window.print()}catch(e){fin();fmtMessage('Print failed: '+e.message);return}
  setTimeout(fin,12000);
@@ -10028,7 +10029,7 @@ table.wg69 tr.tot td{height:auto}
  body.fmtprinting #fvhost{display:block!important;flex:none!important;overflow:visible!important;height:auto!important;max-height:none!important;background:#fff!important;padding:0!important}
  body.fmtprinting #fvdoc .docx-wrapper,body.fmtprinting #fvhost{background:#fff!important;padding:0!important;margin:0!important;overflow:visible!important}
  body.fmtprinting #pptab{width:100%!important;border-collapse:collapse!important;table-layout:fixed!important}
- body.fmtprinting #pptab>thead>tr>td{height:12mm;padding:0!important;border:0!important;line-height:0}
+ body.fmtprinting #pptab>thead>tr>td{height:19mm;padding:0!important;border:0!important;line-height:0}
  body.fmtprinting #pptab>tfoot>tr>td{height:16mm;padding:0 10mm!important;border:0!important;line-height:0;vertical-align:top}
  body.fmtprinting #pptab>tfoot>tr>td.hasband{height:22.5mm}
  body.fmtprinting #ppband{position:fixed;left:5mm;bottom:5mm;width:200mm;height:10.5mm;z-index:9}
@@ -10041,7 +10042,7 @@ table.wg69 tr.tot td{height:auto}
  body.fmtprinting #fmtview table:not(#pptab) thead{display:table-header-group!important}
  body.fmtprinting #fmtview table:not(#pptab) tfoot{display:table-footer-group!important}
  body.fmtprinting #fmtview table:not(#pptab) tr{break-inside:avoid;page-break-inside:avoid}
- body.fmtprinting #fvdoc .docx-wrapper>section.docx{margin:0!important;box-shadow:none!important;max-width:none!important;break-after:page;page-break-after:always}
+ body.fmtprinting #fvdoc .docx-wrapper>section.docx{margin:0!important;box-shadow:none!important;max-width:none!important;height:auto!important;min-height:0!important;break-after:page;page-break-after:always}
  body.fmtprinting #fvdoc .docx-wrapper>section.docx:last-child{break-after:auto;page-break-after:auto}
  @page{size:A4;margin:0}
 }
@@ -10095,7 +10096,7 @@ function fmtHdrLeft(z){
   var oldPar=par?par.getAttribute('style'):null;
   var oldBox=box.getAttribute('style'),oldIm=im.getAttribute('style');
   if(par)par.style.cssText='margin:0;padding:0;text-align:left;line-height:0;text-indent:0';
-  hdr.style.cssText='position:absolute;left:5mm;top:5mm;width:200mm;height:auto;margin:0;padding:0;border:0;overflow:visible;z-index:5';
+  hdr.style.cssText='position:fixed;left:5mm;top:5mm;width:200mm;height:auto;margin:0;padding:0;border:0;overflow:visible;z-index:5';
   var host=document.getElementById('fmtview')||document.body;
   host.appendChild(hdr);
   box.style.cssText='position:static;left:0;top:0;width:100%;height:auto;line-height:0;display:block';
@@ -10110,4 +10111,122 @@ function fmtHdrLeft(z){
  }catch(e){return null}
 }
 try{window.fmtHdrLeft=fmtHdrLeft}catch(e){}
+</script>
+
+<script>
+/* r11323: fill the paper before the content moves on. The sheet the viewer builds is a different
+   height from the printable area we leave between the header and the band, so a document could
+   spill a few rows onto a second page that carried almost nothing. This pass measures the content,
+   works out how many pages it really needs, and tightens or opens the row spacing and line spacing
+   to fill those pages. The type size is never changed. A second page is used only when the content
+   genuinely does not fit on the first. */
+function fmtPageFit(z){
+ try{
+  var doc=document.getElementById('fvdoc');if(!doc)return null;
+  var secs=doc.querySelectorAll('section.docx');
+  if(!secs.length)return null;
+  var wrap=doc.querySelector('.docx-wrapper')||doc;
+  var mmpx=96/25.4,zz=(z&&z>0)?z:1;
+  var TOP=18.5,BOT=281.5;
+  var capLast=(297-19-22.5-2)*mmpx;      /* last page: header 19mm, footer reserve 22.5mm, 2mm slack */
+  var capMid=(297-19-16-2)*mmpx;         /* other pages: 16mm footer reserve */
+  var cap=capLast;
+  var undoList=[];
+  var setStyle=function(el,prop,val){undoList.push([el,prop,el.style[prop]]);el.style[prop]=val};
+  setStyle(secs[0],'paddingTop','0');
+  for(var si=0;si<secs.length;si++)setStyle(secs[si],'paddingBottom','0');
+  /* the sheet's own footer area carries nothing now that the band is drawn separately */
+  var fts=doc.querySelectorAll('section.docx > footer');
+  for(var fi=0;fi<fts.length;fi++){
+   if(!(fts[fi].textContent||'').trim()&&!fts[fi].querySelector('img:not([style*="display: none"])'))setStyle(fts[fi],'display','none');
+  }
+  /* drop the empty paragraphs that trail the document: they are invisible but they push the last
+     real line onto a page of its own */
+  var allB=doc.querySelectorAll('section.docx article > *');
+  var lastReal=-1,q;
+  for(q=0;q<allB.length;q++){
+   if((allB[q].textContent||'').trim()||allB[q].querySelector('img,table,td'))lastReal=q;
+  }
+  for(q=lastReal+1;q<allB.length;q++){if(!(allB[q].textContent||'').trim())setStyle(allB[q],'display','none')}
+  var empties=[];
+  for(q=0;q<allB.length;q++){
+   if(allB[q].style.display==='none')continue;
+   if(!(allB[q].textContent||'').trim()&&!allB[q].querySelector('img,table,td'))empties.push(allB[q]);
+  }
+  var measure=function(){
+   var h=0;
+   for(var q=0;q<secs.length;q++){
+    var rq=secs[q].getBoundingClientRect();
+    h+=rq.height;
+   }
+   if(h>0)return h;
+   var first=null,last=null;
+   for(q=0;q<allB.length;q++){
+    if(allB[q].style.display==='none')continue;
+    var r2=allB[q].getBoundingClientRect();
+    if(r2.height<0.5&&r2.width<0.5)continue;
+    if(!first)first=r2;
+    last=r2;
+   }
+   return (first&&last)?(last.bottom-first.top):0;
+  };
+  var H=measure();
+  if(!(H>0))H=wrap.scrollHeight;
+  var pages=1,capacity=capLast;
+  for(var pg=1;pg<20;pg++){
+   capacity=capLast+(pg-1)*capMid;
+   if(H<=capacity)break;
+   if(capacity/H>=0.88){break}
+  }
+  pages=Math.max(1,Math.min(pg,20));
+  capacity=capLast+(pages-1)*capMid;
+  var f=capacity/H;
+  if(f>1.12)f=1.12;
+  if(f<0.88)f=0.88;
+  var els=doc.querySelectorAll('section.docx td,section.docx th,section.docx p,section.docx div');
+  var rows=doc.querySelectorAll('section.docx tr');
+  var apply=function(k){
+   for(var r=0;r<rows.length;r++){
+    var tr=rows[r],hs=tr.style.height||'';
+    if(/px$/.test(hs)){var hh=parseFloat(hs);if(hh>0)setStyle(tr,'height',(hh*k).toFixed(2)+'px')}
+   }
+   for(var j=0;j<els.length;j++){
+    var el=els[j],cs=getComputedStyle(el),tag=el.tagName;
+    var lh=parseFloat(cs.lineHeight);
+    if(!(lh>0))lh=(parseFloat(cs.fontSize)||12)*1.2;
+    if(lh>0&&lh<200)setStyle(el,'lineHeight',(lh*k).toFixed(2)+'px');
+    if(tag==='TD'||tag==='TH'){
+     var pt=parseFloat(cs.paddingTop),pb=parseFloat(cs.paddingBottom);
+     if(pt>0)setStyle(el,'paddingTop',(pt*k).toFixed(2)+'px');
+     if(pb>0)setStyle(el,'paddingBottom',(pb*k).toFixed(2)+'px');
+    }else{
+     var mt=parseFloat(cs.marginTop),mb=parseFloat(cs.marginBottom);
+     if(mt>0)setStyle(el,'marginTop',(mt*k).toFixed(2)+'px');
+     if(mb>0)setStyle(el,'marginBottom',(mb*k).toFixed(2)+'px');
+    }
+   }
+  };
+  apply(f);
+  var cum=f;
+  for(var pass=0;pass<10;pass++){
+   var H2=measure();
+   if(!(H2>0))break;
+   if(H2<=capacity)break;
+   var shrunk=false;
+   for(var e=0;e<empties.length;e++){
+    var el2=empties[e],cs2=getComputedStyle(el2);
+    var lh2=parseFloat(cs2.lineHeight);
+    if(!(lh2>0))lh2=(parseFloat(cs2.fontSize)||12)*1.2;
+    if(lh2>3){
+     setStyle(el2,'lineHeight',(lh2*0.6).toFixed(1)+'px');
+     setStyle(el2,'marginTop','0');setStyle(el2,'marginBottom','0');
+     shrunk=true;
+    }
+   }
+   if(!shrunk){if(cum<0.85)break;apply(0.99);cum*=0.99}
+  }
+  return function(){try{for(var k=undoList.length-1;k>=0;k--){var u=undoList[k];u[0].style[u[1]]=u[2]}}catch(e){}};
+ }catch(e){return null}
+}
+try{window.fmtPageFit=fmtPageFit}catch(e){}
 </script>

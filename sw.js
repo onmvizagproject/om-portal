@@ -1,12 +1,12 @@
 /* v5.99.15 r13 (r11128, Home screens, v1.0 label, HSE history and reports changes): immediate cached launch, bounded installs, visible update status. */
-const CACHE='iocl-portal-shell-v5.99.48-r11322';
+const CACHE='iocl-portal-shell-v5.99.49-r11323';
 const HASHES148={
  "apple-touch-icon.png": "57907d512a141fbf20c43a5742e2fc5f4b2821ecaa533e82b29082291aaf4698",
  "cgd-module.b64": "8fc6577afc968ea4e99c7543adbe08c4b9a5563123174cebfda9ba996c4d7332",
  "icon-192.png": "44805d488ec57e7269f182f65d8e02a5de286123b84dbdd769825a7a88228358",
  "icon-512.png": "838ced7a5be902adfecdc7c6cb7d6c74815ee1debaec969dd13170d536344ce0",
  "icon-maskable-512.png": "c2e93dc235eb284855769a0d37daba8a86d79b2dfa2b3414dea6f48699d7bb92",
- "index.html": "7f944a9b86078422821cf7728bfdca8c466420933ea220a4636e8f9e9b1f50e7",
+ "index.html": "9a6ee3a333d7ca9cf8e33d4622b167181c5cbf5fa5a657706f0c1ea17ee93ad7",
  "manifest.webmanifest": "283a329ad8f8683ed55c94ddd034c0a6020143a831197fd445b929355f4aed56",
  "pipeline-module.b64": "712619486986ea326b09379712723f74b54cd19092b00968627ce52d3137cd26",
  "schedule-module.b64": "f96345c3e33f758dca70eb821b020456cd3b8c679879817fe682cdf90a830450"
