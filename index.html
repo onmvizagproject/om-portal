@@ -1285,7 +1285,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.22',APP_REV='r11321';
+const APP_VER='v5.99.23',APP_REV='r11322';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -2361,9 +2361,11 @@ function fmtPrint(){
    bd.appendChild(im);document.getElementById('fmtview').appendChild(bd);
   }
  }catch(e){}
+ let hdrUndo=null;
  try{if(w)w.style.zoom=String(zz);document.body.classList.add('fmtprinting')}catch(e){}
+ try{hdrUndo=fmtHdrLeft(zz)}catch(e){}
  let done=false;
- const fin=()=>{if(done)return;done=true;try{document.body.classList.remove('fmtprinting');if(w)w.style.zoom=z;document.querySelectorAll('#ppband').forEach(n=>n.remove());fmtPpUnwrap()}catch(e){}try{window.removeEventListener('afterprint',fin)}catch(e){}};
+ const fin=()=>{if(done)return;done=true;try{if(hdrUndo){hdrUndo();hdrUndo=null}}catch(e){}try{document.body.classList.remove('fmtprinting');if(w)w.style.zoom=z;document.querySelectorAll('#ppband').forEach(n=>n.remove());fmtPpUnwrap()}catch(e){}try{window.removeEventListener('afterprint',fin)}catch(e){}};
  try{window.addEventListener('afterprint',fin)}catch(e){}
  try{window.print()}catch(e){fin();fmtMessage('Print failed: '+e.message);return}
  setTimeout(fin,12000);
@@ -10019,6 +10021,7 @@ table.wg69 tr.tot td{height:auto}
 /* r11317: what the printer gets when Print is pressed in the document View screen - the document only */
 @media print{
  /* r11319: page margin stays zero so Chrome prints no date, title, URL or page number; the insets come from a spacer band that repeats on every page */
+ html,body{margin:0!important;padding:0!important}
  body.fmtprinting>*:not(#fmtview){display:none!important}
  body.fmtprinting #fmtview{position:static!important;inset:auto!important;display:block!important;background:#fff!important;height:auto!important;max-height:none!important;overflow:visible!important}
  body.fmtprinting #fmtview .fvbar,body.fmtprinting #fmtview .fvhint{display:none!important}
@@ -10026,9 +10029,9 @@ table.wg69 tr.tot td{height:auto}
  body.fmtprinting #fvdoc .docx-wrapper,body.fmtprinting #fvhost{background:#fff!important;padding:0!important;margin:0!important;overflow:visible!important}
  body.fmtprinting #pptab{width:100%!important;border-collapse:collapse!important;table-layout:fixed!important}
  body.fmtprinting #pptab>thead>tr>td{height:12mm;padding:0!important;border:0!important;line-height:0}
- body.fmtprinting #pptab>tfoot>tr>td{height:12mm;padding:0 10mm!important;border:0!important;line-height:0;vertical-align:top}
+ body.fmtprinting #pptab>tfoot>tr>td{height:16mm;padding:0 10mm!important;border:0!important;line-height:0;vertical-align:top}
  body.fmtprinting #pptab>tfoot>tr>td.hasband{height:22.5mm}
- body.fmtprinting #ppband{position:fixed;left:10mm;bottom:12mm;width:190mm;height:10.5mm;z-index:9}
+ body.fmtprinting #ppband{position:fixed;left:5mm;bottom:5mm;width:200mm;height:10.5mm;z-index:9}
  body.fmtprinting #ppband img{display:block;width:100%;height:100%;object-fit:fill}
  body.fmtprinting img.fvband{display:none!important}
  body.fmtprinting #pptab>tbody>tr>td{padding:0 10mm!important;border:0!important;vertical-align:top!important}
@@ -10064,4 +10067,47 @@ table.wg69 tr.tot td{height:auto}
   },true);
  }catch(e){}
 })();
+</script>
+
+<script>
+/* r11322: the header strip is anchored to the top-left corner of the page in the Word file, but the
+   viewer lays that picture out as centred text inside a sheet that is narrower than the paper, and
+   that sheet clips anything outside it - so the picture printed about 100 mm in from the left with
+   its logo cut off. Before the printer takes the page, the header is lifted out of that clipped box
+   and pinned to the paper's top-left corner at 5 mm in from the top, left and right edges. It is
+   put back the moment printing finishes, so the screen view never changes. */
+function fmtHdrLeft(z){
+ try{
+  var doc=document.getElementById('fvdoc');if(!doc)return null;
+  var sec=doc.querySelector('section.docx');if(!sec)return null;
+  var all=sec.querySelectorAll('header img,.docx_header img');
+  if(!all.length)all=sec.querySelectorAll('img');
+  var im=null;
+  for(var i=0;i<all.length;i++){
+   var a=all[i],nw=a.naturalWidth||0,nh=a.naturalHeight||0;
+   if(nw>=700&&nh>0&&nw/nh>=6){im=a;break}
+  }
+  if(!im)return null;
+  var hdr=im.closest?im.closest('header'):null;if(!hdr)return null;
+  var par=im.closest('p'),box=im.parentElement;
+  var home=hdr.parentNode,next=hdr.nextSibling;
+  var oldHdr=hdr.getAttribute('style');
+  var oldPar=par?par.getAttribute('style'):null;
+  var oldBox=box.getAttribute('style'),oldIm=im.getAttribute('style');
+  if(par)par.style.cssText='margin:0;padding:0;text-align:left;line-height:0;text-indent:0';
+  hdr.style.cssText='position:absolute;left:5mm;top:5mm;width:200mm;height:auto;margin:0;padding:0;border:0;overflow:visible;z-index:5';
+  var host=document.getElementById('fmtview')||document.body;
+  host.appendChild(hdr);
+  box.style.cssText='position:static;left:0;top:0;width:100%;height:auto;line-height:0;display:block';
+  im.style.cssText='width:100%;height:auto;display:block;position:static';
+  return function(){try{
+   if(home){if(next)home.insertBefore(hdr,next);else home.appendChild(hdr)}else hdr.remove();
+   if(oldHdr===null)hdr.removeAttribute('style');else hdr.setAttribute('style',oldHdr);
+   if(par){if(oldPar===null)par.removeAttribute('style');else par.setAttribute('style',oldPar)}
+   if(oldBox===null)box.removeAttribute('style');else box.setAttribute('style',oldBox);
+   if(oldIm===null)im.removeAttribute('style');else im.setAttribute('style',oldIm);
+  }catch(e){}};
+ }catch(e){return null}
+}
+try{window.fmtHdrLeft=fmtHdrLeft}catch(e){}
 </script>
