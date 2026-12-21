@@ -1285,7 +1285,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.35',APP_REV='r11334';
+const APP_VER='v5.99.36',APP_REV='r11335';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -10759,8 +10759,9 @@ try{
       lb2.innerHTML='Back online. Tap here to log in again and sync.';
       lb2.onclick=function(){try{location.reload()}catch(e){}};
      }else if(backUntil&&Date.now()<backUntil){
-      var lb3=bar();lb3.style.background='#1b7f4d';lb3.style.cursor='default';lb3.onclick=null;
-      lb3.innerHTML='Back online - you can edit again as per your permissions.';
+      var lb3=bar();lb3.style.background='#0b3d78';lb3.style.cursor='pointer';
+      lb3.innerHTML='Back online. Tap here to log in again and sync.';
+      lb3.onclick=function(){try{location.reload()}catch(e){}};
      }else{
       var lx=document.getElementById('omOffBar');if(lx)lx.remove();
      }
@@ -10803,7 +10804,7 @@ try{
   }
   setInterval(paint,1500);
   setTimeout(paint,600);
-  addEventListener('online',function(){try{if(!window.__omOffline)backUntil=Date.now()+7000;paint()}catch(e){}});
+  addEventListener('online',function(){try{if(!window.__omOffline)backUntil=Date.now()+7000;var tz=document.getElementById('toast');if(tz&&/offline/i.test(tz.textContent||'')){tz.classList.remove('on');clearTimeout(window.__toastT218)}paint()}catch(e){}});
   addEventListener('offline',function(){try{paint()}catch(e){}});
  }catch(e){}
 })();
