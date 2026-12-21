@@ -1285,7 +1285,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.33',APP_REV='r11332';
+const APP_VER='v5.99.34',APP_REV='r11333';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -10694,7 +10694,7 @@ try{
     if(tag==='select'||(tag==='input'&&/^(checkbox|radio|file)$/i.test(t.type||''))){e.preventDefault();e.stopPropagation();roSay()}},true);
   });
 
-  /* ---- 5. the bar that says how old the saved copy is ---- */
+  /* ---- 5. the bar: how old the copy is, and whether offline is actually ready on this phone ---- */
   function bar(){
    var b=document.getElementById('omOffBar');
    if(!b){
@@ -10706,30 +10706,78 @@ try{
    }
    return b;
   }
-  function paint(){
+  /* what is actually on this phone for offline use */
+  var readyCache=null,readyAt=0;
+  async function readiness(force){
+   var now=Date.now();
+   if(!force&&readyCache&&now-readyAt<10000)return readyCache;
+   var out={saved:lastSync(),master:false,rows:false,newer:''};
+   try{var m=await cgdGet('master');out.master=!!(m&&m.v===1&&Array.isArray(m.parts)&&m.parts.length)}catch(e){}
    try{
+    var c=await cgdGet('dpng'),b2=await cgdGet('dpng2');
+    out.rows=!!((c&&c.v===1&&Array.isArray(c.rows)&&c.rows.length)||(b2&&b2.v===1&&Array.isArray(b2.blocks)&&b2.blocks.length));
+   }catch(e){}
+   try{
+    var ks=await caches.keys(),rev='';try{rev=APP_REV}catch(e){}
+    for(var i=0;i<ks.length;i++){var mm=/iocl-portal-shell-v[0-9.]+-(r[0-9]+)$/.exec(ks[i]);if(mm&&rev&&mm[1]!==rev&&+mm[1].slice(1)>+String(rev).slice(1))out.newer=mm[1]}
+   }catch(e){}
+   readyCache=out;readyAt=now;
+   return out;
+  }
+  function missingText(r){
+   var a=[];
+   if(!r.saved||Date.now()-r.saved>MAXAGE)a.push('sync once');
+   if(!r.rows||!r.master)a.push('open CGD Network once');
+   return a;
+  }
+  var flashUntil=0;
+  async function paint(){
+   try{
+    var r=await readiness();
     if(loginPage()){
      if(off()){
-      var lb=bar(),lt=lastSync();
-      lb.style.background='#0b3d78';lb.style.cursor='default';lb.onclick=null;
-      lb.innerHTML='Offline - log in with the saved copy'+(lt?' from '+dt(lt):'')+'.';
+      var lb=bar(),lt=r.saved,miss=missingText(r);
+      if(miss.length){
+       lb.style.background='#e8730c';
+       lb.innerHTML='Offline is not ready on this phone - connect to the internet once and '+(miss.length>1?'let the app sync, then open CGD Network once.':'open CGD Network once.')+' Then offline works.';
+      }else{
+       lb.style.background='#0b3d78';
+       lb.innerHTML='Offline - log in with the saved copy'+(lt?' from '+dt(lt):'')+'.';
+      }
+      lb.onclick=null;
      }else{
       var lx=document.getElementById('omOffBar');if(lx)lx.remove();
      }
      return;
     }
     if(off()){
-     var b=bar(),t=lastSync();
-     b.style.background='#e8730c';b.style.cursor='default';
-     b.innerHTML='Offline - showing the saved copy'+(t?' from '+dt(t):'')+'. Read only until you are back online.';
-     b.onclick=null;
+     var b=bar(),t=r.saved,miss2=missingText(r);
+     b.style.cursor='default';b.onclick=null;
+     if(miss2.length){
+      b.style.background='#e8730c';
+      b.innerHTML='Offline is not ready on this phone - connect to the internet once and '+(miss2.length>1?'let the app sync, then open CGD Network once.':'open CGD Network once.')+' Then offline works.';
+     }else if(r.newer){
+      b.style.background='#0b3d78';
+      b.innerHTML='A newer version is ready on this phone. Close the app and open it once to use it offline.';
+     }else{
+      b.style.background='#1b7f4d';
+      b.innerHTML='Offline ready - data up to '+(t?dt(t):'the last sync')+'. Read only until you are back online.';
+     }
     }else if(window.__omOffline){
      var b2=bar();
      b2.style.background='#0b3d78';b2.style.cursor='pointer';
      b2.innerHTML='Back online. Tap here to log in again and sync.';
      b2.onclick=function(){try{location.reload()}catch(e){}};
     }else{
-     var x2=document.getElementById('omOffBar');if(x2)x2.remove();
+     /* online and in the app: confirm readiness once, briefly, then get out of the way */
+     var miss3=missingText(r);
+     if(!miss3.length&&!flashUntil){flashUntil=Date.now()+6000}
+     if(flashUntil&&Date.now()<flashUntil&&!miss3.length){
+      var b3=bar();b3.style.background='#1b7f4d';b3.style.cursor='default';b3.onclick=null;
+      b3.innerHTML='Offline ready - data up to '+(r.saved?dt(r.saved):'the last sync')+'.';
+     }else{
+      var x2=document.getElementById('omOffBar');if(x2)x2.remove();
+     }
     }
    }catch(e){}
   }
