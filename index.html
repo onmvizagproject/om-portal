@@ -1285,7 +1285,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.32',APP_REV='r11331';
+const APP_VER='v5.99.33',APP_REV='r11332';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -10583,6 +10583,7 @@ try{
   function dt(t){try{return new Date(t).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
   function off(){return !navigator.onLine}
   function ro(){return off()}
+  function loginPage(){try{return !!document.querySelector('.pl')||window.__ptPage==='login'}catch(e){return false}}
   window.omOfflineNow=off;
 
   /* ---- 1. remember when the Sheet was last reached, and keep the CGD master on the phone ---- */
@@ -10669,7 +10670,7 @@ try{
   /* ---- 4. read only while offline: no saving, no typing, no changes ---- */
   var _save=window.save;
   if(typeof _save==='function'){
-   window.save=function(){if(ro()){roSay();return}return _save.apply(this,arguments)};
+   window.save=function(){if(ro()&&!loginPage()){roSay();return}return _save.apply(this,arguments)};
    try{save=window.save}catch(e){}
   }
   var said=0;
@@ -10683,12 +10684,12 @@ try{
    return false;
   }catch(e){return false}}
   ['keydown','paste','beforeinput','drop','cut'].forEach(function(ev){
-   document.addEventListener(ev,function(e){if(!ro())return;if(!isField(e.target))return;
+   document.addEventListener(ev,function(e){if(!ro()||loginPage())return;if(!isField(e.target))return;
     if(ev==='keydown'&&/^(Tab|Escape|Arrow|Shift|Control|Alt|Meta)/.test(e.key||''))return;
     e.preventDefault();e.stopPropagation();roSay()},true);
   });
   ['click','mousedown','touchstart'].forEach(function(ev){
-   document.addEventListener(ev,function(e){if(!ro())return;var t=e.target;if(!t||!t.tagName)return;
+   document.addEventListener(ev,function(e){if(!ro()||loginPage())return;var t=e.target;if(!t||!t.tagName)return;
     var tag=t.tagName.toLowerCase();
     if(tag==='select'||(tag==='input'&&/^(checkbox|radio|file)$/i.test(t.type||''))){e.preventDefault();e.stopPropagation();roSay()}},true);
   });
@@ -10707,7 +10708,16 @@ try{
   }
   function paint(){
    try{
-    if(document.querySelector('.pl')){var x=document.getElementById('omOffBar');if(x)x.remove();return}
+    if(loginPage()){
+     if(off()){
+      var lb=bar(),lt=lastSync();
+      lb.style.background='#0b3d78';lb.style.cursor='default';lb.onclick=null;
+      lb.innerHTML='Offline - log in with the saved copy'+(lt?' from '+dt(lt):'')+'.';
+     }else{
+      var lx=document.getElementById('omOffBar');if(lx)lx.remove();
+     }
+     return;
+    }
     if(off()){
      var b=bar(),t=lastSync();
      b.style.background='#e8730c';b.style.cursor='default';
