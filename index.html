@@ -1285,7 +1285,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.34',APP_REV='r11333';
+const APP_VER='v5.99.35',APP_REV='r11334';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -10624,9 +10624,16 @@ try{
      var ans=null;
      try{ans=await cgdAnswer(body)}catch(e){}
      if(ans)return ans;
-     throw Error('No internet. This needs the team Sheet - try again when you are connected.');
+     roSay();
+     throw Error('You are offline. You cannot update or delete any record until you are back online.');
     }
-    var r=await _api.apply(this,arguments);
+    var r;
+    try{r=await _api.apply(this,arguments)}
+    catch(e){
+     var m=String(e&&e.message||e);
+     if(/Failed to fetch|network|timed out|ERR_INTERNET|ERR_NETWORK|Load failed/i.test(m)){roSay();try{paint()}catch(x){}}
+     throw e;
+    }
     try{
      stampSync();
      if(body&&body.action==='dpng_master_get'&&r&&r.ok!==false&&r.exists&&Array.isArray(r.parts)&&r.parts.length)
@@ -10674,7 +10681,7 @@ try{
    try{save=window.save}catch(e){}
   }
   var said=0;
-  function roSay(){var n=Date.now();if(n-said<2500)return;said=n;try{toast('Offline - read only. Nothing can be changed until you are back online.')}catch(e){}}
+  function roSay(){var n=Date.now();if(n-said<2500)return;said=n;try{toast('You are offline. You cannot update or delete any record until you are back online.')}catch(e){}}
   function isField(t){try{
    if(!t||t.nodeType!==1)return false;
    var tag=(t.tagName||'').toLowerCase();
@@ -10730,8 +10737,10 @@ try{
    if(!r.rows||!r.master)a.push('open CGD Network once');
    return a;
   }
-  var flashUntil=0;
+  var flashUntil=0,wasOffline=false,backUntil=0;
   async function paint(){
+   try{if(off()){if(!wasOffline){wasOffline=true}backUntil=0}else if(wasOffline){wasOffline=false;backUntil=Date.now()+7000}}catch(e){}
+
    try{
     var r=await readiness();
     if(loginPage()){
@@ -10745,6 +10754,13 @@ try{
        lb.innerHTML='Offline - log in with the saved copy'+(lt?' from '+dt(lt):'')+'.';
       }
       lb.onclick=null;
+     }else if(window.__omOffline){
+      var lb2=bar();lb2.style.background='#0b3d78';lb2.style.cursor='pointer';
+      lb2.innerHTML='Back online. Tap here to log in again and sync.';
+      lb2.onclick=function(){try{location.reload()}catch(e){}};
+     }else if(backUntil&&Date.now()<backUntil){
+      var lb3=bar();lb3.style.background='#1b7f4d';lb3.style.cursor='default';lb3.onclick=null;
+      lb3.innerHTML='Back online - you can edit again as per your permissions.';
      }else{
       var lx=document.getElementById('omOffBar');if(lx)lx.remove();
      }
@@ -10768,6 +10784,10 @@ try{
      b2.style.background='#0b3d78';b2.style.cursor='pointer';
      b2.innerHTML='Back online. Tap here to log in again and sync.';
      b2.onclick=function(){try{location.reload()}catch(e){}};
+    }else if(backUntil&&Date.now()<backUntil){
+     var b4=bar();
+     b4.style.background='#1b7f4d';b4.style.cursor='default';b4.onclick=null;
+     b4.innerHTML='Back online - you can edit again as per your permissions.';
     }else{
      /* online and in the app: confirm readiness once, briefly, then get out of the way */
      var miss3=missingText(r);
@@ -10783,7 +10803,7 @@ try{
   }
   setInterval(paint,1500);
   setTimeout(paint,600);
-  addEventListener('online',function(){try{window.__omOffline=window.__omOffline||false;paint()}catch(e){}});
+  addEventListener('online',function(){try{if(!window.__omOffline)backUntil=Date.now()+7000;paint()}catch(e){}});
   addEventListener('offline',function(){try{paint()}catch(e){}});
  }catch(e){}
 })();
