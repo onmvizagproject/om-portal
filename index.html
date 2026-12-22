@@ -1285,7 +1285,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.38',APP_REV='r11337';
+const APP_VER='v5.99.39',APP_REV='r11338';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -8118,6 +8118,60 @@ function m69(title,body,wide,noBackdrop){ /* r11286 item 87: noBackdrop = only t
  ov.querySelector('.m69x').onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov&&!noBackdrop)ov.remove()};document.body.appendChild(ov);return ov}
 const irow69=(id,label,val,ph,type)=>`<label style="display:flex;flex-direction:column;font-size:12px;gap:2px">${label}<input id="${id}" type="${type||'text'}" value="${esc(val==null?'':val)}" placeholder="${ph||''}" style="padding:7px;font-size:14px"></label>`;
 /* ---- attendance tab ---- */
+/* r11338: prepare a month from the SES quantities.
+   Rule (his words): permanent people first with a full month, then the extra members in the order they
+   appear; the leftover fraction goes to the next person as a part month (present on the first working
+   days, absent on the rest); everyone still left over is taken out of that month. Applying twice gives
+   the same result: the plan is always computed from the full roster and written as absolute values. */
+function att69PrepPlan(mk){
+ const q=(DB.attQty69&&DB.attQty69[mk])||{};
+ const rec=att69Rec(mk,true),keep=(rec.skip||[]).slice();
+ rec.skip=[];
+ let rows=[];try{rows=att69Rows(mk)}catch(e){rows=[]}
+ rec.skip=keep;
+ const dim=att69Dim(mk);
+ const plan=[];
+ Object.keys(q).filter(g=>String(q[g]).trim()!==''&&!isNaN(+q[g])).sort((a,b)=>(ATT69_RANK[a]||50)-(ATT69_RANK[b]||50)).forEach(g=>{
+  const line=rows.filter(r=>att69Group(r)===g);
+  line.sort((a,b)=>(a.x?1:0)-(b.x?1:0));
+  let rem=Math.round((+q[g])*100)/100;
+  const items=line.map(r=>{let take=0;if(rem>0){take=Math.min(1,rem);rem=Math.round((rem-take)*100)/100}
+   const wo=(rec.ov[r.key]||{}).wo||r.wo||[],wd=[];for(let d=1;d<=dim;d++)if(wo.indexOf(d)<0)wd.push(d);
+   return {r,take,days:Math.round(take*wd.length),wd:wd.length}});
+  plan.push({g,label:(line[0]?att69GLabel(line[0]):'')||g,qty:+q[g],items,left:rem});
+ });
+ return {plan,dim};
+}
+function att69PrepLines(mk){
+ const {plan}=att69PrepPlan(mk),out=[];
+ plan.forEach(p=>{
+  const full=p.items.filter(i=>i.take>=1).length,half=p.items.filter(i=>i.take>0&&i.take<1),blank=p.items.filter(i=>i.take<=0).length;
+  let s=p.label+': '+full+' full month'+(full===1?'':'s');
+  if(half.length)s+=', '+half.map(i=>i.take+' month ('+i.days+' of '+i.wd+' days)').join(', ');
+  if(blank)s+=', '+blank+' blank';
+  out.push(s);
+ });
+ return {lines:out,plan};
+}
+function att69Prepare(mk){
+ const {plan}=att69PrepPlan(mk);
+ if(!plan.length){try{toast('Enter at least one SES quantity first')}catch(e){}return}
+ const rec=att69Rec(mk,true);
+ const skip=new Set(rec.skip||[]);
+ plan.forEach(p=>p.items.forEach(it=>{
+  const r=it.r,id=r.x?r.xid:r.key,o=rec.ov[r.key]=rec.ov[r.key]||{};
+  if(it.take<=0){skip.add(id);delete o.ab}
+  else{
+   skip.delete(id);
+   const wo=(o.wo||r.wo||[]),wd=[];for(let d=1;d<=att69Dim(mk);d++)if(wo.indexOf(d)<0)wd.push(d);
+   o.ab=wd.slice(Math.round(it.take*wd.length));
+  }
+ }));
+ rec.skip=[...skip];
+ DB.attPrep69=DB.attPrep69||{};
+ DB.attPrep69[mk]={at:Date.now(),qty:JSON.parse(JSON.stringify((DB.attQty69||{})[mk]||{}))};
+ save();
+}
 function att69QtyCard(mk,rows){
  const q=(DB.attQty69&&DB.attQty69[mk])||{},seen={},groups=[];
  (rows||[]).forEach(r=>{const g=att69Group(r);if(!g||g[0]==='X')return;if(!seen[g]){seen[g]=1;groups.push(g)}});
@@ -8131,7 +8185,10 @@ function att69QtyCard(mk,rows){
   const sum=rows.filter(r=>att69Group(r)===g).reduce((a,r)=>a+(+r.qty||0),0);
   h+='<tr><td>'+esc(label)+'</td><td><input type="number" step="0.5" min="0" inputmode="decimal" data-q="'+esc(g)+'" value="'+(q[g]!=null?esc(q[g]):'')+'" placeholder="-" style="width:90px;padding:6px;font-size:14px"></td><td>'+a69q(sum)+'</td></tr>';
  });
- return h+'</tbody></table></div>';
+ h+='</tbody></table><div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn org" id="att69prep">Prepare month from these quantities</button>'+
+  ((DB.attPrep69&&DB.attPrep69[mk])?'<span class="hint" style="align-self:center">Last prepared '+new Date(DB.attPrep69[mk].at).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+'</span>':'')+
+  '</div></div>';
+ return h;
 }
 function attCardHtml69(mk){const dim=att69Dim(mk),y=+mk.slice(0,4),mo=+mk.slice(5)-1,rows=att69Rows(mk);
  let h=`<div class="card"><h3>Attendance - ${A69MON[mo]} ${y}<span class="sp"></span><input type="month" id="ag69m" value="${mk}" style="font-size:14px;padding:5px"></h3>
@@ -8166,6 +8223,16 @@ function drawAtt69(){db69();const el=$('#tab-att');if(!el)return;const ra=R(),mk
   ov.querySelector('#d69cx').onclick=()=>ov.remove();
   ov.querySelector('#d69ok').onclick=()=>{const rec=att69Rec(mk,true);rec.skip=rec.skip||[];const id=row.x?row.xid:row.key;
    if(rec.skip.indexOf(id)<0)rec.skip.push(id);save();ov.remove();drawAtt69();try{toast(row.name+' removed from this month')}catch(e){}};});
+ {const pb=$('#att69prep');if(pb)pb.onclick=()=>{
+   const {lines,plan}=att69PrepLines(mk);
+   if(!lines.length){toast('Enter at least one SES quantity first');return}
+   const ov=m69('Prepare this month from the SES quantities',
+    '<p class="hint">This sets the attendance of this month only. Full months are present on every working day; a part month is present on the first days and absent after that; anyone left over is taken out of this month.</p>'+
+    '<ul style="margin:8px 0 0 16px;font-size:13px">'+lines.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>'+
+    '<div class="row" style="gap:8px;margin-top:12px"><button class="btn org" id="prep69ok">Prepare</button><button class="btn sec" id="prep69cx">Cancel</button></div>');
+   ov.querySelector('#prep69cx').onclick=()=>ov.remove();
+   ov.querySelector('#prep69ok').onclick=()=>{try{att69Prepare(mk);ov.remove();drawAtt69();toast('Month prepared from the SES quantities')}catch(e){toast('Could not prepare: '+e.message)}};
+  }}
  $$('[data-q]',el).forEach(inp=>{inp.onchange=()=>{const g=inp.dataset.q,v=String(inp.value||'').trim();
   DB.attQty69=DB.attQty69||{};const m=DB.attQty69[mk]=DB.attQty69[mk]||{};
   if(v==='')delete m[g];else m[g]=v;save();try{toast('SES quantity saved')}catch(e){}}});
