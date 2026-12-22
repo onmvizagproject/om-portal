@@ -1285,7 +1285,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.40',APP_REV='r11339';
+const APP_VER='v5.99.41',APP_REV='r11340';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -10969,7 +10969,7 @@ try{
   /* ---------- printout html -> grid (cells, merges, widths, images) ---------- */
   function parseDoc(html){
    var wrap=document.createElement('div');wrap.innerHTML=html;
-   var cells=[],merges=[],colw=[],ncols=0,rowIdx=0,occ={};
+   var cells=[],merges=[],colw=[],widthSets=[],ncols=0,rowIdx=0,occ={};
    function txt(el){return (el.textContent||'').replace(/\s+/g,' ').trim()}
    function addTable(t){
     var cg=t.querySelector('colgroup'),widths=[];
@@ -10992,7 +10992,9 @@ try{
      }
      rowIdx++;
     }
-    if(widths.length>colw.length)colw=widths;
+    /* keep the widths of the widest table - that is the main grid, not a 2-column header block */
+    if(widths.length){widthSets.push(widths);if(widths.length>colw.length)colw=widths}
+    if(widths.length===ncols&&widths.length)colw=widths;
     rowIdx++; /* a blank row between blocks, as on the paper */
    }
    function walk(node){
@@ -11001,14 +11003,18 @@ try{
      if(tag==='table')addTable(el);
      else if(tag==='img'){/* collected later */}
      else if(el.querySelector&&(el.querySelector('table')||el.querySelector('img')))walk(el);
-     else{var v=txt(el);if(v){cells.push({r:rowIdx,c:0,v:v,cs:1,rs:1,bold:/bold|700/.test(el.getAttribute('style')||''),al:(el.getAttribute('style')||'').match(/text-align:\s*(center)/)?'center':''});rowIdx++}}
+     else{var v=txt(el);if(v){cells.push({r:rowIdx,c:0,v:v,cs:1,rs:1,t:true,bold:/bold|700/.test(el.getAttribute('style')||''),al:(el.getAttribute('style')||'').match(/text-align:\s*(center)/)?'center':''});rowIdx++}}
     }
    }
    walk(wrap);
    var imgs=[],seen={};
    var all=wrap.querySelectorAll('img');
    for(var i2=0;i2<all.length&&imgs.length<4;i2++){var src=all[i2].getAttribute('src')||'';if(!/^data:image\//i.test(src))continue;if(seen[src])continue;seen[src]=1;imgs.push(src)}
-   cells.forEach(function(c){if(c.cs===1&&c.c===0)c.cs=Math.max(1,ncols)});
+   cells.forEach(function(c){
+    if(c.t&&c.cs===1&&c.c===0){c.cs=Math.max(1,ncols);if(ncols>1)merges.push({r1:c.r,c1:0,r2:c.r,c2:ncols-1})}
+   });
+   if(widthSets.length){var best=null;widthSets.forEach(function(w){if(w.length===ncols){if(!best||w.length>best.length)best=w}});
+    if(best)colw=best.slice();else{best=widthSets.reduce(function(a,b){return b.length>a.length?b:a},widthSets[0]);colw=best.slice()}}
    if(!colw.length){ /* no colgroup: size the columns from what is in them */
     var mx={};
     cells.forEach(function(c){var L=Math.ceil(String(c.v||'').length/(c.cs||1));if(!mx[c.c]||L>mx[c.c])mx[c.c]=L});
@@ -11059,7 +11065,7 @@ try{
    for(var r=0;r<doc.rows;r++){
     var cs=byRow[r];if(!cs)continue;
     cs.sort(function(a,b){return a.c-b.c});
-    var need=1;cs.forEach(function(c){var w=doc.colw[c.c]||12;need=Math.max(need,Math.ceil(String(c.v||'').length/Math.max(6,w)))});
+    var need=1;cs.forEach(function(c){var w=(doc.colw[c.c]||12)*(c.cs||1);need=Math.max(need,Math.ceil(String(c.v||'').length/Math.max(6,w)))});need=Math.min(need,3);
     var row='<row r="'+(r+1)+'"'+(need>1?' ht="'+(15*need)+'" customHeight="1"':'')+'>';
     cs.forEach(function(c){
      var ref=colName(c.c)+(r+1),sv=String(c.v==null?'':c.v),st=styleOf(c);
@@ -11085,15 +11091,15 @@ try{
    var i=new Image();i.onload=function(){var m=/^data:image\/(png|jpe?g)/i.exec(src);res({w:i.naturalWidth,h:i.naturalHeight,ext:m?(m[1].toLowerCase()==='png'?'png':'jpeg'):'png'})};
    i.onerror=function(){res(null)};i.src=src})}
   function b64Bytes(src){var b=atob(src.split(',')[1]||''),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
-  function drawingXml(items){
+  function drawingXml(items,sheetWidthPx){
    var x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">';
    items.forEach(function(it,i){
     var cx=Math.round(it.cx),cy=Math.round(it.cy);
-    x+='<xdr:oneCellAnchor><xdr:from><xdr:col>'+it.col+'</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>'+
-     '<xdr:ext cx="'+cx+'" cy="'+cy+'"/>'+
+    var left=Math.round(it.x||0);
+    x+='<xdr:absoluteAnchor><xdr:pos x="'+left+'" y="0"/><xdr:ext cx="'+cx+'" cy="'+cy+'"/>'+
      '<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="'+(i+2)+'" name="Logo '+(i+1)+'"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>'+
      '<xdr:blipFill><a:blip r:embed="rId'+(i+1)+'"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>'+
-     '<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>';
+     '<xdr:spPr><a:xfrm><a:off x="'+left+'" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:absoluteAnchor>';
    });
    return x+'</xdr:wsDr>';
   }
@@ -11119,7 +11125,7 @@ try{
     if(s.draw){
      var sr='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing'+(i+1)+'.xml"/></Relationships>';
      files.push({name:'xl/worksheets/_rels/sheet'+(i+1)+'.xml.rels',data:enc(sr)});
-     files.push({name:'xl/drawings/drawing'+(i+1)+'.xml',data:enc(drawingXml(s.draw))});
+     files.push({name:'xl/drawings/drawing'+(i+1)+'.xml',data:enc(drawingXml(s.draw,s.widthPx||0))});
      var dr='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
      s.draw.forEach(function(it,k){dr+='<Relationship Id="rId'+(k+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image'+(i+1)+'_'+(k+1)+'.'+it.ext+'"/>'});
      files.push({name:'xl/drawings/_rels/drawing'+(i+1)+'.xml.rels',data:enc(dr+'</Relationships>')});
@@ -11154,8 +11160,10 @@ try{
       }
       if(!draw.length)draw=null;
      }
-     var o=(m[3]||'P');
-     sheets.push({name:safeSheet(m[1]),doc:doc,orient:(o==='L'||o==='LA')?'landscape':'portrait',draw:draw});
+     var o=(m[3]||'P'),land=(o==='L'||o==='LA');
+     var widthPx=Math.round(((land?11.69:8.27)-0.6)*96);
+     if(draw){draw[0].x=0;if(draw.length>1){var last=draw[draw.length-1];last.x=Math.max(0,Math.round(widthPx-last.cx/9525))*9525}}
+     sheets.push({name:safeSheet(m[1]),doc:doc,orient:land?'landscape':'portrait',draw:draw,widthPx:widthPx});
     }
     var scans=[];
     try{var rd=raDocsOf(ra);['po','ses','mes'].forEach(function(t){if((rd[t]||[]).length)scans.push(t.toUpperCase())})}catch(e){}
