@@ -1285,7 +1285,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.36',APP_REV='r11335';
+const APP_VER='v5.99.37',APP_REV='r11336';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -8001,16 +8001,16 @@ function att69Eff(v,mk,kind){if(v==null||v===''||v===0)return{day:0};
  const first=mk+'-01',last=mk+'-'+String(att69Dim(mk)).padStart(2,'0');
  if(kind==='join')return{day:s<first?1:(s>last?0:+s.slice(8))};
  return{day:(s<first||s>last)?0:+s.slice(8)}}
-function att69MkRow(r,dim){const J=r.join||1,R=r.resign||0;let P=0,WO=0;const cells=[];
- for(let d=1;d<=dim;d++){let st;if(d<J)st='NJ';else if(R&&d>=R)st='RS';else if(r.wo.indexOf(d)>=0){st='WO';WO++}else{st='P';P++}cells.push({d,st})}
+function att69MkRow(r,dim){const J=r.join||1,R=r.resign||0;let P=0,WO=0,A=0;const cells=[],ab=r.ab||[];
+ for(let d=1;d<=dim;d++){let st;if(d<J)st='NJ';else if(R&&d>=R)st='RS';else if(ab.indexOf(d)>=0){st='A';A++}else if(r.wo.indexOf(d)>=0){st='WO';WO++}else{st='P';P++}cells.push({d,st})}
  const active=(R||dim)-J+1,fullP=dim-r.wo.filter(d=>d>=1&&d<=dim).length;
- return Object.assign(r,{dim,cells,total:P,paid:P+WO,indl:dim?active/dim:0,qty:fullP?P/fullP:0})}
+ return Object.assign(r,{dim,cells,total:P,paid:P+WO,abs:A,indl:dim?active/dim:0,qty:fullP?P/fullP:0})}
 function att69Rows(mk){db69();const dim=att69Dim(mk),y=+mk.slice(0,4),mo=+mk.slice(5)-1,rec=att69Rec(mk);
  const sund=[];for(let d=1;d<=dim;d++)if(new Date(y,mo,d).getDay()===0)sund.push(d);
  const out=[];
- for(const p of att69Persons()){const k='p_'+p.pid;if((rec.skip||[]).indexOf(k)>=0)continue;const o=rec.ov[k]||{};const md=att69MemberDates(k);const oj=String(p.joined||'').slice(0,10),orj=String(p.resigned||'').slice(0,10);const jAuth=oj||md.join;if(jAuth&&mk<jAuth.slice(0,7))continue;const rAuth=orj||md.resign;if(rAuth&&(rAuth<=mk+'-01'||mk>rAuth.slice(0,7)))continue;const rSrc=o.resign||((orj&&orj.slice(0,7)===mk)?orj:0);const jSrc=o.join||((oj&&oj.slice(0,7)===mk)?oj:0);const jv=att69Eff(jSrc,mk,'join'),rv=att69Eff(rSrc,mk,'resign');if(oj&&oj.slice(0,7)===mk&&(+oj.slice(8)||1)>jv.day)jv.day=+oj.slice(8);out.push(att69MkRow({key:k,pid:p.pid,name:p.name,desig:p.desig,dept:p.dept,skill:p.skill,emp:p.did||DB.attEmp69[p.pid]||'',prof:p.prof||'',wo:o.wo||sund.slice(),join:jv.day,resign:rv.day,offroll:jv.off||rv.off,x:false},dim))}
+ for(const p of att69Persons()){const k='p_'+p.pid;if((rec.skip||[]).indexOf(k)>=0)continue;const o=rec.ov[k]||{};const md=att69MemberDates(k);const oj=String(p.joined||'').slice(0,10),orj=String(p.resigned||'').slice(0,10);const jAuth=oj||md.join;if(jAuth&&mk<jAuth.slice(0,7))continue;const rAuth=orj||md.resign;if(rAuth&&(rAuth<=mk+'-01'||mk>rAuth.slice(0,7)))continue;const rSrc=o.resign||((orj&&orj.slice(0,7)===mk)?orj:0);const jSrc=o.join||((oj&&oj.slice(0,7)===mk)?oj:0);const jv=att69Eff(jSrc,mk,'join'),rv=att69Eff(rSrc,mk,'resign');if(oj&&oj.slice(0,7)===mk&&(+oj.slice(8)||1)>jv.day)jv.day=+oj.slice(8);out.push(att69MkRow({key:k,pid:p.pid,name:p.name,desig:p.desig,dept:p.dept,skill:p.skill,emp:p.did||DB.attEmp69[p.pid]||'',prof:p.prof||'',wo:o.wo||sund.slice(),ab:o.ab||[],join:jv.day,resign:rv.day,offroll:jv.off||rv.off,x:false},dim))}
  const skip=new Set(rec.skip||[]);
- for(const x of DB.attX69){if(skip.has(x.id))continue;const k='x_'+x.id,o=rec.ov[k]||{};const md=att69MemberDates(k);if(md.join&&mk<md.join.slice(0,7))continue;if(md.resign&&(md.resign<=mk+'-01'))continue;const jv=att69Eff(o.join,mk,'join'),rv=att69Eff(o.resign,mk,'resign');out.push(att69MkRow({key:k,xid:x.id,name:x.name,desig:x.desig,dept:'',skill:x.skill||'',emp:x.emp||'',wo:o.wo||sund.slice(),join:jv.day,resign:rv.day,offroll:jv.off||rv.off,x:true},dim))}
+ for(const x of DB.attX69){if(skip.has(x.id))continue;const k='x_'+x.id,o=rec.ov[k]||{};const md=att69MemberDates(k);if(md.join&&mk<md.join.slice(0,7))continue;if(md.resign&&(md.resign<=mk+'-01'))continue;const jv=att69Eff(o.join,mk,'join'),rv=att69Eff(o.resign,mk,'resign');out.push(att69MkRow({key:k,xid:x.id,name:x.name,desig:x.desig,dept:'',skill:x.skill||'',emp:x.emp||'',wo:o.wo||sund.slice(),ab:o.ab||[],join:jv.day,resign:rv.day,offroll:jv.off||rv.off,x:true},dim))}
  /* r11272 item 46: resigned in an earlier month = out of every later month, until the resignation is cleared */
  for(const r of out){if(att69Gone69(r.key,mk))r.gone69=true}
  const alive=out.filter(r=>!r.gone69);
@@ -8068,7 +8068,7 @@ function att69DayCells(r){let h='';const cs=r.cells;let i=0;
  while(i<cs.length){const c=cs[i];
   if(c.st==='NJ'||c.st==='RS'){let j=i;while(j<cs.length&&cs[j].st===c.st)j++;
    h+=`<td class="${c.st==='NJ'?'aJ':'aR'}" colspan="${j-i}">${c.st==='NJ'?'New Joining':'Resigned'}</td>`;i=j}
-  else{h+=`<td class="${c.st==='WO'?'aW':'aP'}">${c.st==='WO'?'W/O':'P'}</td>`;i++}}
+  else{h+=`<td class="${c.st==='WO'?'aW':c.st==='A'?'aA':'aP'}">${c.st==='WO'?'W/O':c.st==='A'?'A':'P'}</td>`;i++}}
  return h}
 /* r11272 item 44: merged per-designation quantity, summary headings, plain whole numbers, Office Lead counted as Helper */
 const a69q=v=>{v=Math.round((+v||0)*100)/100;return Number.isInteger(v)?String(v):v.toFixed(2)};
@@ -8118,28 +8118,57 @@ function m69(title,body,wide,noBackdrop){ /* r11286 item 87: noBackdrop = only t
  ov.querySelector('.m69x').onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov&&!noBackdrop)ov.remove()};document.body.appendChild(ov);return ov}
 const irow69=(id,label,val,ph,type)=>`<label style="display:flex;flex-direction:column;font-size:12px;gap:2px">${label}<input id="${id}" type="${type||'text'}" value="${esc(val==null?'':val)}" placeholder="${ph||''}" style="padding:7px;font-size:14px"></label>`;
 /* ---- attendance tab ---- */
+function att69QtyCard(mk,rows){
+ const q=(DB.attQty69&&DB.attQty69[mk])||{},seen={},groups=[];
+ (rows||[]).forEach(r=>{const g=att69Group(r);if(!g||g[0]==='X')return;if(!seen[g]){seen[g]=1;groups.push(g)}});
+ if(!groups.length)return '';
+ groups.sort((a,b)=>(ATT69_RANK[a]||50)-(ATT69_RANK[b]||50));
+ let h='<div class="card" id="attq69"><h3>SES quantities - '+A69MON[+mk.slice(5)-1]+' '+mk.slice(0,4)+'</h3>'+
+  '<p class="hint">Enter the quantity of each designation from the SES copy. "In sheet now" is what this month adds up to at present. Preparing the month from these quantities comes in the next revision.</p>'+
+  '<table class="qty69"><thead><tr><th>Designation</th><th>Quantity in SES</th><th>In sheet now</th></tr></thead><tbody>';
+ groups.forEach(g=>{
+  const one=rows.find(r=>att69Group(r)===g),label=att69GLabel(one)||g;
+  const sum=rows.filter(r=>att69Group(r)===g).reduce((a,r)=>a+(+r.qty||0),0);
+  h+='<tr><td>'+esc(label)+'</td><td><input type="number" step="0.5" min="0" inputmode="decimal" data-q="'+esc(g)+'" value="'+(q[g]!=null?esc(q[g]):'')+'" placeholder="-" style="width:90px;padding:6px;font-size:14px"></td><td>'+a69q(sum)+'</td></tr>';
+ });
+ return h+'</tbody></table></div>';
+}
 function attCardHtml69(mk){const dim=att69Dim(mk),y=+mk.slice(0,4),mo=+mk.slice(5)-1,rows=att69Rows(mk);
  let h=`<div class="card"><h3>Attendance - ${A69MON[mo]} ${y}<span class="sp"></span><input type="month" id="ag69m" value="${mk}" style="font-size:14px;padding:5px"></h3>
- <p class="hint">Tap a day to toggle Week-off (default: all Sundays); every other day is Present. Use Edit for Emp. Code, joining and resignation dates. The Wage Sheet and Self Declaration follow this month. Prints from Printouts (manpower bills).</p>
- <div class="ag69wrap"><table class="ag69"><thead><tr><th class="nm" rowspan="2">Name</th>`;
+ <p class="hint">Tap a day to cycle W (week off) &rarr; P (present) &rarr; A (absent) &rarr; W. Defaults stay: Present, Sundays week-off. Use Edit for Emp. Code, joining and resignation dates; Delete takes a person out of this month only. The Wage Sheet and Self Declaration follow this month. Prints from Printouts (manpower bills).</p>
+ <div class="ag69wrap"><table class="ag69"><thead><tr><th class="sn69" rowspan="2">#</th><th class="nm" rowspan="2">Name</th>`;
  /* r11299 item 99: weekday row above the date numbers, the same order as the printed Attendance Sheet */
  for(let d=1;d<=dim;d++)h+=`<th class="dw"><span>${A69DOW[new Date(y,mo,d).getDay()]}</span></th>`;
  h+='<th rowspan="2">Tot</th><th rowspan="2"></th></tr><tr>';
  for(let d=1;d<=dim;d++)h+=`<th title="${A69DOW[new Date(y,mo,d).getDay()]}">${d}</th>`;
  h+='</tr></thead><tbody>';
- for(const r of rows){h+=`<tr><td class="nm">${esc(r.name)}${r.x?' <span class="tagx">extra</span>':''}<br><span class="ag69ds">${esc(att69Desig(r))}</span></td>`;
-  for(const cc of r.cells){const cls=cc.st==='WO'?'aW':cc.st==='NJ'?'aJ':cc.st==='RS'?'aR':'aP';
-   h+=`<td class="${cls}"${cc.st==='P'||cc.st==='WO'?` data-k="${r.key}" data-d="${cc.d}"`:''}>${cc.st==='WO'?'W':cc.st==='P'?'P':'-'}</td>`}
-  h+=`<td>${r.total}</td><td><button class="btn sec sm" data-e69="${r.key}">Edit</button></td></tr>`}
+ let rn69=0;
+ for(const r of rows){rn69++;h+=`<tr><td class="sn69">${rn69}</td><td class="nm">${esc(r.name)}${r.x?' <span class="tagx">extra</span>':''}<br><span class="ag69ds">${esc(att69Desig(r))}</span></td>`;
+  for(const cc of r.cells){const cls=cc.st==='WO'?'aW':cc.st==='A'?'aA':cc.st==='NJ'?'aJ':cc.st==='RS'?'aR':'aP';
+   h+=`<td class="${cls}"${cc.st==='P'||cc.st==='WO'||cc.st==='A'?` data-k="${r.key}" data-d="${cc.d}"`:''}>${cc.st==='WO'?'W':cc.st==='P'?'P':cc.st==='A'?'A':'-'}</td>`}
+  h+=`<td>${r.total}</td><td style="white-space:nowrap"><button class="btn sec sm" data-e69="${r.key}">Edit</button> <button class="btn sec sm" data-d69="${r.key}">Delete</button></td></tr>`}
  const _sk69=(att69Rec(mk).skip||[]).length;
  const _skl69=_sk69?('<p class="hint" style="margin:8px 2px" id="ag69skipn">'+_sk69+' removed this month <button class="btn sec sm" id="ag69restore">Restore</button></p>'):'';
  h+=`</tbody></table></div>${_skl69}<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn org" id="ag69add">+ Add extra member</button><button class="btn sec" id="ag69reset">Reset this month</button></div></div>`;
  return h}
-function drawAtt69(){db69();const el=$('#tab-att');if(!el)return;const ra=R(),mk=att69mk(ra),rows=att69Rows(mk);el.innerHTML=attCardHtml69(mk);
+function drawAtt69(){db69();const el=$('#tab-att');if(!el)return;const ra=R(),mk=att69mk(ra),rows=att69Rows(mk);el.innerHTML=att69QtyCard(mk,rows)+attCardHtml69(mk);
  $('#ag69m').onchange=e=>{ra.attMonth69=e.target.value;save();drawAtt69()};
  $$('td[data-k]',el).forEach(td=>td.onclick=()=>{const rec=att69Rec(mk,true),k=td.dataset.k,o=rec.ov[k]=rec.ov[k]||{};
-  const row=rows.find(r=>r.key===k);const wo=(o.wo||row.wo).slice();const i=wo.indexOf(+td.dataset.d);
-  if(i>=0)wo.splice(i,1);else wo.push(+td.dataset.d);o.wo=wo;save();drawAtt69()});
+  const row=rows.find(r=>r.key===k);const d=+td.dataset.d;const wo=(o.wo||row.wo).slice(),ab=(o.ab||[]).slice();
+  const cell=(row.cells||[]).find(c=>c.d===d),st=cell?cell.st:'P';
+  const rm=(a,v)=>{const i=a.indexOf(v);if(i>=0)a.splice(i,1)};
+  if(st==='WO'){rm(wo,d);rm(ab,d)}                 /* W -> P */
+  else if(st==='P'){if(ab.indexOf(d)<0)ab.push(d);rm(wo,d)}  /* P -> A */
+  else{rm(ab,d);if(wo.indexOf(d)<0)wo.push(d)}     /* A -> W */
+  o.wo=wo;o.ab=ab;save();drawAtt69()});
+ $$('[data-d69]',el).forEach(b=>b.onclick=()=>{const row=rows.find(r=>r.key===b.dataset.d69);if(!row)return;
+  const ov=m69('Delete for this month','<p class="hint">'+esc(row.name)+' is taken out of the attendance of this month only. Next month the person is back automatically.</p><div class="row" style="gap:8px;margin-top:10px"><button class="btn org" id="d69ok">Delete for this month</button><button class="btn sec" id="d69cx">Cancel</button></div>');
+  ov.querySelector('#d69cx').onclick=()=>ov.remove();
+  ov.querySelector('#d69ok').onclick=()=>{const rec=att69Rec(mk,true);rec.skip=rec.skip||[];const id=row.x?row.xid:row.key;
+   if(rec.skip.indexOf(id)<0)rec.skip.push(id);save();ov.remove();drawAtt69();try{toast(row.name+' removed from this month')}catch(e){}};});
+ $$('[data-q]',el).forEach(inp=>{inp.onchange=()=>{const g=inp.dataset.q,v=String(inp.value||'').trim();
+  DB.attQty69=DB.attQty69||{};const m=DB.attQty69[mk]=DB.attQty69[mk]||{};
+  if(v==='')delete m[g];else m[g]=v;save();try{toast('SES quantity saved')}catch(e){}}});
  $$('[data-e69]',el).forEach(b=>b.onclick=()=>att69Edit(mk,rows.find(r=>r.key===b.dataset.e69)));
  $('#ag69add').onclick=()=>att69ExtraModal(mk);
  {const rb=$('#ag69restore');if(rb)rb.onclick=()=>{const _r69=att69Rec(mk,true);_r69.skip=[];save();drawAtt69()}}
@@ -10521,11 +10550,7 @@ try{
      sBtn=document.createElement('button');sBtn.type='button';sBtn.id='sAllBtn';sBtn.className='btn sm';
      bar.insertBefore(sBtn,bar.firstChild);
     }
-    if(!bar.querySelector('#shOne')){
-     var sOne=document.createElement('button');sOne.type='button';sOne.id='shOne';sOne.className='btn sm';sOne.textContent='Share';
-     var sAll=document.createElement('button');sAll.type='button';sAll.id='shAll';sAll.className='btn sm';sAll.textContent='Share All';
-     bar.appendChild(sOne);bar.appendChild(sAll);
-    }
+    /* r11336: Share and Share All are removed from this row on his instruction. */
     ['vOne','vAll','shOne','shAll'].forEach(function(id){var b=bar.querySelector('#'+id);if(b)b.className='btn sm'});
     var brk=bar.querySelector('.pvbrk');
     if(!brk){brk=document.createElement('span');brk.className='pvbrk';bar.insertBefore(brk,pOne||null)}
@@ -10555,8 +10580,7 @@ try{
      if(!window.omHasSes101()){window.omMsg101('Please enter SES number first');return}
      printDocs(allKeys());
     };
-    bar.querySelector('#shOne').onclick=function(){shareDocs(ticked())};
-    bar.querySelector('#shAll').onclick=function(){shareDocs(allKeys())};
+    /* r11336: no Share buttons on this row any more */
    }catch(e){}
   }
   window.omWire11327=wire;
@@ -10806,6 +10830,162 @@ try{
   setTimeout(paint,600);
   addEventListener('online',function(){try{if(!window.__omOffline)backUntil=Date.now()+7000;var tz=document.getElementById('toast');if(tz&&/offline/i.test(tz.textContent||'')){tz.classList.remove('on');clearTimeout(window.__toastT218)}paint()}catch(e){}});
   addEventListener('offline',function(){try{paint()}catch(e){}});
+ }catch(e){}
+})();
+</script>
+
+<script>
+/* r11336: three-state attendance days - W week off, P present, A absent */
+(function(){try{var st=document.createElement('style');st.id='om11336css';
+ st.textContent='.aA{background:#fff4e5!important;color:#b54708}.aP,.aW,.aA{cursor:pointer}'+
+  'table.att69 td.aA,table.ag69 td.aA{-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+  '#attq69 table.qty69{width:100%;border-collapse:collapse;font-size:13px}'+
+  '#attq69 table.qty69 th,#attq69 table.qty69 td{border:1px solid var(--line);padding:6px 8px;text-align:left}'+
+  '#attq69 table.qty69 th{background:#f3f5f9;font-size:12px}'+
+  '.ag69 th.sn69,.ag69 td.sn69{position:sticky;left:0;background:#f3f5f9;z-index:1;min-width:22px;font-size:11px;color:#475467}'+
+  '.ag69 th.nm,.ag69 td.nm{left:24px}'+
+  '#attq69 table.qty69 td:nth-child(2),#attq69 table.qty69 td:nth-child(3){text-align:center;width:120px}';
+ document.head.appendChild(st)}catch(e){}})();
+
+/* r11336: the Printouts row loses Share and Share All, and gains Download in Excel.
+   Download in Excel writes one .xlsx for the whole bill pack: one sheet per printout, in grid order,
+   with the same content the app prints. PO / SES / MES scans are PDFs and cannot be sheets, so they
+   are named on a last sheet and left out. The writer is built in - no outside library, works offline. */
+(function(){
+ try{
+  if(window.__om11336)return; window.__om11336=1;
+
+  /* ---- tiny xlsx writer: store-only zip, inline strings, numbers kept as numbers ---- */
+  var CRCT=(function(){var t=new Uint32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0}return t})();
+  function crc32(u8){var c=0xFFFFFFFF;for(var i=0;i<u8.length;i++)c=CRCT[(c^u8[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+  function enc(s){return new TextEncoder().encode(s)}
+  function zipStore(files){
+   var chunks=[],central=[],off=0;
+   function buf(n){var a=new Uint8Array(n);return {a:a,v:new DataView(a.buffer)}}
+   files.forEach(function(f){
+    var data=f.data,name=enc(f.name),crc=crc32(data),n=data.length;
+    var l=buf(30+name.length);l.v.setUint32(0,0x04034b50,true);l.v.setUint16(4,20,true);l.v.setUint16(6,0x0800,true);
+    l.v.setUint16(8,0,true);l.v.setUint16(10,0,true);l.v.setUint16(12,0,true);l.v.setUint32(14,crc,true);
+    l.v.setUint32(18,n,true);l.v.setUint32(22,n,true);l.v.setUint16(26,name.length,true);l.v.setUint16(28,0,true);
+    l.a.set(name,30);chunks.push(l.a,data);
+    var c=buf(46+name.length);c.v.setUint32(0,0x02014b50,true);c.v.setUint16(4,20,true);c.v.setUint16(6,20,true);
+    c.v.setUint16(8,0x0800,true);c.v.setUint16(10,0,true);c.v.setUint16(12,0,true);c.v.setUint16(14,0,true);
+    c.v.setUint32(16,crc,true);c.v.setUint32(20,n,true);c.v.setUint32(24,n,true);c.v.setUint16(28,name.length,true);
+    c.v.setUint16(30,0,true);c.v.setUint16(32,0,true);c.v.setUint16(34,0,true);c.v.setUint16(36,0,true);
+    c.v.setUint32(38,0,true);c.v.setUint32(42,off,true);c.a.set(name,46);central.push(c.a);
+    off+=l.a.length+n;
+   });
+   var cdSize=central.reduce(function(a,b){return a+b.length},0);
+   var e=buf(22);e.v.setUint32(0,0x06054b50,true);e.v.setUint16(8,files.length,true);e.v.setUint16(10,files.length,true);
+   e.v.setUint32(12,cdSize,true);e.v.setUint32(16,off,true);
+   var all=chunks.concat(central,[e.a]),total=all.reduce(function(a,b){return a+b.length},0),out=new Uint8Array(total),p=0;
+   all.forEach(function(a){out.set(a,p);p+=a.length});
+   return out;
+  }
+  function colName(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+  function xesc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'')}
+  function sheetXml(rows){
+   var out='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+   for(var r=0;r<rows.length;r++){
+    var row=rows[r]||[];out+='<row r="'+(r+1)+'">';
+    for(var c=0;c<row.length;c++){
+     var v=row[c];if(v===null||v===undefined||v==='')continue;
+     var ref=colName(c)+(r+1),sv=String(v);
+     if(/^-?\d+(\.\d+)?$/.test(sv))out+='<c r="'+ref+'"><v>'+sv+'</v></c>';
+     else out+='<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+xesc(sv)+'</t></is></c>';
+    }
+    out+='</row>';
+   }
+   return out+'</sheetData></worksheet>';
+  }
+  function workbook(sheets){
+   var files=[],ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>';
+   sheets.forEach(function(s,i){ct+='<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'});
+   files.push({name:'[Content_Types].xml',data:enc(ct+'</Types>')});
+   files.push({name:'_rels/.rels',data:enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>')});
+   var wb='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>';
+   sheets.forEach(function(s,i){wb+='<sheet name="'+xesc(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>'});
+   files.push({name:'xl/workbook.xml',data:enc(wb+'</sheets></workbook>')});
+   var rel='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+   sheets.forEach(function(s,i){rel+='<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>'});
+   files.push({name:'xl/_rels/workbook.xml.rels',data:enc(rel+'</Relationships>')});
+   sheets.forEach(function(s,i){files.push({name:'xl/worksheets/sheet'+(i+1)+'.xml',data:enc(sheetXml(s.rows))})});
+   return zipStore(files);
+  }
+
+  /* ---- printout html -> rows ---- */
+  function rowsFrom(html){
+   var wrap=document.createElement('div');wrap.innerHTML=html;
+   var rows=[];
+   function t(el){return (el.textContent||'').replace(/\s+/g,' ').trim()}
+   function table(el){
+    var trs=el.querySelectorAll('tr');
+    for(var i=0;i<trs.length;i++){
+     var cs=trs[i].children,vals=[];
+     for(var j=0;j<cs.length;j++){vals.push(t(cs[j]));var sp=+cs[j].getAttribute('colspan')||1;for(var s=1;s<sp;s++)vals.push('')}
+     rows.push(vals);
+    }
+   }
+   function walk(node){
+    for(var i=0;i<node.children.length;i++){
+     var el=node.children[i],tag=(el.tagName||'').toLowerCase();
+     if(tag==='table')table(el);
+     else if(el.querySelector&&el.querySelector('table'))walk(el);
+     else{var v=t(el);if(v)rows.push([v])}
+    }
+   }
+   walk(wrap);
+   /* r11336: drop the blank leading column the letterhead leaves behind, and trailing empties */
+   var out=rows.filter(function(r){return r.some(function(v){return String(v===null||v===undefined?'':v).trim()!==''})});
+   out.forEach(function(r){while(r.length&&!String(r[r.length-1]===null||r[r.length-1]===undefined?'':r[r.length-1]).trim())r.pop()});
+   var guard=0;
+   while(out.length&&guard++<12&&out.every(function(r){return !String(r[0]===null||r[0]===undefined?'':r[0]).trim()}))out.forEach(function(r){r.shift()});
+   return out;
+  }
+  function keys(){try{var l=docsFor69(R()).map(function(d){return d[0]});if(l.length)return l}catch(e){}return DOCS.map(function(d){return d[0]})}
+  function nameOf(k){var d=DOCS.filter(function(x){return x[0]===k})[0];return (d&&d[1])||k}
+  function safeSheet(n){return String(n).replace(/[\[\]\:\*\?\/\\]/g,'-').slice(0,31)}
+  var busy=false;
+  function downloadExcel(){
+   if(busy){try{toast('Still preparing the last file. Please wait.')}catch(e){}return}
+   busy=true;
+   try{toast('Preparing the Excel file...')}catch(e){}
+   setTimeout(function(){
+    try{
+     var ra=R(),c=calc(ra),ks=keys(),sheets=[];
+     ks.forEach(function(k){
+      var rows=[];
+      try{rows=rowsFrom(docHTML(ra,k,c)||'')}catch(e){rows=[]}
+      if(!rows.length)rows=[['('+nameOf(k)+' has no data for this bill)']];
+      sheets.push({name:safeSheet(nameOf(k)),rows:rows});
+     });
+     var scans=[];
+     try{var rd=raDocsOf(ra);['po','ses','mes'].forEach(function(t){if((rd[t]||[]).length)scans.push(t.toUpperCase())})}catch(e){}
+     if(scans.length)sheets.push({name:'PO SES MES scans',rows:[
+      [scans.join(' and ')+' are scanned PDFs, so they are not sheets in this file.'],
+      ['Print the pack from Printouts to get them - they print right after the Invoice.']]});
+     var bytes=workbook(sheets);
+     var fn=('RA_'+String((ra.t||{}).raNo||'')+'_Printouts').replace(/[\\\/\:\*\?"<>\|]+/g,'_')+'.xlsx';
+     var file=new File([bytes],fn,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+     fmtBlob(file,fn);
+     try{toast('Saved '+fn+' - '+sheets.length+' sheets.')}catch(e){}
+    }catch(e){try{toast('Could not prepare the Excel file.')}catch(x){}}
+    finally{busy=false}
+   },30);
+  }
+
+  /* ---- the button, next to Select All ---- */
+  function wire(){
+   var bar=document.querySelector('#tab-docs .pvbtns');if(!bar)return;
+   if(bar.querySelector('#dlXls'))return;
+   var b=document.createElement('button');b.type='button';b.id='dlXls';b.className='btn sec sm';b.textContent='Download in Excel';
+   var sa=bar.querySelector('#sAllBtn');
+   if(sa&&sa.nextSibling)bar.insertBefore(b,sa.nextSibling);else bar.appendChild(b);
+   b.onclick=downloadExcel;
+  }
+  setTimeout(wire,500);setTimeout(wire,1500);setInterval(wire,1200);
+  var dd=window.drawDocs;
+  if(typeof dd==='function'){window.drawDocs=function(){var o=dd.apply(this,arguments);setTimeout(wire,0);return o};try{drawDocs=window.drawDocs}catch(e){}}
  }catch(e){}
 })();
 </script>
