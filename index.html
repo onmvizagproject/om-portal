@@ -11001,7 +11001,7 @@ try{
       var rect=cell.getBoundingClientRect(),st=getComputedStyle(cell);
       var bcode=''+bwOf(st,'Top')+bwOf(st,'Right')+bwOf(st,'Bottom')+bwOf(st,'Left');
       cells.push({v:txt(cell),cs:+cell.getAttribute('colspan')||1,rs:+cell.getAttribute('rowspan')||1,bd:bcode,
-        bold:parseInt(st.fontWeight,10)>=600,al:alOf(st),va:vaOf(st),sz:szOf(st),h:rect.height,fill:fillOf(st.backgroundColor),
+        bold:parseInt(st.fontWeight,10)>=600,al:alOf(st),va:vaOf(st),sz:szOf(st),h:rect.height,u:/underline/.test(String(st.textDecorationLine||st.textDecoration||'')),fill:fillOf(st.backgroundColor),
         x1:tRect.width>0?(rect.left-tRect.left)/tRect.width:0,
         x2:tRect.width>0?(rect.right-tRect.left)/tRect.width:1,cellEl:cell,cellRect:rect});
      }
@@ -11034,7 +11034,7 @@ try{
      else{
       var v=txt(el);
       if(v){var s2=getComputedStyle(el);
-       rows.push({cells:[{v:v,cs:1,rs:1,t:true,bd:'0000',bold:parseInt(s2.fontWeight,10)>=600,al:alOf(s2),va:'center',sz:szOf(s2),h:el.getBoundingClientRect().height,fill:fillOf(s2.backgroundColor),x1:0,x2:1}],idx:rowIdx});
+       rows.push({cells:[{v:v,cs:1,rs:1,t:true,bd:'0000',bold:parseInt(s2.fontWeight,10)>=600,al:alOf(s2),va:'center',sz:szOf(s2),u:/underline/.test(String(s2.textDecorationLine||s2.textDecoration||'')),h:el.getBoundingClientRect().height,fill:fillOf(s2.backgroundColor),x1:0,x2:1}],idx:rowIdx});
        rowIdx++}
      }
     }
@@ -11073,14 +11073,14 @@ try{
      else{c1=Math.max(colAt(c.x1,0),cur);c2=Math.max(c1,colAt(c.x2,1))}
      if(c1>ncols-1)return;
      c2=Math.min(c2,ncols-1);cur=c2+1;
-     var spanPx=0;for(var k=c1;k<=c2;k++)spanPx+=colw[k]*PW;
-     var cpl=Math.max(4,Math.floor(spanPx/(c.sz*0.5)));
-     var lines=0,segs=(c.v||'').split('\n');
-     segs.forEach(function(seg){lines+=Math.max(1,Math.ceil(seg.length/cpl))});
-     if(!c.v)lines=1;
-     need=Math.max(need,Math.min(lines,14)*c.sz*1.5+3);
      if(c.rs===1)hmax=Math.max(hmax,c.h);
-     var cell={r:row.idx,c:c1,v:c.v,cs:c2-c1+1,rs:c.rs,bold:c.bold,al:c.al,va:c.va,sz:c.sz,bd:c.bd||'0000',fill:c.fill,t:c.t};
+     else{var spanPx=0;for(var k=c1;k<=c2;k++)spanPx+=colw[k]*PW;
+      var cpl=Math.max(4,Math.floor(spanPx/(c.sz*0.5)));
+      var lines=0,segs=(c.v||'').split('\n');
+      segs.forEach(function(seg){lines+=Math.max(1,Math.ceil(seg.length/cpl))});
+      if(!c.v)lines=1;
+      need=Math.max(need,Math.min(lines,12)*c.sz*1.4+3);}
+     var cell={r:row.idx,c:c1,v:c.v,cs:c2-c1+1,rs:c.rs,bold:c.bold,al:c.al,va:c.va,sz:c.sz,u:!!c.u,bd:c.bd||'0000',fill:c.fill,t:c.t};
      cells.push(cell);built.push(cell);
      if(c2>c1||c.rs>1)merges.push({r1:row.idx,c1:c1,r2:row.idx+c.rs-1,c2:c2});
      if(c.cellEl)pushImgs(c.cellEl,c.cellRect,row.idx,c1);
@@ -11091,7 +11091,7 @@ try{
      if(row.tbL)setbd(built[0],'l');
      if(row.tbR)setbd(built[built.length-1],'r');
     }
-    rowH[row.idx]=Math.round(Math.max(13,hmax*0.75,need)*10)/10;
+    rowH[row.idx]=Math.round(Math.max(13,hmax>0?hmax*0.75+0.3:need)*10)/10;
    });
    imgs.forEach(function(it){rowH[it.r]=Math.max(rowH[it.r]||13,Math.round(((it.dy+it.h)*0.75+2)*10)/10)});
    var repRows=rows.filter(function(rw){return rw.rep}).map(function(rw){return rw.idx});
@@ -11117,7 +11117,7 @@ try{
      return '<font>'+(f.b?'<b/>':'')+(f.u?'<u/>':'')+'<sz val="'+f.sz+'"/><name val="Calibri"/></font>'}).join('')+'</fonts>';
    var fills='<fills count="'+(fillList.length+1)+'"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+
     fillList.slice(1).map(function(f){return '<fill><patternFill patternType="solid"><fgColor rgb="'+f+'"/><bgColor indexed="64"/></patternFill></fill>'}).join('')+'</fills>';
-   function side(nm,ch){if(!ch||ch==='0')return '<'+nm+'/>';return '<'+nm+' style="'+(ch==='2'?'medium':'thin')+'"><color rgb="FF000000"/></'+nm+'>'}
+   function side(nm,ch){if(!ch||ch==='0')return '<'+nm+'/>';var stl=(ch==='2'||ch==='3')?'medium':'thin',col=(ch==='3')?'FF0B3D78':'FF000000';return '<'+nm+' style="'+stl+'"><color rgb="'+col+'"/></'+nm+'>'}
    var borders='<borders count="'+bds.length+'">'+bds.map(function(code){
      return '<border>'+side('left',code[3])+side('right',code[1])+side('top',code[0])+side('bottom',code[2])+'<diagonal/></border>';
    }).join('')+'</borders>';
@@ -11133,9 +11133,12 @@ try{
 
   /* ---------- sheet ---------- */
   function sheetXml(doc,orient,hasDrawing,styleCount){
+   var totH=0;for(var rk in doc.rowH){if(doc.rowH.hasOwnProperty(rk))totH+=doc.rowH[rk]}
+   var pageH=(orient==='landscape'?200:287)*2.8346;
+   var fitH=0;
    var maxCol=doc.ncols,colsXml='';
    if(doc.colw&&doc.colw.length){
-    var total=orient==='landscape'?165:117;
+    var total=orient==='landscape'?178:124;
     colsXml='<cols>'+doc.colw.slice(0,maxCol).map(function(f,i){
      return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+Math.max(4,Math.round(f*total*10)/10)+'" customWidth="1"/>'}).join('')+'</cols>';
    }
@@ -11160,8 +11163,8 @@ try{
    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
     '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="13"/>'+
     colsXml+'<sheetData>'+rowsXml+'</sheetData>'+mergesXml+
-    '<pageMargins left="0.3" right="0.3" top="0.3" bottom="0.3" header="0.15" footer="0.15"/>'+
-    '<pageSetup paperSize="9" orientation="'+orient+'" fitToWidth="1" fitToHeight="0"/>'+(hasDrawing?'<drawing r:id="rId1"/>':'')+'</worksheet>';
+    '<pageMargins left="0.315" right="0.315" top="0.315" bottom="0.315" header="0.1" footer="0.1"/>'+
+    '<pageSetup paperSize="9" orientation="'+orient+'" fitToWidth="1" fitToHeight="'+fitH+'"/>'+(hasDrawing?'<drawing r:id="rId1"/>':'')+'</worksheet>';
   }
   function drawingXml(items){
    var x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">';
@@ -11215,7 +11218,7 @@ try{
 
   function coverDoc(ra){
    var m=ra.m,t=ra.t;
-   var cells=[],merges=[],imgs=[],colw=[0.09,0.20,0.03,0.34,0.25,0.09],rowH={},ncols=6,nr=12;
+   var cells=[],merges=[],imgs=[],colw=[0.065,0.215,0.03,0.34,0.285,0.065],rowH={},ncols=6,nr=12;
    function at(r,c){
     for(var i=0;i<cells.length;i++)if(cells[i].r===r&&cells[i].c===c)return cells[i];
     var nc={r:r,c:c,v:'',cs:1,rs:1,bold:false,al:'left',va:'center',sz:10,bd:'0000',fill:'',u:false,t:true};
@@ -11228,11 +11231,11 @@ try{
     if(nc.cs>1)merges.push({r1:r,c1:c,r2:r,c2:c+nc.cs-1});
     return nc;
    }
-   var hts=[62,240,34,24,20,18,18,28,18,18,12,300];
+   var hts=[62,200,34,22,20,17,17,26,17,17,10,325];
    for(var r=0;r<nr;r++)rowH[r]=hts[r];
    for(var r2=0;r2<nr;r2++)for(var c2=0;c2<ncols;c2++)at(r2,c2);
    imgs.push({r:0,c:0,dx:4,dy:4,w:76,h:76,src:ioclLogo(DB.logoL)});
-   imgs.push({r:0,c:4,dx:Math.round(0.25*653-74),dy:4,w:66,h:66,src:DB.logoR||LOGO_NSTAR});
+   imgs.push({r:0,c:4,dx:Math.round(0.285*653-74),dy:4,w:66,h:66,src:DB.logoR||LOGO_NSTAR});
    put(2,3,'RA BILL - '+t.raNo,{b:true,al:'center',sz:30});
    put(4,1,'RUNNING ACCOUNT (RA) BILL -'+t.raNo,{b:true,u:true,al:'center',cs:4,sz:12,fill:'F5F9FE'});
    var rows=[['Date of Measurement',fd(measDate(ra))],['Period of Work',fd(t.start)+' \u2013 '+fd(t.end)],
@@ -11248,10 +11251,10 @@ try{
    for(var c3=0;c3<ncols;c3++){bset(at(0,c3),'t','2');bset(at(nr-1,c3),'b','2')}
    bset(at(2,3),'b','2');
    for(var r4=4;r4<=10;r4++){
-    for(var c4=1;c4<=4;c4++){at(r4,c4).fill='F5F9FE';bset(at(r4,c4),'l','1');bset(at(r4,c4),'r','1')}
-    bset(at(r4,1),'l','2');bset(at(r4,4),'r','2');
+    for(var c4=1;c4<=4;c4++)at(r4,c4).fill='F5F9FE';
+    bset(at(r4,1),'l','3');bset(at(r4,4),'r','3');
    }
-   for(var c5=1;c5<=4;c5++){bset(at(4,c5),'t','2');bset(at(10,c5),'b','2')}
+   for(var c5=1;c5<=4;c5++){bset(at(4,c5),'t','3');bset(at(10,c5),'b','3')}
    return {cells:cells,merges:merges,imgs:imgs,colw:colw,rowH:rowH,ncols:ncols,rows:nr};
   }
   function keys(){try{var l=docsFor69(R()).map(function(d){return d[0]});if(l.length)return l}catch(e){}return DOCS.map(function(d){return d[0]})}
