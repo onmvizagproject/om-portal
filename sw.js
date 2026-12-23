@@ -1,8 +1,8 @@
 /* v5.99.15 r13 (r11128, Home screens, v1.0 label, HSE history and reports changes): immediate cached launch, bounded installs, visible update status. */
-const CACHE='iocl-portal-shell-v5.99.69-r11342';
+const CACHE='iocl-portal-shell-v5.99.70-r11343';
 const HASHES148={
  "apple-touch-icon.png": "57907d512a141fbf20c43a5742e2fc5f4b2821ecaa533e82b29082291aaf4698",
- "cgd-module.b64": "a38aa7273c1f4ef83d36341203d5b89a87e46b3a49abded7781e1f7bc2d8ab37",
+ "cgd-module.b64": "9a0c2fef5250310ca0d383749bfe070129bde65417fbb4940ba948b2530684a5",
  "icon-192.png": "44805d488ec57e7269f182f65d8e02a5de286123b84dbdd769825a7a88228358",
  "icon-512.png": "838ced7a5be902adfecdc7c6cb7d6c74815ee1debaec969dd13170d536344ce0",
  "icon-maskable-512.png": "c2e93dc235eb284855769a0d37daba8a86d79b2dfa2b3414dea6f48699d7bb92",
