@@ -11425,9 +11425,15 @@ html body .omhbtn::before{content:"";display:block;width:20px;height:20px;backgr
    if(!b||b.getAttribute('data-f74')==='1')return;
    b.setAttribute('data-f74','1');
    var car=document.createElement('span');
-   car.style.cssText='float:right;opacity:.7;cursor:pointer;padding:0 6px';
+   car.style.cssText='flex:none;margin-left:auto;opacity:.75;cursor:pointer;padding:0 2px';
    car.textContent='\u25B8';
-   b.appendChild(car);
+   var label=b.textContent.replace(/\s+/g,' ').trim();
+   b.textContent='';
+   b.style.display='flex';b.style.alignItems='center';b.style.gap='6px';
+   var lab=document.createElement('span');
+   lab.textContent=label;
+   lab.style.cssText='flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left';
+   b.appendChild(lab);b.appendChild(car);
    var box=document.createElement('div');
    box.style.cssText='display:none;margin:-4px 0 6px 12px';
    [['planner','AOMP Planner'],['formats','AOMP Formats']].forEach(function(pair){
