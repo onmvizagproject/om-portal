@@ -11333,36 +11333,6 @@ try{
   'table.att69 td.tot69v{font-size:12.5px;font-weight:700}';
  document.head.appendChild(st)}catch(e){}})();
 </script>
-<script>
-/* r11346: the IOCL O&M title stays only on the login screen. While the login screen is showing there is a
-   close (power) button at the top right so the app can be shut before logging in; after login it is gone,
-   along with the title block. The logo and Notifications row after login is unchanged. */
-(function(){
- try{
-  if(window.__om11346b)return; window.__om11346b=1;
-  var st=document.createElement('style');
-  st.textContent='#omclose{position:fixed;right:10px;top:8px;z-index:2147482200;width:34px;height:34px;border-radius:50%;'+
-   'border:1px solid #9fb2c7;background:#fff;color:#0b3d78;font:700 15px/1 system-ui;display:none;align-items:center;'+
-   'justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:0}';
-  (document.head||document.documentElement).appendChild(st);
-  function onLogin(){try{if(window.__ptPage==='login')return true}catch(e){}return !!document.querySelector('.pl')}
-  function tick(){
-   var b=document.getElementById('omclose');
-   if(!b){
-    b=document.createElement('button');b.id='omclose';b.type='button';b.title='Close';b.setAttribute('aria-label','Close the app');
-    b.innerHTML='&#9211;';
-    b.onclick=function(){
-     try{window.close()}catch(e){}
-     setTimeout(function(){try{if(!document.hidden)alert('Close this tab to shut the app.')}catch(e){}},150);
-    };
-    document.body.appendChild(b);
-   }
-   b.style.display=onLogin()?'flex':'none';
-  }
-  setInterval(tick,600);tick();
- }catch(e){}
-})();
-</script>
 <style id="r11346home3">
 html body .omhbtn{width:40px!important;min-width:40px!important;height:40px!important;padding:0!important;margin-left:auto!important;border-radius:10px!important;border:1px solid rgba(255,255,255,.55);border-radius:10px;background:#0f5aa8;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto}
 html body .omhbtn::before{content:"";display:block;width:20px;height:20px;background:currentColor;-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 10.5 12 3l9 7.5'/><path d='M5.5 9.5V21h13V9.5'/></svg>") center/contain no-repeat;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 10.5 12 3l9 7.5'/><path d='M5.5 9.5V21h13V9.5'/></svg>") center/contain no-repeat}
