@@ -3620,9 +3620,9 @@ const patOpen73=patOpen;patOpen=function(){const x=patOpen73.apply(this,argument
 const q=(s,r)=>(r||document).querySelector(s),qa=(s,r)=>[...(r||document).querySelectorAll(s)];
 function clean74(){try{
  const role=(typeof ptRole==='function')?ptRole():null;
- if(window.__pal74role!==role){window.__pal74role=role;window.__pal74=true}
+ if(window.__pal74role!==role){window.__pal74role=role;window.__pal74=false}
  const g=q('#pal73');
- if(g){const open=!!window.__pal74;qa('button[data-s73]',g).forEach(b=>{if(b.dataset.s73==='pipe'){const t='\u25BE ';if(!b.dataset.ar74||b.dataset.ar74!==(open?'1':'0')){b.dataset.ar74=open?'1':'0';b.innerHTML='&#128205; Pipeline Locator <span style="float:right;opacity:.7">'+t+'</span>'}}else{const d=open?'':'none';if(b.style.display!==d)b.style.display=d}})}
+ if(g){const open=!!window.__pal74;qa('button[data-s73]',g).forEach(b=>{if(b.dataset.s73==='pipe'){const t=(open?'\u25BE ':'\u25B8 ');if(!b.dataset.ar74||b.dataset.ar74!==(open?'1':'0')){b.dataset.ar74=open?'1':'0';b.innerHTML='&#128205; Pipeline Locator <span class="car74" style="float:right;opacity:.7;cursor:pointer;padding:0 6px">'+t+'</span>'}}else{const d=open?'':'none';if(b.style.display!==d)b.style.display=d}})}
  const ps=q('#patside');
  if(ps){qa('[data-s="pipe"],[data-s="issues"],[data-s="solved"]',ps).forEach(b=>b.remove());
   if(role!=='pat')qa('[data-rs73]',ps).forEach(b=>b.remove());
@@ -3632,7 +3632,7 @@ function clean74(){try{
  const ms=q('#pside');
  if(ms&&role==='pat')qa('[data-p="_status"]',ms).forEach(b=>b.remove());
 }catch(e){}}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pal73 button[data-s73="pipe"]');if(b){window.__pal74=!window.__pal74;clean74()}},true);
+document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.car74');if(!c)return;const b=c.closest('#pal73 button[data-s73="pipe"]');if(!b)return;e.preventDefault();e.stopPropagation();window.__pal74=!window.__pal74;clean74();},true);
 let sch=false;new MutationObserver(ms=>{if(ms.length&&ms.every(m=>m.target.closest?.('.pclk,#dr69badge')||m.target.parentElement?.closest('.pclk,#dr69badge')))return;if(sch)return;sch=true;requestAnimationFrame(()=>{sch=false;clean74()})}).observe(document.body,{childList:true,subtree:true});
 clean74();
 })();
@@ -11411,6 +11411,37 @@ html body .omhbtn::before{content:"";display:block;width:20px;height:20px;backgr
   if(t.closest("#rho")){ev.preventDefault();try{ptHome("home")}catch(e){}}}
  ,true);
  setInterval(sync,400);setTimeout(sync,600);
+})();
+</script>
+<script>
+/* r11358: the same right/down caret toggle on the formats item of the left menu. Collapsed it points
+   right with nothing under it; clicking the caret alone opens AOMP Planner and AOMP Formats and turns
+   it down; clicking again closes it. The label keeps opening the formats screen as it does today. */
+(function(){
+ function decorate(){
+  try{
+   var b=null,list=document.querySelectorAll('#pside button');
+   for(var i=0;i<list.length;i++){if(list[i].dataset&&list[i].dataset.p==='misc'){b=list[i];break}}
+   if(!b||b.getAttribute('data-f74')==='1')return;
+   b.setAttribute('data-f74','1');
+   var car=document.createElement('span');
+   car.style.cssText='float:right;opacity:.7;cursor:pointer;padding:0 6px';
+   car.textContent='\u25B8';
+   b.appendChild(car);
+   var box=document.createElement('div');
+   box.style.cssText='display:none;margin:-4px 0 6px 12px';
+   [['planner','AOMP Planner'],['formats','AOMP Formats']].forEach(function(pair){
+     var k=document.createElement('button');
+     k.type='button';k.textContent=pair[1];
+     k.style.cssText='display:block;width:100%;text-align:left;border:1px solid #c7d3e2;background:#fff;padding:8px 10px;border-radius:8px;margin:4px 0;font-size:13px;cursor:pointer';
+     k.onclick=function(ev){ev.stopPropagation();try{fmtOpen(pair[0])}catch(e){}};
+     box.appendChild(k);});
+   if(b.parentNode)b.parentNode.insertBefore(box,b.nextSibling);
+   car.onclick=function(ev){ev.preventDefault();ev.stopPropagation();
+     var open=box.style.display==='none';box.style.display=open?'':'none';car.textContent=open?'\u25BE':'\u25B8';};
+  }catch(e){}
+ }
+ setTimeout(decorate,900);setTimeout(decorate,2000);setInterval(decorate,1500);
 })();
 </script>
 <style id="r11356hdr">
