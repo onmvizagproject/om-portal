@@ -10890,15 +10890,10 @@ try{
      b4.style.background='#1b7f4d';b4.style.cursor='default';b4.onclick=null;
      b4.innerHTML='Back online - you can edit again as per your permissions.';
     }else{
-     /* online and in the app: confirm readiness once, briefly, then get out of the way */
-     var miss3=missingText(r);
-     if(!miss3.length&&!flashUntil){flashUntil=Date.now()+6000}
-     if(flashUntil&&Date.now()<flashUntil&&!miss3.length){
-      var b3=bar();b3.style.background='#1b7f4d';b3.style.cursor='default';b3.onclick=null;
-      b3.innerHTML='Offline ready - data up to '+(r.saved?dt(r.saved):'the last sync')+'.';
-     }else{
-      var x2=document.getElementById('omOffBar');if(x2)x2.remove();
-     }
+     /* r11345: online and in the app - no green readiness bar at all. The green bar is only for a
+        real offline state, and the "Back online" line only just after the connection returns.
+        (Before r11345 this branch flashed "Offline ready" for six seconds on every load and login.) */
+     var x2=document.getElementById('omOffBar');if(x2)x2.remove();
     }
    }catch(e){}
   }
