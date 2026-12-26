@@ -11395,7 +11395,9 @@ html body .ombrand{display:flex!important;flex-direction:column!important;justif
 html body .ombrand>b{font-size:15px!important;font-weight:800!important;color:#fff!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;letter-spacing:.1px!important}
 html body .ombrand>span{font-size:11px!important;font-weight:600!important;color:rgba(255,255,255,.78)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 @media(max-width:900px){html body .ombrand>b{font-size:12.5px!important}html body .ombrand>span{font-size:9.5px!important}}
-@media(max-width:560px){html body .ombrand>span{display:none!important}html body .ombrand>b{font-size:11.5px!important}}
+/* r11351: on a phone-width header there is no room for the brand without pushing the power button
+   off the screen, so the brand is not drawn there; the header stays as it was on those widths. */
+@media(max-width:560px){html body .ombrand{display:none!important}}
 </style>
 <script>
 /* r11350: brand text beside the logo, added once per header render. */
