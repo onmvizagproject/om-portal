@@ -3620,7 +3620,7 @@ const patOpen73=patOpen;patOpen=function(){const x=patOpen73.apply(this,argument
 const q=(s,r)=>(r||document).querySelector(s),qa=(s,r)=>[...(r||document).querySelectorAll(s)];
 function clean74(){try{
  const role=(typeof ptRole==='function')?ptRole():null;
- if(window.__pal74role!==role){window.__pal74role=role;window.__pal74=false}
+ if(window.__pal74role!==role){window.__pal74role=role;window.__pal74=true}
  const g=q('#pal73');
  if(g){const open=!!window.__pal74;qa('button[data-s73]',g).forEach(b=>{if(b.dataset.s73==='pipe'){const t='\u25BE ';if(!b.dataset.ar74||b.dataset.ar74!==(open?'1':'0')){b.dataset.ar74=open?'1':'0';b.innerHTML='&#128205; Pipeline Locator <span style="float:right;opacity:.7">'+t+'</span>'}}else{const d=open?'':'none';if(b.style.display!==d)b.style.display=d}})}
  const ps=q('#patside');
