@@ -11351,6 +11351,34 @@ html body .omhbtn:hover{background:#1468c0}
  try{new MutationObserver(function(){if(busy)return;busy=true;setTimeout(function(){busy=false;fix()},100)}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
  setTimeout(fix,800);})();
 </script>
+<script>
+/* r11349: a page cannot delete the browser/Windows title bar. After a successful login the app asks for
+   fullscreen from the login click itself, because the browser only grants it inside the user's gesture,
+   so that strip is out of the way while the app is in use; logging out leaves fullscreen again. Phones
+   and the installed app are left alone, and a refusal changes nothing and says nothing. */
+(function(){
+ function desktop(){try{
+   if(window.matchMedia('(display-mode: standalone)').matches)return false;
+   if(window.matchMedia('(display-mode: fullscreen)').matches)return false;
+   if(window.matchMedia('(pointer: coarse)').matches)return false;
+   if(window.innerWidth<700)return false;
+   return true}catch(e){return false}}
+ function enter(){try{
+   if(!desktop())return;
+   if(document.fullscreenElement)return;
+   var el=document.documentElement;
+   if(!el||!el.requestFullscreen)return;
+   var pr=el.requestFullscreen({navigationUI:'hide'});
+   if(pr&&pr.catch)pr.catch(function(){});
+ }catch(e){}}
+ function leave(){try{if(document.fullscreenElement&&document.exitFullscreen){var pr=document.exitFullscreen();if(pr&&pr.catch)pr.catch(function(){})}}catch(e){}}
+ document.addEventListener('click',function(ev){
+   var t=ev.target;if(!t||!t.closest)return;
+   if(t.closest('#pgo')){enter();setTimeout(function(){try{if(!ptRole())leave()}catch(e){}},2500);return}
+   if(t.closest('#plo'))leave();
+ },true);
+})();
+</script>
 <style id="r11346home2">
 /* r11346: Home is an icon-only button in the same 40px square the power button used, on every screen. */
 html body .top #rho,html body .raph #rho,html body #rho{width:40px!important;min-width:40px!important;height:40px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:0!important;line-height:0!important;background:#0f5aa8!important;color:#fff!important;border:1px solid rgba(255,255,255,.55)!important;border-radius:10px!important;box-shadow:none!important;gap:0!important}
