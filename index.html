@@ -3622,7 +3622,7 @@ function clean74(){try{
  const role=(typeof ptRole==='function')?ptRole():null;
  if(window.__pal74role!==role){window.__pal74role=role;window.__pal74=false}
  const g=q('#pal73');
- if(g){const open=!!window.__pal74;qa('button[data-s73]',g).forEach(b=>{if(b.dataset.s73==='pipe'){const t=(open?'\u25BE ':'\u25B8 ');if(!b.dataset.ar74||b.dataset.ar74!==(open?'1':'0')){b.dataset.ar74=open?'1':'0';b.innerHTML='&#128205; Pipeline Locator <span class="car74" style="float:right;opacity:.7;cursor:pointer;padding:0 6px">'+t+'</span>'}}else{const d=open?'':'none';if(b.style.display!==d)b.style.display=d}})}
+ if(g){const open=!!window.__pal74;qa('button[data-s73]',g).forEach(b=>{if(b.dataset.s73==='pipe'){const t=(open?'\u25BE ':'\u25B8 ');if(!b.dataset.ar74||b.dataset.ar74!==(open?'1':'0')){b.dataset.ar74=open?'1':'0';b.innerHTML='&#128205; Pipeline Locator <span class="car74" style="float:right;opacity:.85;cursor:pointer;padding:0 6px;font-size:17px;font-weight:700;line-height:1">'+t+'</span>'}}else{const d=open?'':'none';if(b.style.display!==d)b.style.display=d}})}
  const ps=q('#patside');
  if(ps){qa('[data-s="pipe"],[data-s="issues"],[data-s="solved"]',ps).forEach(b=>b.remove());
   if(role!=='pat')qa('[data-rs73]',ps).forEach(b=>b.remove());
@@ -11425,7 +11425,7 @@ html body .omhbtn::before{content:"";display:block;width:20px;height:20px;backgr
    if(!b||b.getAttribute('data-f74')==='1')return;
    b.setAttribute('data-f74','1');
    var car=document.createElement('span');
-   car.style.cssText='flex:none;margin-left:auto;opacity:.75;cursor:pointer;padding:0 2px';
+   car.style.cssText='flex:none;margin-left:auto;opacity:.85;cursor:pointer;padding:0 4px;font-size:17px;font-weight:700;line-height:1';
    car.textContent='\u25B8';
    var label=b.textContent.replace(/\s+/g,' ').trim();
    b.textContent='';
@@ -11450,6 +11450,10 @@ html body .omhbtn::before{content:"";display:block;width:20px;height:20px;backgr
  setTimeout(decorate,900);setTimeout(decorate,2000);setInterval(decorate,1500);
 })();
 </script>
+<style id="r11360caret">
+/* r11360: the expand carets are bigger so it is obvious they are the thing to click. */
+html body #fmtaomp i[aria-hidden]{font-size:17px!important;font-weight:700!important;opacity:.85!important}
+</style>
 <style id="r11356hdr">
 /* r11356: the role chip is the same 40px orange square on every header (it kept its label inside the
    module shells and ran over the clock), and the sound button is the same 40x40 square as Home. */
