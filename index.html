@@ -1497,7 +1497,7 @@ function patOpen(secId){
  const r=ptRole();if(!r)return ptLogin();const m=MODULES.find(x=>x.id==='pat');if(!(m&&ptSees(m,r))&&!patRoleSecs(r).length)return ptHome();
  ptOrgCleanup();document.body.classList.remove('inra');const P=$('#portal');P.className='on';window.__ptPage='pat';
  secId=secId||window.__patSec||PAT_SECS[0].id;if(!PAT_SECS.some(x=>x.id===secId))secId=PAT_SECS[0].id;{const al=patRoleSecs(r);if(!al.includes(secId))secId=al[0]}window.__patSec=secId;
- P.innerHTML=`<div id="patshell"><div class="top"><button class="menu" id="patmn" aria-label="Menu">&#9776;</button><img class="om-team-logo" src="${LOGO_OM_TEAM}" alt="O&M Team - CGD Gas Control & Safety"><div class="tt"><b>${r==='pat'||r==='admin'?'Patroller':'Pipeline Locator'}</b><span>O&M Team - Visakhapatnam GA | v1.0</span></div><div class="raph"><button class="thm" aria-label="Change theme" title="Change theme"></button><div class="pclk">${ptClockText()}</div><span class="rb" title="${esc(ptBadgeTitle156(r))}"><span class="rbi">&#128100;</span><span class="rbl">${esc(r==='pat'?(drPerson(drMe())?.name||'Patroller'):ptRoleName(r))}</span></span><button class="lo" id="rho" title="Home" aria-label="Home"></button></div></div><nav id="patside"><h3>${r==='pat'||r==='admin'?'Patroller dashboard':'Pipeline Locator'}</h3>${PAT_SECS.filter(x=>x.id!=='reports'&&patRoleSecs(r).includes(x.id)).map(x=>`<button data-s="${x.id}" class="${x.id===secId?'on':''}"><span>${x.icon}</span>${x.label}</button>`).join('')}</nav><div id="patov"></div><div id="patmain"></div></div>`;
+ P.innerHTML=`<div id="patshell"><div class="top"><button class="menu" id="patmn" aria-label="Menu">&#9776;</button><img class="om-team-logo" src="${LOGO_OM_TEAM}" alt="O&M Team - CGD Gas Control & Safety"><div class="tt"><b>${window.__omPatMod==='pipe'?'Pipeline Locator':'Patroller'}</b><span>O&M Team - Visakhapatnam GA | v1.0</span></div><div class="raph"><button class="thm" aria-label="Change theme" title="Change theme"></button><div class="pclk">${ptClockText()}</div><span class="rb" title="${esc(ptBadgeTitle156(r))}"><span class="rbi">&#128100;</span><span class="rbl">${esc(r==='pat'?(drPerson(drMe())?.name||'Patroller'):ptRoleName(r))}</span></span><button class="lo" id="rho" title="Home" aria-label="Home"></button></div></div><nav id="patside"><h3>${window.__omPatMod==='pipe'?'Pipeline Locator':'Patroller dashboard'}</h3>${PAT_SECS.filter(x=>x.id!=='reports'&&patRoleSecs(r).includes(x.id)).map(x=>`<button data-s="${x.id}" class="${x.id===secId?'on':''}"><span>${x.icon}</span>${x.label}</button>`).join('')}</nav><div id="patov"></div><div id="patmain"></div></div>`;
  ptThemeApply(ptThemeGet());
  {const __h=$('#rho');if(__h)__h.onclick=()=>{try{ptHome('home')}catch(e){}}};
  const close=()=>{$('#patside').classList.remove('open');$('#patov').classList.remove('on')};
@@ -1526,8 +1526,8 @@ const MODULES=[
  {id:'eic',label:'EIC',icon:'&#128100;',role:'eic'},
  {id:'pm',label:'Project Manager',icon:'&#128188;',role:'pm'},
  {id:'ae',label:'AE',icon:'&#128269;',role:'ae'},
- {id:'pat',label:'Patroller',icon:'&#128678;',role:'pat',render:patOpen},
- {id:'pipe',label:'Pipeline Locator',icon:'&#128205;',roles:ROLES.map(r=>r[0]).filter(r=>r!=='pat'&&r!=='admin'),render:()=>patOpen('pipe')},
+ {id:'pat',label:'Patroller',icon:'&#128678;',role:'pat',render:function(){window.__omPatMod='pat';return patOpen.apply(this,arguments)}},
+ {id:'pipe',label:'Pipeline Locator',icon:'&#128205;',roles:ROLES.map(r=>r[0]).filter(r=>r!=='pat'&&r!=='admin'),render:function(){window.__omPatMod='pipe';window.__patSec='pipe';return patOpen('pipe')}},
  {id:'issues',label:'Issues',icon:'&#9888;',roles:['eic','pm','ae'],render:()=>patOpen('issues')},
  {id:'mech',label:'Mechanical',icon:'&#9881;',role:'mech'},
  {id:'hse',label:'HSE',icon:'&#9937;',role:'hse'},
@@ -11343,27 +11343,25 @@ html body .omhbtn{width:40px!important;min-width:40px!important;height:40px!impo
 html body .omhbtn::before{content:"";display:block;width:20px;height:20px;background:currentColor;-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 10.5 12 3l9 7.5'/><path d='M5.5 9.5V21h13V9.5'/></svg>") center/contain no-repeat;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 10.5 12 3l9 7.5'/><path d='M5.5 9.5V21h13V9.5'/></svg>") center/contain no-repeat}
 </style>
 <script>
-/* r11352: CGD Network and KMZ draw their own header row with an in-body Portal button. That button
+/* r11352: the header brand text is the one the app already draws; nothing is added to it. CGD Network and KMZ draw their own header row with an in-body Portal button. That button
    moves to the right end of its row and is drawn as the same icon-only Home square; it keeps its id
    and its own click handler, so the way back behaves exactly as before. The brand text and this move
    are applied on a light timer instead of a document-wide watcher, so the app is not doing extra work
    on every change it makes to the page. */
 (function(){
- var BRAND1="Indian Oil Corporation Limited",BRAND2="O&M Team - Visakhapatnam GA | v1.0";
- function brand(){try{
-   document.querySelectorAll(".pt>.om-team-logo,.top>.om-team-logo,.top>#logoL,.pt>#logoL").forEach(function(lg){
-     var nx=lg.nextElementSibling;if(nx&&nx.classList&&nx.classList.contains("ombrand"))return;
-     var row=lg.parentNode;if(row.textContent.indexOf(BRAND1)>=0)return;   /* the header already shows it */
-     var d=document.createElement("div");d.className="ombrand";
-     var b1=document.createElement("b");b1.textContent=BRAND1;
-     var b2=document.createElement("span");b2.textContent=BRAND2;
-     d.appendChild(b1);d.appendChild(b2);row.insertBefore(d,lg.nextSibling);});}catch(e){}}
  function cgd(){try{["cgdhome","kmzhome"].forEach(function(id){
    var b=document.getElementById(id);if(!b||b.getAttribute("data-omhome")==="1")return;
    b.setAttribute("data-omhome","1");var row=b.parentElement;if(!row)return;
    b.removeAttribute("style");b.className="omhbtn";b.innerHTML="";b.title="Home";b.setAttribute("aria-label","Home");
+   /* the sound button sits immediately left of Home, same square */
+   var snd=row.querySelector("#snd94,.snd94,[title*='ound'],[aria-label*='ound']");
+   if(snd&&snd!==b){snd.style.setProperty("width","40px","important");snd.style.setProperty("min-width","40px","important");
+     snd.style.setProperty("height","40px","important");snd.style.setProperty("padding","0","important");
+     snd.style.setProperty("margin-left","auto","important");snd.style.setProperty("margin-right","0","important");
+     snd.style.setProperty("flex","0 0 auto","important");row.appendChild(snd);
+     b.style.setProperty("margin-left","8px","important");b.style.setProperty("margin-right","0","important")}
    if(row.lastElementChild!==b)row.appendChild(b);});}catch(e){}}
- function tick(){brand();cgd();}
+ function tick(){cgd();}
  tick();setTimeout(tick,700);setTimeout(tick,1800);setInterval(tick,1500);
 })();
 /* A page cannot remove the browser/Windows title bar. After a successful login the app asks for
