@@ -3622,7 +3622,7 @@ function clean74(){try{
  const role=(typeof ptRole==='function')?ptRole():null;
  if(window.__pal74role!==role){window.__pal74role=role;window.__pal74=false}
  const g=q('#pal73');
- if(g){const open=!!window.__pal74;qa('button[data-s73]',g).forEach(b=>{if(b.dataset.s73==='pipe'){const t=(open?'\u25BE ':'\u25B8 ');if(!b.dataset.ar74||b.dataset.ar74!==(open?'1':'0')){b.dataset.ar74=open?'1':'0';b.innerHTML='&#128205; Pipeline Locator <span style="float:right;opacity:.7">'+t+'</span>'}}else{const d=open?'':'none';if(b.style.display!==d)b.style.display=d}})}
+ if(g){const open=!!window.__pal74;qa('button[data-s73]',g).forEach(b=>{if(b.dataset.s73==='pipe'){const t='\u25BE ';if(!b.dataset.ar74||b.dataset.ar74!==(open?'1':'0')){b.dataset.ar74=open?'1':'0';b.innerHTML='&#128205; Pipeline Locator <span style="float:right;opacity:.7">'+t+'</span>'}}else{const d=open?'':'none';if(b.style.display!==d)b.style.display=d}})}
  const ps=q('#patside');
  if(ps){qa('[data-s="pipe"],[data-s="issues"],[data-s="solved"]',ps).forEach(b=>b.remove());
   if(role!=='pat')qa('[data-rs73]',ps).forEach(b=>b.remove());
@@ -10875,8 +10875,8 @@ try{
       b.style.background='#0b3d78';
       b.innerHTML='A newer version is ready on this phone. Close the app and open it once to use it offline.';
      }else{
-      b.style.background='#1b7f4d';
-      b.innerHTML='Offline ready - data up to '+(t?dt(t):'the last sync')+'. Read only until you are back online.';
+      b.style.background='#e8730c';
+      b.innerHTML='You are offline. You cannot update or delete any record until you are back online.';
      }
     }else if(window.__omOffline){
      var b2=bar();
@@ -10888,15 +10888,9 @@ try{
      b4.style.background='#1b7f4d';b4.style.cursor='default';b4.onclick=null;
      b4.innerHTML='Back online - you can edit again as per your permissions.';
     }else{
-     /* online and in the app: confirm readiness once, briefly, then get out of the way */
-     var miss3=missingText(r);
-     if(!miss3.length&&!flashUntil){flashUntil=Date.now()+6000}
-     if(flashUntil&&Date.now()<flashUntil&&!miss3.length){
-      var b3=bar();b3.style.background='#1b7f4d';b3.style.cursor='default';b3.onclick=null;
-      b3.innerHTML='Offline ready - data up to '+(r.saved?dt(r.saved):'the last sync')+'.';
-     }else{
-      var x2=document.getElementById('omOffBar');if(x2)x2.remove();
-     }
+     /* online and in the app: no green readiness bar at all. The bar is only for a real offline state,
+        and the "Back online" line only just after the connection returns. */
+     var x2=document.getElementById('omOffBar');if(x2)x2.remove();
     }
    }catch(e){}
   }
@@ -11425,6 +11419,4 @@ html body .omhbtn::before{content:"";display:block;width:20px;height:20px;backgr
 html body .raph .rb{width:40px!important;min-width:40px!important;max-width:40px!important;height:40px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;box-sizing:border-box!important}
 html body .raph .rb .rbl{display:none!important}
 html body .raph .rb .rbi{font-size:18px!important;line-height:1!important}
-html body .top .raph .snd94,html body .raph .snd94,html body #portal .pt>.snd94,html body .pt .snd94,html body .top .snd94{width:40px!important;min-width:40px!important;max-width:40px!important;height:40px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:10px!important;font-size:16px!important;line-height:1!important;flex:0 0 auto!important;box-sizing:border-box!important}
-@media(max-width:700px){html body .top .raph .snd94,html body .raph .snd94,html body #portal .pt>.snd94,html body .pt .snd94,html body .top .snd94{width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important}}
 </style>
