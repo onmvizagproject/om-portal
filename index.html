@@ -11372,12 +11372,44 @@ html body .omhbtn:hover{background:#1468c0}
    if(pr&&pr.catch)pr.catch(function(){});
  }catch(e){}}
  function leave(){try{if(document.fullscreenElement&&document.exitFullscreen){var pr=document.exitFullscreen();if(pr&&pr.catch)pr.catch(function(){})}}catch(e){}}
+ var watching=false;
+ function watchLogin(){
+   if(watching)return;watching=true;
+   try{new MutationObserver(function(){
+     if(document.getElementById('pgo')){leave()}
+   }).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
+   if(document.getElementById('pgo'))leave();
+ }
+ document.addEventListener('DOMContentLoaded',function(){setTimeout(watchLogin,400)});
  document.addEventListener('click',function(ev){
    var t=ev.target;if(!t||!t.closest)return;
    if(t.closest('#pgo')){enter();setTimeout(function(){try{if(!ptRole())leave()}catch(e){}},2500);return}
    if(t.closest('#plo'))leave();
  },true);
 })();
+</script>
+<style id="r11350brand">
+/* r11350: the header carries the two-line brand text beside the IOCL logo on every screen that shows
+   the header, matching the older build: bold white company name, smaller muted team line. */
+html body .ombrand{display:flex!important;flex-direction:column!important;justify-content:center!important;min-width:0!important;margin:0 6px 0 8px!important;line-height:1.16!important;overflow:hidden!important}
+html body .ombrand>b{font-size:15px!important;font-weight:800!important;color:#fff!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;letter-spacing:.1px!important}
+html body .ombrand>span{font-size:11px!important;font-weight:600!important;color:rgba(255,255,255,.78)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+@media(max-width:900px){html body .ombrand>b{font-size:12.5px!important}html body .ombrand>span{font-size:9.5px!important}}
+@media(max-width:560px){html body .ombrand>span{display:none!important}html body .ombrand>b{font-size:11.5px!important}}
+</style>
+<script>
+/* r11350: brand text beside the logo, added once per header render. */
+(function(){var busy=false;
+ function build(){var d=document.createElement("div");d.className="ombrand";
+  var b=document.createElement("b");b.textContent="Indian Oil Corporation Limited";
+  var t=document.createElement("span");t.textContent="O&M Team - Visakhapatnam GA | v1.0";
+  d.appendChild(b);d.appendChild(t);return d}
+ function fix(){try{
+  document.querySelectorAll(".pt>.om-team-logo,.top>.om-team-logo,.top>#logoL,.pt>#logoL,.top>img.iocl-logo").forEach(function(lg){
+   var nx=lg.nextElementSibling;if(nx&&nx.classList&&nx.classList.contains("ombrand"))return;
+   lg.parentNode.insertBefore(build(),lg.nextSibling);});}catch(e){}}
+ try{new MutationObserver(function(){if(busy)return;busy=true;setTimeout(function(){busy=false;fix()},120)}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
+ setTimeout(fix,900);})();
 </script>
 <style id="r11346home2">
 /* r11346: Home is an icon-only button in the same 40px square the power button used, on every screen. */
