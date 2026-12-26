@@ -1885,10 +1885,11 @@ function ptHome(page){
  const r=ptRole();if(!r)return ptLogin();if(r==='admin'&&sessionStorage.getItem('om_must')==='1')return ptForce();
  document.body.classList.remove('inra');const P=$('#portal');P.className='on';
  const mods=MODULES.filter(m=>ptSees(m,r)&&(!ptIsAdmin()||!['eic','pm','ae'].includes(m.id))&&(!['pm','ae','eic','ga'].includes(r)||['roadmap','misc','ra','cgd'].includes(m.id)));if(!page&&(ptIsAdmin()||r==='pat')&&sessionStorage.getItem('om_landed')!==r){sessionStorage.setItem('om_landed',r);page='rhome'}if(!page&&['mech','elec','erv','hse'].includes(r)&&sessionStorage.getItem('om_landed')!==r){sessionStorage.setItem('om_landed',r);page=r}page=page||'home';window.__ptPage=page;
- P.innerHTML=`<div class="pt"><button class="mn" id="pmn" aria-label="Menu">&#9776;</button><img class="om-team-logo" src="${LOGO_OM_TEAM}" alt="O&M Team - CGD Gas Control & Safety"><div class="tt"><b>${PT_TITLE}</b><span>O&M Team - Visakhapatnam GA | v1.0</span></div><button class="thm" id="pthm" aria-label="Change theme" title="Change theme"></button><div class="pclk" id="pclk" aria-live="off">${ptClockText()}</div><span class="rb" title="${esc(ptBadgeTitle156(r))}"><span class="rbi">&#128100;</span><span class="rbl">${ptRoleName(r)}</span></span><button class="lo" id="plo">Logout</button></div><nav id="pside">${['mech','elec','erv','hse'].includes(r)?'<button data-p="'+r+'" class="rhm">&#127968; Home</button>':''}${mods.filter(m=>m.id==='rhome').map(m=>`<button data-p="rhome">${m.icon} ${m.label}</button>`).join('')}<button data-p="home">&#127968; Dashboard</button>${mods.filter(m=>m.pin&&m.id!=='rhome').map(m=>`<button data-p="${m.id}">${m.icon} ${m.label}</button>`).join('')}<hr>${mods.filter(m=>m.type!=='ra'&&!m.pin&&m.id!=='rhome').map(m=>`<button data-p="${m.id}">${m.icon} ${m.label}</button>`).join('')}${mods.filter(m=>m.type==='ra').map(m=>`<button class="rab" data-p="${m.id}">${m.icon} ${m.label}</button>`).join('')}${r==='admin'?'<hr><button data-p="_admin">&#128274; Admin Settings</button>':''}</nav><div id="pov"></div><div id="pbody"></div>`;
+ P.innerHTML=`<div class="pt"><button class="mn" id="pmn" aria-label="Menu">&#9776;</button><img class="om-team-logo" src="${LOGO_OM_TEAM}" alt="O&M Team - CGD Gas Control & Safety"><button class="thm" id="pthm" aria-label="Change theme" title="Change theme"></button><div class="pclk" id="pclk" aria-live="off">${ptClockText()}</div><span class="rb" title="${esc(ptBadgeTitle156(r))}"><span class="rbi">&#128100;</span><span class="rbl">${ptRoleName(r)}</span></span><button class="lo" id="plo">Logout</button></div><nav id="pside">${['mech','elec','erv','hse'].includes(r)?'<button data-p="'+r+'" class="rhm">&#127968; Home</button>':''}${mods.filter(m=>m.id==='rhome').map(m=>`<button data-p="rhome">${m.icon} ${m.label}</button>`).join('')}<button data-p="home">&#127968; Dashboard</button>${mods.filter(m=>m.pin&&m.id!=='rhome').map(m=>`<button data-p="${m.id}">${m.icon} ${m.label}</button>`).join('')}<hr>${mods.filter(m=>m.type!=='ra'&&!m.pin&&m.id!=='rhome').map(m=>`<button data-p="${m.id}">${m.icon} ${m.label}</button>`).join('')}${mods.filter(m=>m.type==='ra').map(m=>`<button class="rab" data-p="${m.id}">${m.icon} ${m.label}</button>`).join('')}${r==='admin'?'<hr><button data-p="_admin">&#128274; Admin Settings</button>':''}</nav><div id="pov"></div><div id="pbody"></div>`;
  $$('#pside button').forEach(b=>{b.classList.toggle('on',b.dataset.p===page);b.onclick=()=>ptGo(b.dataset.p)});
  $('#pmn').onclick=()=>{$('#pside').classList.toggle('open');$('#pov').classList.toggle('on')};$('#pov').onclick=()=>{$('#pside').classList.remove('open');$('#pov').classList.remove('on')};
- $('#plo').onclick=()=>{clearTimeout(syncT);(sessionStorage.removeItem('om_role'),sessionStorage.removeItem('om_patid'));sessionStorage.removeItem('ra_unlocked');ptLogin()};
+ if(page&&page!=='home'&&page!=='rhome'){const __lo=$('#plo');if(__lo){__lo.id='rho';__lo.className='lo';__lo.innerHTML='&#8962; Home';__lo.title='Home';__lo.setAttribute('aria-label','Home');__lo.onclick=()=>{try{ptHome()}catch(e){}}}}
+ $('#plo')&&($('#plo').onclick=()=>{clearTimeout(syncT);(sessionStorage.removeItem('om_role'),sessionStorage.removeItem('om_patid'));sessionStorage.removeItem('ra_unlocked');ptLogin()});
  const B=$('#pbody');pipeSchedule();
  if(page==='home'){ptOrg(B)}
  else if(page==='_admin'&&r==='admin')ptAdmin(B);
@@ -1899,14 +1900,15 @@ function ptHome(page){
 let raStarted=false;
 function raAsk(ok){const old=$('#gate');if(old)old.remove();const g=document.createElement('div');g.id='gate';g.style.zIndex=300;g.innerHTML='<div class="gc"><h1>RA Bill</h1><div class="s">Enter the RA Bill password</div><input id="rapw" type="password" placeholder="Password" autocomplete="off"><div class="er" id="raer"></div><button class="btn" id="rago">Enter</button><p><a id="racn">Cancel</a></p></div>';document.body.appendChild(g);const go=()=>{const o=ptGet();if($('#rapw').value===o.rapw){g.remove();ok()}else{$('#raer').textContent='Wrong password';$('#rapw').value=''}};$('#rago').onclick=go;$('#rapw').onkeydown=e=>{if(e.key==='Enter')go()};$('#racn').onclick=()=>g.remove();setTimeout(()=>$('#rapw').focus(),50)}
 function ptRaBadge(){const b=$('.raph .rb');if(b)b.innerHTML='&#128100; '+esc(ptRoleName(ptRole()))}
-function ptRaHeader(){const t=$('.top');if(!t)return;if(t.querySelector('.thm')){ptRaBadge();return}const w=document.createElement('div');w.className='raph';w.innerHTML=`<button class="thm" aria-label="Change theme" title="Change theme"></button><div class="pclk">${ptClockText()}</div><span class="rb" title="${esc(ptBadgeTitle156(ptRole()))}"><span class="rbi">&#128100;</span><span class="rbl">${esc(ptRoleName(ptRole()))}</span></span><button class="lo" id="rlo">Logout</button>`;t.appendChild(w);w.querySelector('#rlo').onclick=()=>{clearTimeout(syncT);(sessionStorage.removeItem('om_role'),sessionStorage.removeItem('om_patid'));sessionStorage.removeItem('ra_unlocked');document.body.classList.remove('inra');ptLogin()};ptThemeApply(ptThemeGet())}
+function ptRaHeader(){const t=$('.top');if(!t)return;if(t.querySelector('.thm')){ptRaBadge();return}const w=document.createElement('div');w.className='raph';w.innerHTML=`<button class="thm" aria-label="Change theme" title="Change theme"></button><div class="pclk">${ptClockText()}</div><span class="rb" title="${esc(ptBadgeTitle156(ptRole()))}"><span class="rbi">&#128100;</span><span class="rbl">${esc(ptRoleName(ptRole()))}</span></span><button class="lo" id="rho" title="Home" aria-label="Home">&#8962; Home</button>`;t.appendChild(w);w.querySelector('#rho').onclick=()=>{try{ptHome()}catch(e){}};ptThemeApply(ptThemeGet())}
 function ptGo(p){
  const m=MODULES.find(x=>x.id===p);
  if(!ptRole()||(m&&!ptSees(m,ptRole()))||(p==='_admin'&&ptRole()!=='admin')||(p==='_orgedit'&&!ptIsAdmin())){toast('This role cannot open that module');return ptHome()}
  if(m&&m.type==='ra'&&!ptIsAdmin()&&!window.__raOk){return raAsk(()=>{window.__raOk=true;ptGo(p);window.__raOk=false})}
  if(m&&m.type==='ra'){ptOrgCleanup();document.body.classList.add('inra');$('#portal').className='';if(!raStarted){raStarted=true;init();scheduleSync(300)}
   try{tab('bills')}catch(e){}/*r103: entering RA always lands on Bills list; DB.cur kept*/
-  if(!$('#phb')){const t=$('.top');if(t){const b=document.createElement('button');b.id='phb';b.className='hb';b.innerHTML='&#8962;<span class="hbt"> Portal</span>';b.onclick=()=>ptHome();t.insertBefore(b,t.firstChild)}}
+  /* r11346: the Portal button that used to sit on the left of a module header is gone - the way back
+     is the Home button on the right, in the place the power button used to hold. */
   ptRaHeader();{const sb=$('nav#side button[data-t="settings"]');if(sb)sb.style.display=ptIsAdmin()?'':'none';if(!ptIsAdmin()&&curTab==='settings')tab('bills')}window.scrollTo(0,0);return}
  if(p==='misc')return fmtOpen('planner');
  ptHome(p);
@@ -2152,7 +2154,7 @@ function fmtDownload(id){const x=fmtLoad().find(x=>x.id===id);if(!x)return;const
  /* r11316: say which file was saved - the download is otherwise silent */
  fmtMessage('Saved '+x.filename+'. Open it in Word to print.')}
 function fmtBlob(b,name){const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
-function fmtOpen(sec){const r=ptRole(),m=MODULES.find(x=>x.id==='misc');if(!r)return ptLogin();if(!ptSees(m,r))return ptHome();ptOrgCleanup();document.body.classList.remove('inra');window.__ptPage='misc';sec=sec||window.__fmtSec||'planner';window.__fmtSec=sec;const P=$('#portal');P.className='on';P.innerHTML=`<div id="fmtshell"><div class="top"><button class="hb" id="fmthome" aria-label="Back to Portal">&#8962;<span class="hbt"> Portal</span></button><button class="menu" id="fmtmenu" aria-label="AOMP menu">&#9776;</button><img class="om-team-logo" src="${LOGO_OM_TEAM}" alt="O&M Team - CGD Gas Control & Safety"><div class="tt"><b>Common / Public / Miscellaneous Formats</b><span>O&amp;M Team - Visakhapatnam GA | v1.0</span></div><div class="raph"><button class="thm" aria-label="Change theme"></button><div class="pclk">${ptClockText()}</div><span class="rb"><span class="rbi">&#128100;</span><span class="rbl">${esc(ptRoleName(r))}</span></span><button class="lo" id="fmtlogout">Logout</button></div></div><nav id="fmtside"><button type="button" id="fmtaomp" class="fmtgrp closed" aria-expanded="false" aria-controls="fmtaompkids"><span>AOMP</span><i aria-hidden="true">&#9662;</i></button><div id="fmtaompkids" class="fmtkids" hidden><button data-fsec="planner">AOMP Planner</button><button data-fsec="schedule">AOMP Working Schedule</button><button data-fsec="formats">AOMP Formats</button></div></nav><div id="fmtov"></div><main id="fmtmain"></main></div>`;ptThemeApply(ptThemeGet());fmtSize();$('#fmthome').onclick=()=>ptHome();$('#fmtlogout').onclick=()=>{clearTimeout(syncT);(sessionStorage.removeItem('om_role'),sessionStorage.removeItem('om_patid'));sessionStorage.removeItem('ra_unlocked');ptLogin()};const close=()=>{$('#fmtside').classList.remove('open');$('#fmtov').classList.remove('on')};$('#fmtmenu').onclick=()=>{$('#fmtside').classList.toggle('open');$('#fmtov').classList.toggle('on')};$('#fmtov').onclick=close;$$('#fmtside button[data-fsec]').forEach(b=>b.onclick=()=>{window.__fmtSec=b.dataset.fsec;fmtSection(b.dataset.fsec);close()});{const g=$('#fmtaomp'),k=$('#fmtaompkids');g.onclick=()=>{const o=g.getAttribute('aria-expanded')!=='true';g.setAttribute('aria-expanded',o);k.hidden=!o;g.classList.toggle('closed',!o)}}pipeSchedule();fmtSection(sec);window.scrollTo(0,0)}
+function fmtOpen(sec){const r=ptRole(),m=MODULES.find(x=>x.id==='misc');if(!r)return ptLogin();if(!ptSees(m,r))return ptHome();ptOrgCleanup();document.body.classList.remove('inra');window.__ptPage='misc';sec=sec||window.__fmtSec||'planner';window.__fmtSec=sec;const P=$('#portal');P.className='on';P.innerHTML=`<div id="fmtshell"><div class="top"><button class="menu" id="fmtmenu" aria-label="AOMP menu">&#9776;</button><img class="om-team-logo" src="${LOGO_OM_TEAM}" alt="O&M Team - CGD Gas Control & Safety"><div class="tt"><b>Common / Public / Miscellaneous Formats</b><span>O&amp;M Team - Visakhapatnam GA | v1.0</span></div><div class="raph"><button class="thm" aria-label="Change theme"></button><div class="pclk">${ptClockText()}</div><span class="rb"><span class="rbi">&#128100;</span><span class="rbl">${esc(ptRoleName(r))}</span></span><button class="lo" id="rho" title="Home" aria-label="Home">&#8962; Home</button></div></div><nav id="fmtside"><button type="button" id="fmtaomp" class="fmtgrp closed" aria-expanded="false" aria-controls="fmtaompkids"><span>AOMP</span><i aria-hidden="true">&#9662;</i></button><div id="fmtaompkids" class="fmtkids" hidden><button data-fsec="planner">AOMP Planner</button><button data-fsec="schedule">AOMP Working Schedule</button><button data-fsec="formats">AOMP Formats</button></div></nav><div id="fmtov"></div><main id="fmtmain"></main></div>`;ptThemeApply(ptThemeGet());fmtSize();$('#rho').onclick=()=>{try{ptHome()}catch(e){}};const close=()=>{$('#fmtside').classList.remove('open');$('#fmtov').classList.remove('on')};$('#fmtmenu').onclick=()=>{$('#fmtside').classList.toggle('open');$('#fmtov').classList.toggle('on')};$('#fmtov').onclick=close;$$('#fmtside button[data-fsec]').forEach(b=>b.onclick=()=>{window.__fmtSec=b.dataset.fsec;fmtSection(b.dataset.fsec);close()});{const g=$('#fmtaomp'),k=$('#fmtaompkids');g.onclick=()=>{const o=g.getAttribute('aria-expanded')!=='true';g.setAttribute('aria-expanded',o);k.hidden=!o;g.classList.toggle('closed',!o)}}pipeSchedule();fmtSection(sec);window.scrollTo(0,0)}
 function fmtSize(){const t=$('#fmtshell .top');if(t){const h=t.getBoundingClientRect().height;$('#fmtside').style.top=h+'px';$('#fmtov').style.top=h+'px';$('#fmtshell').style.setProperty('--fmttop',h+'px')}}
 window.addEventListener('resize',fmtSize);
 
@@ -7241,7 +7243,7 @@ window.__autoSync208=auto;}
 (function(){
  if(typeof ptRaHeader!=='function')return;
  const base=ptRaHeader;
- ptRaHeader=function(){const r=base.apply(this,arguments);try{const lo=document.querySelector('.top .raph #rlo'),lg=document.querySelector('.top #logoR');if(lo&&lg&&lg.parentElement!==lo.parentElement)lo.parentElement.insertBefore(lg,lo)}catch(e){}return r};
+ ptRaHeader=function(){const r=base.apply(this,arguments);try{const lo=document.querySelector('.top .raph #rho')||document.querySelector('.top .raph #rlo'),lg=document.querySelector('.top #logoR');if(lo&&lg&&lg.parentElement!==lo.parentElement)lo.parentElement.insertBefore(lg,lo)}catch(e){}return r};
 })();
 
 /* Item 222: the "seen" marks for report notifications must survive a full browser storage. (a) The storage-full cleanup no longer deletes them (patch above). (b) They are also copied into IndexedDB, which has much more room, and restored when the app opens, so they survive even when the small localStorage is full and after the app is closed. Nothing else is changed or removed. */
@@ -11331,3 +11333,41 @@ try{
   'table.att69 td.tot69v{font-size:12.5px;font-weight:700}';
  document.head.appendChild(st)}catch(e){}})();
 </script>
+<script>
+/* r11346: the IOCL O&M title stays only on the login screen. While the login screen is showing there is a
+   close (power) button at the top right so the app can be shut before logging in; after login it is gone,
+   along with the title block. The logo and Notifications row after login is unchanged. */
+(function(){
+ try{
+  if(window.__om11346b)return; window.__om11346b=1;
+  var st=document.createElement('style');
+  st.textContent='#omclose{position:fixed;right:10px;top:8px;z-index:2147482200;width:34px;height:34px;border-radius:50%;'+
+   'border:1px solid #9fb2c7;background:#fff;color:#0b3d78;font:700 15px/1 system-ui;display:none;align-items:center;'+
+   'justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:0}';
+  (document.head||document.documentElement).appendChild(st);
+  function onLogin(){try{if(window.__ptPage==='login')return true}catch(e){}return !!document.querySelector('.pl')}
+  function tick(){
+   var b=document.getElementById('omclose');
+   if(!b){
+    b=document.createElement('button');b.id='omclose';b.type='button';b.title='Close';b.setAttribute('aria-label','Close the app');
+    b.innerHTML='&#9211;';
+    b.onclick=function(){
+     try{window.close()}catch(e){}
+     setTimeout(function(){try{if(!document.hidden)alert('Close this tab to shut the app.')}catch(e){}},150);
+    };
+    document.body.appendChild(b);
+   }
+   b.style.display=onLogin()?'flex':'none';
+  }
+  setInterval(tick,600);tick();
+ }catch(e){}
+})();
+</script>
+<style id="r11346home">
+/* r11346: the module Home button sits where the power button used to be. It shares the old Logout
+   button class, whose ::before draws a power glyph and whose rules force a 40px icon-only square,
+   so those are overridden here to show the Home glyph and the word Home. */
+html body .top #rho,html body .top .raph #rho,html body #rho{font-size:13px!important;line-height:1!important;width:auto!important;min-width:0!important;height:38px!important;padding:0 12px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;background:#0f5aa8!important;color:#fff!important;border:1px solid rgba(255,255,255,.55)!important;border-radius:10px!important;box-shadow:none!important;font-weight:700!important}
+html body .top #rho::before,html body .top .raph #rho::before,html body #rho::before{content:none!important;display:none!important;width:0!important;height:0!important;-webkit-mask:none!important;mask:none!important}
+@media(max-width:700px){html body .top #rho,html body .top .raph #rho,html body #rho{padding:0 9px!important;font-size:12px!important;height:34px!important}}
+</style>
