@@ -11377,3 +11377,33 @@ html body .omhbtn::before{content:"";display:block;width:20px;height:20px;backgr
    if(t.closest("#plo"))leave();},true);
 })();
 </script>
+<script>
+/* r11353: one slot, two states. The house button is for a module's own entry screen, the screen you
+   reach from a Dashboard button, where the way back to the portal Home is needed. Any deeper screen
+   inside the same module keeps the power button it had. Both are drawn in the same square. */
+(function(){
+ function logout(){try{clearTimeout(window.syncT)}catch(e){};sessionStorage.removeItem("om_role");sessionStorage.removeItem("om_patid");sessionStorage.removeItem("ra_unlocked");try{ptLogin()}catch(e){}}
+ function ensurePower(home){
+  var pwr=home.parentNode.querySelector("#om_pwr");
+  if(!pwr){pwr=document.createElement("button");pwr.id="om_pwr";pwr.className="lo";pwr.title="Logout";pwr.setAttribute("aria-label","Logout");
+   pwr.innerHTML="Logout";pwr.onclick=logout;home.parentNode.insertBefore(pwr,home.nextSibling);}
+  return pwr}
+ function atEntry(){return window.__omEntry!==false}
+ document.addEventListener("click",function(ev){try{
+  var t=ev.target;if(!t||!t.closest)return;
+  var s1=t.closest("#patside button"),s2=t.closest("nav#side button"),s3=t.closest("#fmtside button[data-fsec]");
+  if(t.closest("#pside button")||t.closest("#pmn")){window.__omEntry=true}
+  if(s1){var k=s1.getAttribute("data-s")||s1.getAttribute("data-h")||"";window.__omEntry=(k==="home"||k==="")}
+  else if(s2){var k2=s2.getAttribute("data-t")||"";window.__omEntry=(k2==="bills")}
+  else if(s3){var k3=s3.getAttribute("data-fsec")||"";window.__omEntry=(k3==="planner")}
+ }catch(e){}},true);
+ function sync(){
+  try{var home=document.getElementById("rho");if(!home)return;
+   var pwr=ensurePower(home);var entry=atEntry();
+   if(entry){home.style.setProperty("display","inline-flex","important");pwr.style.setProperty("display","none","important")}
+   else{home.style.setProperty("display","none","important");pwr.style.setProperty("display","inline-flex","important")}
+  }catch(e){}
+ }
+ setInterval(sync,400);setTimeout(sync,600);
+})();
+</script>
