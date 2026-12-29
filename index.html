@@ -488,11 +488,11 @@ const P97_HAD_LOCAL_DATA = (()=>{for(let i=0;i<localStorage.length;i++){const k=
 </style>
 <style id="r11364caret">
 /* r11364: the three expand carets keep 22px and a 40x40 hit area, sit inside the row, and stay readable when the row turns orange on hover: black normally, white on the orange. Right/down behaviour unchanged. */
-html body .car74{font-size:22px!important;font-weight:700!important;opacity:1!important;color:#111!important;padding:0!important;margin:0;min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;line-height:1!important;cursor:pointer;transition:color .12s ease;flex:none}
+html body .car74{font-size:22px!important;font-weight:700!important;opacity:1;color:#111!important;padding:0!important;margin:0;min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;line-height:1!important;cursor:pointer;transition:color .12s ease;flex:none}
 html body .car74:hover,html body #pside button:hover .car74,html body #pal73 button:hover .car74{color:#fff!important;text-shadow:0 0 2px #0b3d78,0 0 4px #0b3d78,0 1px 2px #0009}
-html body #pside button[data-f74="1"]>span:last-child{font-size:22px!important;opacity:1!important;color:#111!important;padding:0!important;margin:0;min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;line-height:1!important;cursor:pointer;transition:color .12s ease;flex:none}
+html body #pside button[data-f74="1"]>span:last-child{font-size:22px!important;opacity:1;color:#111!important;padding:0!important;margin:0;min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;line-height:1!important;cursor:pointer;transition:color .12s ease;flex:none}
 html body #pside button[data-f74="1"]:hover>span:last-child{color:#fff!important;text-shadow:0 0 2px #0b3d78,0 0 4px #0b3d78,0 1px 2px #0009}
-html body #fmtside button#fmtaomp i[aria-hidden]{font-size:22px!important;opacity:1!important;color:#111!important;margin:0;min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;transition:color .12s ease,transform .2s}
+html body #fmtside button#fmtaomp i[aria-hidden]{font-size:22px!important;opacity:1;color:#111!important;margin:0;min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;transition:color .12s ease,transform .2s}
 html body #fmtside button#fmtaomp:hover i[aria-hidden]{color:#fff!important;text-shadow:0 0 2px #0b3d78,0 0 4px #0b3d78,0 1px 2px #0009}
 </style>
 </head><body><!-- Startup recovery UI is independent of the app scripts and never erases saved work. -->
@@ -3638,7 +3638,7 @@ function clean74(){try{
  const role=(typeof ptRole==='function')?ptRole():null;
  if(window.__pal74role!==role){window.__pal74role=role;window.__pal74=false}
  const g=q('#pal73');
- if(g){const open=!!window.__pal74;qa('button[data-s73]',g).forEach(b=>{if(b.dataset.s73==='pipe'){const t=(open?'\u25BE ':'\u25B8 ');if(!b.dataset.ar74||b.dataset.ar74!==(open?'1':'0')){b.dataset.ar74=open?'1':'0';b.innerHTML='&#128205; Pipeline Locator <span class="car74" style="float:right;opacity:.85;cursor:pointer;padding:0 6px;font-size:17px;font-weight:700;line-height:1">'+t+'</span>'}}else{const d=open?'':'none';if(b.style.display!==d)b.style.display=d}})}
+ if(g){const open=!!window.__pal74;qa('button[data-s73]',g).forEach(b=>{if(b.dataset.s73==='pipe'){const t=(open?'\u25BE ':'\u25B8 ');if(!b.dataset.ar74||b.dataset.ar74!==(open?'1':'0')){b.dataset.ar74=open?'1':'0';b.innerHTML='&#128205; Pipeline Locator <span class="car74" style="float:right;cursor:pointer;padding:0 6px;font-size:17px;font-weight:700;line-height:1">'+t+'</span>'}}else{const d=open?'':'none';if(b.style.display!==d)b.style.display=d}})}
  const ps=q('#patside');
  if(ps){qa('[data-s="pipe"],[data-s="issues"],[data-s="solved"]',ps).forEach(b=>b.remove());
   if(role!=='pat')qa('[data-rs73]',ps).forEach(b=>b.remove());
@@ -4727,7 +4727,7 @@ const b99Admin=ptAdmin;ptAdmin=function(B){b99Admin.apply(this,arguments);if(!pt
 #pbody.orghome .orgchain>.orgperson:nth-of-type(-n+4){box-shadow:3px 1px 4px #13253d24!important}
 #pbody.orghome .orggroup,#pbody.orghome .orgsum{border-width:1px!important;box-shadow:none!important}
 #pbody.orghome .orgsum{background:#f1faf4!important;border:2px solid #1f9d55!important;border-radius:10px;color:#10202e}
-#pbody.orghome .orgsum>summary{font-size:16px!important;font-weight:800!important;color:#0a6b34!important;letter-spacing:.4px;animation:none!important;opacity:1!important;padding:6px 0!important}
+#pbody.orghome .orgsum>summary{font-size:16px!important;font-weight:800!important;color:#0a6b34!important;letter-spacing:.4px;animation:none!important;opacity:1;padding:6px 0!important}
 #pbody.orghome .orgsum[open]>summary{font-size:16px!important}
 #pbody.orghome .orgsum:not([open]){padding:4px 14px!important}
 #pbody.orghome .orgsum .r{color:#10202e!important;background:#fff;border:1px solid #9fc9ae!important;font-size:14px}
@@ -5504,7 +5504,7 @@ window.__navDepth=()=>S.length;
 <script>/* Role Home scenes: illustrative only. No workflow, status or routing is implied. */
 (()=>{if(window.__rsScenes)return;window.__rsScenes=1;
 const G=252;let uid=0;
-const css=`.rs-wrap{margin:0 0 14px;border:1px solid #c8d2dc;border-radius:14px;overflow:hidden;background:#fff}.rs-art{display:block;width:100%;height:auto}.rs-cap{display:none}.rs-bob{animation:rsbob .55s ease-in-out infinite alternate}.rs-fl{animation:rsfl 1s steps(2) infinite}.rs-pul{animation:rspul 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.rs-bub{animation:rsbub 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.rs-cl{animation:rscl 6s linear infinite}.rs-spin{animation:rsspin 1.2s linear infinite;transform-box:fill-box;transform-origin:center}.rs-docs{animation:rsdoc 5s ease-in-out infinite}@keyframes rsbob{to{transform:translateY(-2px)}}@keyframes rsfl{0%,100%{opacity:.2}50%{opacity:1}}@keyframes rspul{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.35);opacity:.4}}@keyframes rsbub{0%,100%{transform:translateY(0) scale(.8);opacity:.4}50%{transform:translateY(-6px) scale(1.15);opacity:1}}@keyframes rsspin{to{transform:rotate(360deg)}}@keyframes rscl{0%{transform:translateX(0)}100%{transform:translateX(900px)}}@media (max-width:700px){.rs-cap{display:block;margin:0;padding:6px 10px;font-size:14px;font-weight:700;color:#083d7a;background:#f3f7fb}}@media (prefers-reduced-motion:reduce){.rs-wrap *{animation:none!important}.rs-wrap .rs-tk{opacity:1!important}.rs-wrap .rs-mv{transform:none!important}}`;
+const css=`.rs-wrap{margin:0 0 14px;border:1px solid #c8d2dc;border-radius:14px;overflow:hidden;background:#fff}.rs-art{display:block;width:100%;height:auto}.rs-cap{display:none}.rs-bob{animation:rsbob .55s ease-in-out infinite alternate}.rs-fl{animation:rsfl 1s steps(2) infinite}.rs-pul{animation:rspul 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.rs-bub{animation:rsbub 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.rs-cl{animation:rscl 6s linear infinite}.rs-spin{animation:rsspin 1.2s linear infinite;transform-box:fill-box;transform-origin:center}.rs-docs{animation:rsdoc 5s ease-in-out infinite}@keyframes rsbob{to{transform:translateY(-2px)}}@keyframes rsfl{0%,100%{opacity:.2}50%{opacity:1}}@keyframes rspul{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.35);opacity:.4}}@keyframes rsbub{0%,100%{transform:translateY(0) scale(.8);opacity:.4}50%{transform:translateY(-6px) scale(1.15);opacity:1}}@keyframes rsspin{to{transform:rotate(360deg)}}@keyframes rscl{0%{transform:translateX(0)}100%{transform:translateX(900px)}}@media (max-width:700px){.rs-cap{display:block;margin:0;padding:6px 10px;font-size:14px;font-weight:700;color:#083d7a;background:#f3f7fb}}@media (prefers-reduced-motion:reduce){.rs-wrap *{animation:none!important}.rs-wrap .rs-tk{opacity:1}.rs-wrap .rs-mv{transform:none!important}}`;
 function sty(){if(document.getElementById('rscss'))return;const s=document.createElement('style');s.id='rscss';s.textContent=css;document.head.appendChild(s)}
 /* walker timeline: stops=[x..], returns keyframes for mover + ticks */
 function tl(id,stops,y){const n=stops.length,w=.9/n,a=i=>i*w+w*.3,l=i=>i*w+w*.82;let k='0%{transform:translate('+(stops[0]-90)+'px,'+y+'px)}';stops.forEach((x,i)=>{k+=(a(i)*100).toFixed(2)+'%{transform:translate('+x+'px,'+y+'px)}'+(l(i)*100).toFixed(2)+'%{transform:translate('+x+'px,'+y+'px)}'});k+='99.9%{transform:translate('+(stops[n-1]+90)+'px,'+y+'px)}100%{transform:translate('+(stops[0]-90)+'px,'+y+'px)}';let o='@keyframes '+id+'m{'+k+'}.'+id+'m{animation:'+id+'m 12s linear infinite}';stops.forEach((x,i)=>{o+='@keyframes '+id+'t'+i+'{0%,'+(a(i)*100+1).toFixed(2)+'%{opacity:0}'+(a(i)*100+4).toFixed(2)+'%,96%{opacity:1}98%,100%{opacity:0}}.'+id+'t'+i+'{animation:'+id+'t'+i+' 12s linear infinite}'});return o}
@@ -11612,7 +11612,7 @@ html body #pside>#team15>summary{display:block!important;white-space:nowrap!impo
       var sel=r.selectorText||'';
       if(sel.indexOf(':hover')<0&&sel.indexOf(':focus-visible')<0)continue;
       if(!BTNSEL.test(sel))continue;
-      if(/car74|team15>summary::after|fmtaomp i|car66/.test(sel))continue;  /* the expand carets keep their own colours */
+      if(/car74|::after|fmtaomp i|car66|carhov/.test(sel))continue;  /* the expand carets keep their own colours */
       for(var j=0;j<DROP.length;j++){try{r.style.removeProperty(DROP[j])}catch(e){}}
       try{ if(!r.style.borderColor&&!r.style.borderTopColor&&!r.style.outline&&!r.style.outlineColor) r.style.setProperty('border-color','#e8730c') }catch(e){}
     }
@@ -11629,6 +11629,39 @@ html body #pside>#team15>summary{display:block!important;white-space:nowrap!impo
   new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=0;strip()},400)}).observe(document.documentElement,{childList:true,subtree:true});
   setInterval(strip,2500);
   window.__omHoverStrip70=strip;
+ }catch(e){}
+})();
+</script>
+<style id="r11371blink">
+/* r11371: while the pointer is ON a caret, that caret gives a small slow blink so it reads as the thing to click.
+   Opacity only: no colour, size or position change, and the row does not move. Leaving the caret stops it at
+   once and the caret goes back to solid red. With reduced motion the blink never plays. */
+@keyframes omCaretBlink{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion: no-preference){
+html body .car74:hover{animation:omCaretBlink 1.35s ease-in-out infinite}
+html body #pside button[data-f74="1"]>span:last-child:hover{animation:omCaretBlink 1.35s ease-in-out infinite}
+html body #fmtside button#fmtaomp:hover i[aria-hidden]{animation:omCaretBlink 1.35s ease-in-out infinite}
+html body #pside>#team15>summary:has(> .carhov:hover)::after{animation:omCaretBlink 1.35s ease-in-out infinite}
+}
+html body .car74,html body #pside button[data-f74="1"]>span:last-child{opacity:1}
+html body #pside>#team15>summary>.carhov{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:block;background:transparent;cursor:pointer}
+</style>
+<script>
+/* r11371: the Team Work caret is drawn with ::after, which cannot receive hover, so a transparent 40x40 target
+   sits over it. A click on that target still toggles the group, because the click bubbles to the summary. */
+(function(){
+ try{
+  if(window.__omBlink71)return;window.__omBlink71=1;
+  function add(){
+    var sm=document.querySelector('#pside>#team15>summary');
+    if(!sm||sm.querySelector('.carhov'))return;
+    var d=document.createElement('span');
+    d.className='carhov';d.setAttribute('aria-hidden','true');
+    sm.appendChild(d);
+  }
+  add();
+  new MutationObserver(function(){add()}).observe(document.documentElement,{childList:true,subtree:true});
+  setInterval(add,1500);
  }catch(e){}
 })();
 </script>
