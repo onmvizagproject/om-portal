@@ -11665,3 +11665,32 @@ html body #pside>#team15>summary>.carhov{position:absolute;right:4px;top:50%;tra
  }catch(e){}
 })();
 </script>
+<style id="r11372hint">
+/* r11372: the header hint is placed in the free middle of the blue bar and measured against the real gap
+   between the brand and the first right-hand button, so it can never run under Day, Notifications, the clock,
+   the role chip, the sound or the power button at any window width. It wraps inside that gap instead. */
+html body #portal .pt .p-hint{white-space:normal!important;overflow:hidden!important;text-wrap:balance;max-height:2.9em;padding:0 10px!important}
+</style>
+<script>
+(function(){
+ try{
+  if(window.__omHint72)return;window.__omHint72=1;
+  function fit(){
+    var pt=document.querySelector('#portal .pt');if(!pt)return;
+    var h=pt.querySelector('.p-hint');if(!h)return;
+    var tt=pt.querySelector('.tt'),right=pt.querySelector('.thm');
+    if(!tt||!right)return;
+    var ttr=tt.getBoundingClientRect(),rr=right.getBoundingClientRect();
+    if(!ttr.width||!rr.width)return;
+    var gap=Math.floor(rr.left-ttr.right-28);
+    if(gap<170){h.style.display='none';return}
+    h.style.display='';h.style.maxWidth=gap+'px';
+  }
+  var t=0;
+  new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=0;fit()},250)}).observe(document.documentElement,{childList:true,subtree:true});
+  addEventListener('resize',fit);
+  setInterval(fit,1500);
+  fit();
+ }catch(e){}
+})();
+</script>
