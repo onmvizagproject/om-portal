@@ -11572,3 +11572,25 @@ html body #fmtside button#fmtaomp i[aria-hidden]{color:#111!important;text-shado
 html body #fmtside button#fmtaomp:hover i[aria-hidden]{color:#b42318!important;text-shadow:none!important}
 html body #pside>#team15>summary{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;padding:13px 46px 13px 13px!important;line-height:20px!important}
 </style>
+<script>
+/* r11369: the save confirmation and the "Update paused" banner were drawn on top of each other.
+   The confirmation now moves above the banner whenever the banner is visible, and returns to its
+   normal place when the banner goes. Both stay readable; the wording and the tick are unchanged. */
+(function(){
+ try{
+  if(window.__omNote69)return;window.__omNote69=1;
+  function place(){
+    var n=document.getElementById('omsaved86'),u=document.getElementById('update54');
+    if(!n)return;
+    var vis=!!(u&&!u.hidden&&u.getBoundingClientRect().height>0);
+    if(vis){var r=u.getBoundingClientRect();n.style.bottom=Math.max(12,Math.round(window.innerHeight-r.top)+10)+'px'}
+    else if(n.style.bottom)n.style.bottom='';
+  }
+  var orig=window.omSaved86;
+  if(typeof orig==='function')window.omSaved86=function(){var r=orig.apply(this,arguments);try{place()}catch(e){}return r};
+  new MutationObserver(function(){try{if(document.getElementById('omsaved86'))place()}catch(e){}})
+    .observe(document.documentElement,{attributes:true,attributeFilter:['hidden'],subtree:true});
+  window.addEventListener('resize',function(){try{place()}catch(e){}});
+ }catch(e){}
+})();
+</script>
