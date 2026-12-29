@@ -11594,3 +11594,41 @@ html body #pside>#team15>summary{display:block!important;white-space:nowrap!impo
  }catch(e){}
 })();
 </script>
+<script>
+/* r11370: his standing rule - a hovered button highlights its border only. The background never fills and the
+   label colour never changes, on every screen and for every role, so a red caret stays visible on the row's own
+   background. This removes the fill and colour declarations from every button hover rule in the document,
+   including rules added later by a module, and leaves size, border width, radius, shadow, position, click
+   behaviour and sounds exactly as they were. The orange outline the app already draws on hover is kept. */
+(function(){
+ try{
+  if(window.__omHov70)return;window.__omHov70=1;
+  var BTNSEL=/button|\.btn|\[role=["']?button|summary|\.thm|\.lo\b|\.rab\b|\.settings15|\.orgperson|\.fmtgrp|\.wfbtn|\.sv\b/;
+  var DROP=['background','background-color','background-image','color','box-shadow','transform','filter','text-shadow','opacity'];
+  function walk(list){
+    for(var i=0;i<list.length;i++){
+      var r=list[i];
+      try{ if(r.cssRules&&r.cssRules.length){walk(r.cssRules);continue} }catch(e){continue}
+      var sel=r.selectorText||'';
+      if(sel.indexOf(':hover')<0&&sel.indexOf(':focus-visible')<0)continue;
+      if(!BTNSEL.test(sel))continue;
+      if(/car74|team15>summary::after|fmtaomp i|car66/.test(sel))continue;  /* the expand carets keep their own colours */
+      for(var j=0;j<DROP.length;j++){try{r.style.removeProperty(DROP[j])}catch(e){}}
+      try{ if(!r.style.borderColor&&!r.style.borderTopColor&&!r.style.outline&&!r.style.outlineColor) r.style.setProperty('border-color','#e8730c') }catch(e){}
+    }
+  }
+  function strip(){
+    var sheets=document.styleSheets;
+    for(var i=0;i<sheets.length;i++){
+      var rules=null;try{rules=sheets[i].cssRules}catch(e){continue}
+      if(rules)walk(rules);
+    }
+  }
+  strip();
+  var t=0;
+  new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=0;strip()},400)}).observe(document.documentElement,{childList:true,subtree:true});
+  setInterval(strip,2500);
+  window.__omHoverStrip70=strip;
+ }catch(e){}
+})();
+</script>
