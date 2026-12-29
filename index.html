@@ -6023,7 +6023,7 @@ html body .bar .svb{position:absolute!important;right:14px!important;top:50%!imp
   const nav=document.getElementById('pside');if(!nav)return;
   if(ptIsAdmin()){
    const ids=['pat','hse','mech','elec','erv','misc'],rows=ids.map(id=>nav.querySelector('[data-p="'+id+'"]')).filter(Boolean);const pal=nav.querySelector('#pal73'),road=nav.querySelector('[data-p="roadmap"]');if(pal&&road)road.after(pal);
-   if(rows.length&&!nav.querySelector('#team15')){const box=document.createElement('details');box.id='team15';box.innerHTML='<summary>&#128101; Team Work / Team Formats</summary>';rows[0].before(box);rows.forEach(x=>box.appendChild(x));}
+   if(rows.length&&!nav.querySelector('#team15')){const box=document.createElement('details');box.id='team15';box.innerHTML='<summary>&#128101; Team Work / Formats</summary>';rows[0].before(box);rows.forEach(x=>box.appendChild(x));}
    if(ptRole()!=='admin'){document.getElementById('settings15')?.remove()}else if(!document.getElementById('settings15')){const b=document.createElement('button');b.id='settings15';b.className='settings15';b.title='Admin Settings';b.setAttribute('aria-label','Admin Settings');b.textContent='⚙';b.onclick=()=>ptGo('_admin');document.querySelector('#portal>.pt .lo')?.before(b);}
   }
  }
@@ -11559,16 +11559,16 @@ html body #pside>#team15[open]>summary::after{content:"\25BE"}
 html body #pside>#team15>summary:hover::after,html body #pside>#team15>summary:focus-visible::after{color:#fff;text-shadow:0 0 2px #0b3d78,0 0 4px #0b3d78,0 1px 2px #0009}
 </style>
 <style id="r11367caret">
-/* r11367: a menu row's hover is a border highlight, not an orange fill, so the carets are black normally
-   and orange on hover - the same orange the app already uses for hover. No white, no shadow.
+/* r11367: a menu row's hover is a border highlight, not a fill, so the carets are black normally and turn red
+   on hover - the same red the portal already uses. No white, no shadow.
    The Team Work label is one line and stops with an ellipsis before its caret instead of running under it. */
 html body .car74{color:#111!important;text-shadow:none!important}
-html body .car74:hover,html body #pside button:hover .car74,html body #pal73 button:hover .car74{color:#e8730c!important;text-shadow:none!important}
+html body .car74:hover,html body #pside button:hover .car74,html body #pal73 button:hover .car74{color:#b42318!important;text-shadow:none!important}
 html body #pside button[data-f74="1"]>span:last-child{color:#111!important;text-shadow:none!important}
-html body #pside button[data-f74="1"]:hover>span:last-child{color:#e8730c!important;text-shadow:none!important}
+html body #pside button[data-f74="1"]:hover>span:last-child{color:#b42318!important;text-shadow:none!important}
 html body #pside>#team15>summary::after{color:#111;text-shadow:none}
-html body #pside>#team15>summary:hover::after,html body #pside>#team15>summary:focus-visible::after{color:#e8730c;text-shadow:none}
+html body #pside>#team15>summary:hover::after,html body #pside>#team15>summary:focus-visible::after{color:#b42318;text-shadow:none}
 html body #fmtside button#fmtaomp i[aria-hidden]{color:#111!important;text-shadow:none!important}
-html body #fmtside button#fmtaomp:hover i[aria-hidden]{color:#e8730c!important;text-shadow:none!important}
+html body #fmtside button#fmtaomp:hover i[aria-hidden]{color:#b42318!important;text-shadow:none!important}
 html body #pside>#team15>summary{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;padding:13px 46px 13px 13px!important;line-height:20px!important}
 </style>
