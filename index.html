@@ -11633,15 +11633,17 @@ html body #pside>#team15>summary{display:block!important;white-space:nowrap!impo
 })();
 </script>
 <style id="r11371blink">
-/* r11371: while the pointer is ON a caret, that caret gives a small slow blink so it reads as the thing to click.
-   Opacity only: no colour, size or position change, and the row does not move. Leaving the caret stops it at
-   once and the caret goes back to solid red. With reduced motion the blink never plays. */
-@keyframes omCaretBlink{0%,100%{opacity:1}50%{opacity:.35}}
+/* r11371 (reworked r11373): while the pointer is ON a caret, that caret keeps its solid red glyph and sends out
+   the same red ring the SOS button on the login screen sends - an outward expanding halo that fades to nothing,
+   so it reads as "click me" instead of turning pale. Leaving the caret stops it at once. With reduced motion
+   the ring never plays and the caret stays solid red. */
+@keyframes omCaretRing{0%{box-shadow:0 0 0 0 rgba(229,57,53,.55)}70%{box-shadow:0 0 0 8px rgba(229,57,53,0)}100%{box-shadow:0 0 0 0 rgba(229,57,53,0)}}
+html body .car74,html body #pside button[data-f74="1"]>span:last-child,html body #pside>#team15>summary::after{border-radius:10px}
 @media (prefers-reduced-motion: no-preference){
-html body .car74:hover{animation:omCaretBlink 1.35s ease-in-out infinite}
-html body #pside button[data-f74="1"]>span:last-child:hover{animation:omCaretBlink 1.35s ease-in-out infinite}
-html body #fmtside button#fmtaomp:hover i[aria-hidden]{animation:omCaretBlink 1.35s ease-in-out infinite}
-html body #pside>#team15>summary:has(> .carhov:hover)::after{animation:omCaretBlink 1.35s ease-in-out infinite}
+html body .car74:hover{animation:omCaretRing 1.3s ease-out infinite}
+html body #pside button[data-f74="1"]>span:last-child:hover{animation:omCaretRing 1.3s ease-out infinite}
+html body #fmtside button#fmtaomp:hover i[aria-hidden]{animation:omCaretRing 1.3s ease-out infinite}
+html body #pside>#team15>summary:has(> .carhov:hover)::after{animation:omCaretRing 1.3s ease-out infinite}
 }
 html body .car74,html body #pside button[data-f74="1"]>span:last-child{opacity:1}
 html body #pside>#team15>summary>.carhov{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:block;background:transparent;cursor:pointer}
