@@ -11700,3 +11700,18 @@ html body #portal .pt .p-hint{white-space:normal!important;overflow:hidden!impor
  }catch(e){}
 })();
 </script>
+<style id="r11376caret">
+/* r11376: (1) every left-menu caret pulses - the real cause was `transform:translateY(-50%)!important` on .car74:
+   an !important author declaration beats keyframe values, so the transform animation ran but drew nothing. The pulse now
+   animates the individual `scale` property, which transform!important cannot block; the caret keeps its centring transform.
+   (2) glyph 22px -> 26px (rows stay 46px, hit target stays 40x40, right padding stays 46px).
+   (3) hover/pulse is pure #ff0000, at rest black #000. */
+html body #pside button[data-f74="1"]{padding-right:46px!important}
+html body #pside button[data-f74="1"]>span:first-child{max-width:calc(100% - 34px)!important}
+html body .car74,html body #pside button[data-f74="1"]>span:last-child,html body #pside>#team15>summary::after,html body #fmtside button#fmtaomp i[aria-hidden]{font-size:26px!important;color:#000!important;text-shadow:none!important}
+html body #pside>#team15>summary::after{color:#000}
+@keyframes omPulseScaleY{0%,100%{scale:1}50%{scale:1.18}}
+@keyframes omPulseRot0{0%,100%{scale:1}50%{scale:1.18}}
+@keyframes omPulseRot90{0%,100%{scale:1}50%{scale:1.18}}
+html body .car74:hover,html body #pside button:hover .car74,html body #pal73 button:hover .car74,html body #pside button[data-f74="1"]:hover>span:last-child,html body #pside>#team15>summary:hover::after,html body #pside>#team15>summary:focus-visible::after,html body #fmtside button#fmtaomp:hover i[aria-hidden]{color:#ff0000!important;text-shadow:none!important}
+</style>
