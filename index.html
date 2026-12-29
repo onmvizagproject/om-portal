@@ -2048,7 +2048,7 @@ function ptOrgEditor(B){
  $('#oimport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>5000000)throw Error('Excel/CSV must be under 5 MB.');const w=XLSX.read(await f.arrayBuffer(),{type:'array'}),raw=XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{defval:'',raw:false});if(!raw.length)throw Error('File has no staff rows.');const next=raw.map(x=>{const r={};const vals=Object.fromEntries(Object.entries(x).map(([k,v])=>[k.trim().toLowerCase(),String(v).trim()]));for(const k of ['id','parent_id','name','designation','department']){if(!(k in vals))throw Error('Missing column: '+k);r[k]=vals[k]}const old=rows.find(y=>y.id===r.id);r.phone=('phone' in vals)?vals.phone:(old?.phone||'');r.display_id=('display_id' in vals)?vals.display_id:(old?.display_id||'');if(!r.display_id)delete r.display_id;r.skill=('skill' in vals)?vals.skill:(old?.skill||'');if(!r.skill)delete r.skill;r.profile=('profile' in vals)?vals.profile:(old?.profile||'');if(!r.profile)delete r.profile;r.photo=old?.photo||'';r.photoFilename=old?.photoFilename||'';r.signature=old?.signature||'';r.signatureFilename=old?.signatureFilename||'';if('show' in vals){if(/^(no|n|false|0|hide)$/i.test(vals.show))r.hide=true}else if(old?.hide===true)r.hide=true;return r});orgValidate(next);if(!confirm('Import '+next.length+' staff rows and replace the current organogram draft? Nothing is uploaded until Save & sync.'))return;rows=next;selected=rows[0].id;render();$('#oimportstatus').textContent=next.length+' staff rows loaded into draft. Review, then Save & sync.'}catch(e){error(e)}};
  $('#oexport').onclick=()=>{const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,XLSX.utils.json_to_sheet(rows.map(({id,parent_id,name,designation,department,display_id,phone,hide,skill,profile})=>({id,parent_id,name,designation,department,skill:skill||'',profile:profile||'',phone:phone||'',display_id:display_id||'',show:hide===true?'no':'yes'}))),'Staff');XLSX.writeFile(book,'OM_staff.xlsx')};
  $('#otemplate').onclick=()=>{const csv=XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(ptDefaultOrg().map(({id,parent_id,name,designation,department,phone})=>({id,parent_id,name,designation,department,skill:'',phone:phone||''}))));const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));a.href=url;a.download='OM_staff_template_v5.8.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
- $('#osave').onclick=async()=>{const b=$('#osave');b.disabled=true;try{if(!applyCheck())throw Error('Fix the error above, then Save again.');orgValidate(rows);await ptCommit({org:rows.map(r=>({...r}))});{const __m86=Object.keys(window.__memLS||{}).length?(SC.url?'Organogram synced to the Sheet. This device storage is full, so it is not stored on this device.':'NOT SAVED on this device (storage full) and no Sheet connected.'):(SC.url?'Organogram synced':'Saved locally. Connect Sheet to sync.');if(typeof omSaved86==='function')omSaved86(__m86);else toast(__m86);} /* r11286 item 86: popup confirmation */$('#oerr').textContent=''}catch(e){error(e)}finally{b.disabled=false}};$('#oview').onclick=()=>ptHome();render();
+ $('#osave').onclick=async()=>{const b=$('#osave');b.disabled=true;try{if(!applyCheck())throw Error('Fix the error above, then Save again.');orgValidate(rows);await ptCommit({org:rows.map(r=>({...r}))});{const __m86=Object.keys(window.__memLS||{}).length?(SC.url?'Organogram saved to the team Sheet. This device app storage is full, so it will load from the Sheet next time.':'NOT SAVED on this device (storage full) and no Sheet connected.'):(SC.url?'Organogram synced':'Saved locally. Connect Sheet to sync.');if(typeof omSaved86==='function')omSaved86(__m86);else toast(__m86);} /* r11286 item 86: popup confirmation */$('#oerr').textContent=''}catch(e){error(e)}finally{b.disabled=false}};$('#oview').onclick=()=>ptHome();render();
 }
 
 setInterval(()=>{if(ptRole()&&document.visibilityState==='visible')ptSync(false)},60000);
@@ -8523,8 +8523,8 @@ html body #pside{row-gap:10px!important}
   window.omSaved86=function(msg){
    try{
     const m=String(msg==null?'':msg);
-    const warn=/storage is full|NOT SAVED/i.test(m);
-    const plain=(m==='Organogram synced')?{main:'Your organogram has been saved',sub:'Saved on the team Sheet. Other devices show it after they next connect.'}
+    const warn=/NOT SAVED|no Sheet connected/i.test(m);
+    const plain=(/^Organogram saved to the team Sheet\. This device app storage is full/i.test(m))?{main:'Organogram saved to the team Sheet',sub:'This device app storage is full, so it will load from the Sheet next time.'}:(m==='Organogram synced')?{main:'Your organogram has been saved',sub:'Saved on the team Sheet. Other devices show it after they next connect.'}
      :(m==='Saved locally. Connect Sheet to sync.')?{main:'Your organogram has been saved',sub:'Saved on this device. It reaches the team Sheet when you connect.'}
      :{main:m,sub:''};
     let el=document.getElementById('omsaved86');
@@ -11477,3 +11477,71 @@ html body .raph .rb{width:40px!important;min-width:40px!important;max-width:40px
 html body .raph .rb .rbl{display:none!important}
 html body .raph .rb .rbi{font-size:18px!important;line-height:1!important}
 </style>
+<script>
+/* r11365: organogram photo and signature images no longer live in the ~5 MB saved copy that was filling up.
+   The team Sheet stays the master copy (they are still sent there with the organogram), the images are cached
+   in the browser's large store (IndexedDB, a separate and much bigger quota), and the saved copy keeps only a
+   reference. Nothing is deleted: on the next save the saved copy is rewritten without the image data, which is
+   what frees the space, and the images are read back from the cache at startup so every screen and every role
+   keeps showing them exactly as before, online or offline. If the large store is unavailable the old behaviour
+   is kept, so an image can never go missing. */
+(function(){
+ try{
+  if(window.__omImg65)return;window.__omImg65=1;
+  window.__omImg=window.__omImg||{};
+  var db=null;
+  function openDB(){return new Promise(function(res,rej){
+    if(db)return res(db);
+    if(!window.indexedDB)return rej(new Error('no indexedDB'));
+    var rq;
+    try{rq=indexedDB.open('om-img-65',1)}catch(e){return rej(e)}
+    rq.onupgradeneeded=function(){try{rq.result.createObjectStore('img')}catch(e){}};
+    rq.onsuccess=function(){db=rq.result;window.__omImgOk=true;res(db)};
+    rq.onerror=function(){rej(rq.error||new Error('indexedDB error'))};
+    rq.onblocked=function(){rej(new Error('indexedDB blocked'))};
+  })}
+  window.omImgPut=function(k,v){return openDB().then(function(d){return new Promise(function(res){
+    try{var t=d.transaction('img','readwrite');t.objectStore('img').put(String(v),k);t.oncomplete=function(){res(1)};t.onerror=function(){res(0)};t.onabort=function(){res(0)}}catch(e){res(0)}})},function(){return 0})};
+  window.omImgDel=function(k){return openDB().then(function(d){return new Promise(function(res){
+    try{var t=d.transaction('img','readwrite');t.objectStore('img').delete(k);t.oncomplete=function(){res(1)};t.onerror=function(){res(0)}}catch(e){res(0)}})},function(){return 0})};
+  window.omImgAll=function(){return openDB().then(function(d){return new Promise(function(res){
+    var out={};try{var t=d.transaction('img','readonly'),st=t.objectStore('img'),c=st.openCursor();
+      c.onsuccess=function(){var cur=c.result;if(cur){out[cur.key]=cur.value;cur.continue()}else res(out)};
+      c.onerror=function(){res(out)}}catch(e){res(out)}})},function(){return {}})};
+  function strip(o){
+    if(!o||!Array.isArray(o.org))return o;
+    if(!window.__omImgOk)return o;            /* large store not available: keep the old behaviour */
+    var out={};for(var k in o)out[k]=o[k];
+    out.org=o.org.map(function(r){
+      if(!r)return r;
+      if(!r.photo&&!r.signature)return r;
+      var c={};for(var j in r)c[j]=r[j];
+      if(c.photo){window.__omImg[c.id+'|photo']=c.photo;omImgPut(c.id+'|photo',c.photo);delete c.photo}
+      if(c.signature){window.__omImg[c.id+'|signature']=c.signature;omImgPut(c.id+'|signature',c.signature);delete c.signature}
+      return c;
+    });
+    return out;
+  }
+  function fill(o){
+    if(!o||!Array.isArray(o.org))return o;
+    try{o.org.forEach(function(r){
+      if(!r)return;
+      var p=window.__omImg[r.id+'|photo'];if(p&&r.photo===undefined)r.photo=p;
+      var g=window.__omImg[r.id+'|signature'];if(g&&r.signature===undefined)r.signature=g;
+    })}catch(e){}
+    return o;
+  }
+  var set0=window.ptSet,get0=window.ptGet;
+  if(typeof set0==='function')window.ptSet=function(o){try{return set0(strip(o))}catch(e){return set0(o)}};
+  if(typeof get0==='function')window.ptGet=function(){return fill(get0())};
+  omImgAll().then(function(map){
+    var n=0;for(var k in map){if(!(k in window.__omImg)){window.__omImg[k]=map[k]}n++}
+    if(!n)return;
+    try{
+      var ae=document.activeElement||{};
+      if(typeof ptRole==='function'&&ptRole()&&window.__ptPage==='home'&&!/INPUT|TEXTAREA|SELECT/.test(ae.tagName||''))ptHome('home');
+    }catch(e){}
+  });
+ }catch(e){}
+})();
+</script>
