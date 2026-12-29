@@ -11633,19 +11633,23 @@ html body #pside>#team15>summary{display:block!important;white-space:nowrap!impo
 })();
 </script>
 <style id="r11371blink">
-/* r11371 (reworked r11373): while the pointer is ON a caret, that caret keeps its solid red glyph and sends out
-   the same red ring the SOS button on the login screen sends - an outward expanding halo that fades to nothing,
-   so it reads as "click me" instead of turning pale. Leaving the caret stops it at once. With reduced motion
-   the ring never plays and the caret stays solid red. */
-@keyframes omCaretRing{0%{box-shadow:0 0 0 0 rgba(229,57,53,.55)}70%{box-shadow:0 0 0 8px rgba(229,57,53,0)}100%{box-shadow:0 0 0 0 rgba(229,57,53,0)}}
-html body .car74,html body #pside button[data-f74="1"]>span:last-child,html body #pside>#team15>summary::after{border-radius:10px}
+/* r11374: no ring, no background, no border on the caret - only the glyph, in the approved red, pulsing in size
+   while the pointer is on it (1 to about 1.18 and back, 0.8s a cycle). Leaving returns it to exactly its normal
+   size. Reduced motion: no pulse, solid red. Every caret shares one glyph box and one right offset, so the
+   closed and open arrows sit in the same place. */
+@keyframes omPulseScale{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+@keyframes omPulseScaleY{0%,100%{transform:translateY(-50%) scale(1)}50%{transform:translateY(-50%) scale(1.18)}}
+@keyframes omPulseRot0{0%,100%{transform:rotate(0deg) scale(1)}50%{transform:rotate(0deg) scale(1.18)}}
+@keyframes omPulseRot90{0%,100%{transform:rotate(-90deg) scale(1)}50%{transform:rotate(-90deg) scale(1.18)}}
 @media (prefers-reduced-motion: no-preference){
-html body .car74:hover{animation:omCaretRing 1.3s ease-out infinite}
-html body #pside button[data-f74="1"]>span:last-child:hover{animation:omCaretRing 1.3s ease-out infinite}
-html body #fmtside button#fmtaomp:hover i[aria-hidden]{animation:omCaretRing 1.3s ease-out infinite}
-html body #pside>#team15>summary:has(> .carhov:hover)::after{animation:omCaretRing 1.3s ease-out infinite}
+html body .car74:hover{animation:omPulseScale .8s ease-in-out infinite}
+html body #pside button[data-f74="1"]>span:last-child:hover{animation:omPulseScale .8s ease-in-out infinite}
+html body #pside>#team15>summary:has(> .carhov:hover)::after{animation:omPulseScaleY .8s ease-in-out infinite}
+html body #fmtside button#fmtaomp:hover i[aria-hidden]{animation:omPulseRot0 .8s ease-in-out infinite}
+html body #fmtside button#fmtaomp.closed:hover i[aria-hidden]{animation:omPulseRot90 .8s ease-in-out infinite}
 }
-html body .car74,html body #pside button[data-f74="1"]>span:last-child{opacity:1}
+html body .car74,html body #pside button[data-f74="1"]>span:last-child{opacity:1;box-shadow:none!important;background:transparent!important;border:0!important}
+html body #pside>#team15>summary::after{right:14px!important;box-shadow:none!important}
 html body #pside>#team15>summary>.carhov{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:block;background:transparent;cursor:pointer}
 </style>
 <script>
