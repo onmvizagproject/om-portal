@@ -2048,7 +2048,7 @@ function ptOrgEditor(B){
  $('#oimport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>5000000)throw Error('Excel/CSV must be under 5 MB.');const w=XLSX.read(await f.arrayBuffer(),{type:'array'}),raw=XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{defval:'',raw:false});if(!raw.length)throw Error('File has no staff rows.');const next=raw.map(x=>{const r={};const vals=Object.fromEntries(Object.entries(x).map(([k,v])=>[k.trim().toLowerCase(),String(v).trim()]));for(const k of ['id','parent_id','name','designation','department']){if(!(k in vals))throw Error('Missing column: '+k);r[k]=vals[k]}const old=rows.find(y=>y.id===r.id);r.phone=('phone' in vals)?vals.phone:(old?.phone||'');r.display_id=('display_id' in vals)?vals.display_id:(old?.display_id||'');if(!r.display_id)delete r.display_id;r.skill=('skill' in vals)?vals.skill:(old?.skill||'');if(!r.skill)delete r.skill;r.profile=('profile' in vals)?vals.profile:(old?.profile||'');if(!r.profile)delete r.profile;r.photo=old?.photo||'';r.photoFilename=old?.photoFilename||'';r.signature=old?.signature||'';r.signatureFilename=old?.signatureFilename||'';if('show' in vals){if(/^(no|n|false|0|hide)$/i.test(vals.show))r.hide=true}else if(old?.hide===true)r.hide=true;return r});orgValidate(next);if(!confirm('Import '+next.length+' staff rows and replace the current organogram draft? Nothing is uploaded until Save & sync.'))return;rows=next;selected=rows[0].id;render();$('#oimportstatus').textContent=next.length+' staff rows loaded into draft. Review, then Save & sync.'}catch(e){error(e)}};
  $('#oexport').onclick=()=>{const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,XLSX.utils.json_to_sheet(rows.map(({id,parent_id,name,designation,department,display_id,phone,hide,skill,profile})=>({id,parent_id,name,designation,department,skill:skill||'',profile:profile||'',phone:phone||'',display_id:display_id||'',show:hide===true?'no':'yes'}))),'Staff');XLSX.writeFile(book,'OM_staff.xlsx')};
  $('#otemplate').onclick=()=>{const csv=XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(ptDefaultOrg().map(({id,parent_id,name,designation,department,phone})=>({id,parent_id,name,designation,department,skill:'',phone:phone||''}))));const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));a.href=url;a.download='OM_staff_template_v5.8.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
- $('#osave').onclick=async()=>{const b=$('#osave');b.disabled=true;try{if(!applyCheck())throw Error('Fix the error above, then Save again.');orgValidate(rows);await ptCommit({org:rows.map(r=>({...r}))});{const __m86=Object.keys(window.__memLS||{}).length?(SC.url?'Organogram saved to the team Sheet. This device app storage is full, so it will load from the Sheet next time.':'NOT SAVED on this device (storage full) and no Sheet connected.'):(SC.url?'Organogram synced':'Saved locally. Connect Sheet to sync.');if(typeof omSaved86==='function')omSaved86(__m86);else toast(__m86);} /* r11286 item 86: popup confirmation */$('#oerr').textContent=''}catch(e){error(e)}finally{b.disabled=false}};$('#oview').onclick=()=>ptHome();render();
+ $('#osave').onclick=async()=>{const b=$('#osave');b.disabled=true;try{if(!applyCheck())throw Error('Fix the error above, then Save again.');orgValidate(rows);await ptCommit({org:rows.map(r=>({...r}))});{const __m86=Object.keys(window.__memLS||{}).length?(SC.url?'Organogram saved to the team Sheet. This device\'s app storage is full, so it will load from the Sheet next time.':'NOT SAVED on this device (storage full) and no Sheet connected.'):(SC.url?'Organogram synced':'Saved locally. Connect Sheet to sync.');if(typeof omSaved86==='function')omSaved86(__m86);else toast(__m86);} /* r11286 item 86: popup confirmation */$('#oerr').textContent=''}catch(e){error(e)}finally{b.disabled=false}};$('#oview').onclick=()=>ptHome();render();
 }
 
 setInterval(()=>{if(ptRole()&&document.visibilityState==='visible')ptSync(false)},60000);
@@ -8524,7 +8524,7 @@ html body #pside{row-gap:10px!important}
    try{
     const m=String(msg==null?'':msg);
     const warn=/NOT SAVED|no Sheet connected/i.test(m);
-    const plain=(/^Organogram saved to the team Sheet\. This device app storage is full/i.test(m))?{main:'Organogram saved to the team Sheet',sub:'This device app storage is full, so it will load from the Sheet next time.'}:(m==='Organogram synced')?{main:'Your organogram has been saved',sub:'Saved on the team Sheet. Other devices show it after they next connect.'}
+    const plain=(/^Organogram saved to the team Sheet\. This device app storage is full/i.test(m))?{main:'Organogram saved to the team Sheet',sub:"This device's app storage is full, so it will load from the Sheet next time."}:(m==='Organogram synced')?{main:'Your organogram has been saved',sub:'Saved on the team Sheet. Other devices show it after they next connect.'}
      :(m==='Saved locally. Connect Sheet to sync.')?{main:'Your organogram has been saved',sub:'Saved on this device. It reaches the team Sheet when you connect.'}
      :{main:m,sub:''};
     let el=document.getElementById('omsaved86');
@@ -11557,4 +11557,18 @@ html body #pside>#team15>summary{padding-right:46px!important}
 html body #pside>#team15>summary::after{content:"\25B8";position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;line-height:1;color:#111;pointer-events:none}
 html body #pside>#team15[open]>summary::after{content:"\25BE"}
 html body #pside>#team15>summary:hover::after,html body #pside>#team15>summary:focus-visible::after{color:#fff;text-shadow:0 0 2px #0b3d78,0 0 4px #0b3d78,0 1px 2px #0009}
+</style>
+<style id="r11367caret">
+/* r11367: a menu row's hover is a border highlight, not an orange fill, so the carets are black normally
+   and orange on hover - the same orange the app already uses for hover. No white, no shadow.
+   The Team Work label is one line and stops with an ellipsis before its caret instead of running under it. */
+html body .car74{color:#111!important;text-shadow:none!important}
+html body .car74:hover,html body #pside button:hover .car74,html body #pal73 button:hover .car74{color:#e8730c!important;text-shadow:none!important}
+html body #pside button[data-f74="1"]>span:last-child{color:#111!important;text-shadow:none!important}
+html body #pside button[data-f74="1"]:hover>span:last-child{color:#e8730c!important;text-shadow:none!important}
+html body #pside>#team15>summary::after{color:#111;text-shadow:none}
+html body #pside>#team15>summary:hover::after,html body #pside>#team15>summary:focus-visible::after{color:#e8730c;text-shadow:none}
+html body #fmtside button#fmtaomp i[aria-hidden]{color:#111!important;text-shadow:none!important}
+html body #fmtside button#fmtaomp:hover i[aria-hidden]{color:#e8730c!important;text-shadow:none!important}
+html body #pside>#team15>summary{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;padding:13px 46px 13px 13px!important;line-height:20px!important}
 </style>
