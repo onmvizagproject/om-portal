@@ -11633,24 +11633,24 @@ html body #pside>#team15>summary{display:block!important;white-space:nowrap!impo
 })();
 </script>
 <style id="r11371blink">
-/* r11374: no ring, no background, no border on the caret - only the glyph, in the approved red, pulsing in size
-   while the pointer is on it (1 to about 1.18 and back, 0.8s a cycle). Leaving returns it to exactly its normal
-   size. Reduced motion: no pulse, solid red. Every caret shares one glyph box and one right offset, so the
-   closed and open arrows sit in the same place. */
-@keyframes omPulseScale{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+/* r11375: every caret is positioned from the row's PADDING edge, so the row's border width drops out and all the
+   arrows land on the identical x. The glyph itself, in the approved red, pulses in size while the pointer is on
+   it (1 to about 1.18 and back, 0.8s a cycle); leaving returns it to exactly its normal size. No ring, no
+   background, no border. Reduced motion: no pulse, solid red. */
 @keyframes omPulseScaleY{0%,100%{transform:translateY(-50%) scale(1)}50%{transform:translateY(-50%) scale(1.18)}}
-@keyframes omPulseRot0{0%,100%{transform:rotate(0deg) scale(1)}50%{transform:rotate(0deg) scale(1.18)}}
-@keyframes omPulseRot90{0%,100%{transform:rotate(-90deg) scale(1)}50%{transform:rotate(-90deg) scale(1.18)}}
+@keyframes omPulseRot0{0%,100%{transform:translateY(-50%) rotate(0deg) scale(1)}50%{transform:translateY(-50%) rotate(0deg) scale(1.18)}}
+@keyframes omPulseRot90{0%,100%{transform:translateY(-50%) rotate(-90deg) scale(1)}50%{transform:translateY(-50%) rotate(-90deg) scale(1.18)}}
+html body #pside button,html body #pside>#team15>summary,html body #pal73 button{position:relative!important;padding-right:46px!important}
+html body .car74,html body #pside button[data-f74="1"]>span:last-child{position:absolute!important;right:0!important;top:50%!important;transform:translateY(-50%)!important;margin:0!important;float:none!important;width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;line-height:1!important;z-index:2;opacity:1;box-shadow:none!important;background:transparent!important;border:0!important}
+html body #pside>#team15>summary::after{right:0!important;box-shadow:none!important}
+html body #pside>#team15>summary>.carhov{position:absolute;right:0;top:50%;transform:translateY(-50%);width:40px;height:40px;display:block;background:transparent;cursor:pointer;z-index:1}
 @media (prefers-reduced-motion: no-preference){
-html body .car74:hover{animation:omPulseScale .8s ease-in-out infinite}
-html body #pside button[data-f74="1"]>span:last-child:hover{animation:omPulseScale .8s ease-in-out infinite}
+html body .car74:hover{animation:omPulseScaleY .8s ease-in-out infinite}
+html body #pside button[data-f74="1"]>span:last-child:hover{animation:omPulseScaleY .8s ease-in-out infinite}
 html body #pside>#team15>summary:has(> .carhov:hover)::after{animation:omPulseScaleY .8s ease-in-out infinite}
 html body #fmtside button#fmtaomp:hover i[aria-hidden]{animation:omPulseRot0 .8s ease-in-out infinite}
 html body #fmtside button#fmtaomp.closed:hover i[aria-hidden]{animation:omPulseRot90 .8s ease-in-out infinite}
 }
-html body .car74,html body #pside button[data-f74="1"]>span:last-child{opacity:1;box-shadow:none!important;background:transparent!important;border:0!important}
-html body #pside>#team15>summary::after{right:14px!important;box-shadow:none!important}
-html body #pside>#team15>summary>.carhov{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:block;background:transparent;cursor:pointer}
 </style>
 <script>
 /* r11371: the Team Work caret is drawn with ::after, which cannot receive hover, so a transparent 40x40 target
