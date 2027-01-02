@@ -1087,7 +1087,7 @@ function setLogos(){
 }
 function pickLogo(which){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const s=Math.min(1,300/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=img.width*s;cv.height=img.height*s;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(img,0,0,cv.width,cv.height);DB[which]=cv.toDataURL('image/jpeg',.9);save();setLogos();if(curTab==='settings')drawSettings();else drawBills();toast('Logo updated')};img.src=fr.result};fr.readAsDataURL(f)};i.click()}
 let curTab='mb';
-function tab(n){if(n==='settings'&&typeof ptRole==='function'&&!ptIsAdmin())n='bills';curTab=n;$('#bar').classList.toggle('dtl',n==='details');$('#side').classList.remove('open');$('#ov').classList.remove('on');if(n==='settings')drawSettings();$$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+n));$$('nav#side button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));window.scrollTo(0,0);if(n==='docs')showDoc(curDoc);if(n==='mb')drawMB();if(n==='details')drawDetails();if(n==='items')drawItems();if(n==='bills')drawBills()}
+function tab(n){if(n==='settings'&&typeof ptRole==='function'&&!ptIsAdmin())n='bills';curTab=n;$('#bar').classList.toggle('dtl',n==='details');$('#side').classList.remove('open');$('#ov').classList.remove('on');if(n==='settings')drawSettings();$$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+n));$$('nav#side button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));window.scrollTo(0,0);if(n==='docs')showDoc(curDoc);if(n==='mb')drawMB();if(n==='details')drawDetails();if(n==='items')drawItems();if(n==='bills')drawBills();try{raHome77()}catch(e){}}
 /* Bills */
 /* r11263: PO/SES/MES upload groups - shared by the Bills rows and the Details card */
 const rf58=(k,r,kind)=>{const d=raDocsOf(r),arr=d.ses.map((f,i)=>({f,i})).filter(x=>(x.f.kind||'ses')===kind);return arr.length?arr.map(x=>{let nm=String(x.f.name||'');if(nm&&!/\.[a-z0-9]{2,5}$/i.test(nm))nm+='.pdf';return '<div class="rff58"><span class="rfn58" title="'+esc(x.f.sesNo?x.f.sesNo+' - '+nm:nm)+'" data-bdo="'+k+'" data-i="'+x.i+'" data-fid="'+esc(x.f.id)+'">'+esc(nm)+'</span><button type="button" class="btn red sm rfx58" data-bde="'+k+'" data-i="'+x.i+'" data-fid="'+esc(x.f.id)+'">Delete</button></div>'}).join(''):'<div class="rfe58">No files</div>'}; /* r11263 item 27: full name + extension, stable file id */const rug58=(k,r,kind,lbl)=>'<div class="rug58"><div class="ruh58"><span>'+lbl+'</span><button type="button" class="btn sec rup58" data-ru="'+k+'" data-rk="'+kind+'">&#8682; Upload</button></div><div class="ruf58">'+rf58(k,r,kind)+'</div></div>';
@@ -1394,7 +1394,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.43',APP_REV='r11379';
+const APP_VER='v5.99.43',APP_REV='r11380';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
@@ -2008,6 +2008,23 @@ function ptHome(page){
 let raStarted=false;
 function raAsk(ok){const old=$('#gate');if(old)old.remove();const g=document.createElement('div');g.id='gate';g.style.zIndex=300;g.innerHTML='<div class="gc"><h1>RA Bill</h1><div class="s">Enter the RA Bill password</div><input id="rapw" type="password" placeholder="Password" autocomplete="off"><div class="er" id="raer"></div><button class="btn" id="rago">Enter</button><p><a id="racn">Cancel</a></p></div>';document.body.appendChild(g);const go=()=>{const o=ptGet();if($('#rapw').value===o.rapw){g.remove();ok()}else{$('#raer').textContent='Wrong password';$('#rapw').value=''}};$('#rago').onclick=go;$('#rapw').onkeydown=e=>{if(e.key==='Enter')go()};$('#racn').onclick=()=>g.remove();setTimeout(()=>$('#rapw').focus(),50)}
 function ptRaBadge(){const b=$('.raph .rb');if(b)b.innerHTML='&#128100; '+esc(ptRoleName(ptRole()))}
+/* r11380: inside the RA Bill module the top-right button is the house on every screen (Bills, Details,
+   Measurement Book, Printouts, Items & Rates, Attendance, Wages, Settings) and it goes to the main screen.
+   Any power/close button that a screen leaves in that slot is turned into the same house button. */
+function raHome77(){
+ if(!document.body||!document.body.classList.contains('inra'))return null;
+ const top=document.querySelector('#app .top');if(!top)return null;
+ const grp=top.querySelector('.raph');
+ let b=null;
+ if(grp)b=grp.querySelector('.lo')||grp.querySelector('#rho')||grp.querySelector('#rlo');
+ if(!b)b=top.querySelector('#rho')||top.querySelector('#rlo')||top.querySelector('#plo');
+ if(!b)return null;
+ if(b.id!=='rho')b.id='rho';
+ b.classList.add('lo','raHome77');
+ b.title='Home';b.setAttribute('aria-label','Home');b.innerHTML='';
+ b.onclick=e=>{if(e){e.preventDefault();e.stopPropagation()}try{ptHome('home')}catch(x){}};
+ return b;
+}
 function ptRaHeader(){const t=$('.top');if(!t)return;if(t.querySelector('.thm')){ptRaBadge();return}const w=document.createElement('div');w.className='raph';w.innerHTML=`<button class="thm" aria-label="Change theme" title="Change theme"></button><div class="pclk">${ptClockText()}</div><span class="rb" title="${esc(ptBadgeTitle156(ptRole()))}"><span class="rbi">&#128100;</span><span class="rbl">${esc(ptRoleName(ptRole()))}</span></span><button class="lo" id="rho" title="Home" aria-label="Home"></button>`;t.appendChild(w);{const __h2=w.querySelector('#rho');if(__h2)__h2.onclick=()=>{try{ptHome('home')}catch(e){}}};ptThemeApply(ptThemeGet())}
 function ptGo(p){
  const m=MODULES.find(x=>x.id===p);
@@ -6979,6 +6996,9 @@ html body.inra .top .raph #logoR{margin:0 6px 0 4px!important;order:0}
 html body.inra .top .raph{flex:none!important;margin-left:auto!important}
 html body.inra .top .raph .lo::before{content:""!important;display:block!important;width:24px!important;height:24px!important;background:#fff!important;font:0/0 Arial!important;-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3v9'/><path d='M6.4 6.6a8 8 0 1 0 11.2 0'/></svg>") center/contain no-repeat!important;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3v9'/><path d='M6.4 6.6a8 8 0 1 0 11.2 0'/></svg>") center/contain no-repeat!important}
 </style>
+<style id="r11380css">/* r11380: the RA Bill module's top-right button is always the house, whatever an older rule says */
+html body.inra .top .raph .lo.raHome77::before,html body.inra .top #rho.raHome77::before{content:""!important;display:block!important;width:20px!important;height:20px!important;background:currentColor!important;font:0/0 Arial!important;-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 10.5 12 3l9 7.5'/><path d='M5.5 9.5V21h13V9.5'/></svg>") center/contain no-repeat!important;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 10.5 12 3l9 7.5'/><path d='M5.5 9.5V21h13V9.5'/></svg>") center/contain no-repeat!important}
+</style>
 <style id="r11266css">/* r11266 item 31: Logout icon visible in every top bar, all roles, both shells, all widths. r11252 made the button icon-only (font-size:0 hid the Logout text, glyph from .lo::before mask), then ui15fix forced background:#123d70 (dark navy on the dark navy bar = invisible) and on <=700px icons15 swapped content to a text glyph that font-size:0 erased. Force the white power glyph (same as the working inra variant) for both Logout buttons (#rlo in .top .raph, #plo in .pt). */
 html body .top .raph .lo::before,html body .pt .lo::before{content:""!important;display:block!important;width:24px!important;height:24px!important;background:#fff!important;font:0/0 Arial!important;-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3v9'/><path d='M6.4 6.6a8 8 0 1 0 11.2 0'/></svg>") center/contain no-repeat!important;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3v9'/><path d='M6.4 6.6a8 8 0 1 0 11.2 0'/></svg>") center/contain no-repeat!important}
 </style>
@@ -7348,7 +7368,7 @@ window.__autoSync208=auto;}
 (function(){
  if(typeof ptRaHeader!=='function')return;
  const base=ptRaHeader;
- ptRaHeader=function(){const r=base.apply(this,arguments);try{const lo=document.querySelector('.top .raph #rho')||document.querySelector('.top .raph #rlo'),lg=document.querySelector('.top #logoR');if(lo&&lg&&lg.parentElement!==lo.parentElement)lo.parentElement.insertBefore(lg,lo)}catch(e){}return r};
+ ptRaHeader=function(){const r=base.apply(this,arguments);try{const lo=document.querySelector('.top .raph #rho')||document.querySelector('.top .raph #rlo'),lg=document.querySelector('.top #logoR');if(lo&&lg&&lg.parentElement!==lo.parentElement)lo.parentElement.insertBefore(lg,lo)}catch(e){}try{raHome77()}catch(e){}return r};
 })();
 
 /* Item 222: the "seen" marks for report notifications must survive a full browser storage. (a) The storage-full cleanup no longer deletes them (patch above). (b) They are also copied into IndexedDB, which has much more room, and restored when the app opens, so they survive even when the small localStorage is full and after the app is closed. Nothing else is changed or removed. */
