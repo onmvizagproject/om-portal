@@ -608,7 +608,7 @@ const nl=s=>esc(s).replace(/\n/g,'<br>');
 const ru2=x=>Math.ceil(Number((x*100).toFixed(6)))/100;
 const rnd0=x=>Math.round(Number(x.toFixed(6)));
 const money=n=>(+n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
-const fq=n=>{n=+n||0;return Number(n.toFixed(4)).toLocaleString('en-IN',{maximumFractionDigits:4})};
+const fq=n=>{n=+n||0;return Number(n.toFixed(6)).toLocaleString('en-IN',{maximumFractionDigits:6})};/* r11377: LS quantities print to 6 decimals so quantity x rate matches the amount */
 /* v5.85: display-only date formatting. ISO values, date controls and Sheet records stay unchanged. */
 function omDate84(v){
  if(v===null||v===undefined||v==='')return '';
@@ -648,8 +648,88 @@ function autoPrev(ra){
  const ks=new Set([...Object.keys(p.ded||{}),...Object.keys(p.dedPrev||{})]);
  ks.forEach(k=>{ra.dedPrev[k]=(+p.dedPrev[k]||0)+(+p.ded[k]||0)});
 }
+
+/* ===== r11377: Supervision & Logistic Charges - auto-filled from the man power bill(s) of the bill period =====
+   Rule (his voice note 2027-01-02): the line item is 15% of the man power bill value for the bill period,
+   taken WITHOUT GST (the 18% is applied once, on the whole taxable bill, when the invoice is made).
+   This tender claims it in the expense bill, so the checkbox sits on the bill; a later tender may claim it
+   with the man power bill itself, where the same checkbox uses that bill's own man power value.
+   Never both: an overlapping bill that already claimed it is reported instead of adding it again. */
+const SUP_PCT_DEF=15;
+function supPct(){const v=+((DB.sup||{}).pct);return v>0?v:SUP_PCT_DEF}
+function supItemId(ra){const a=itemsFor98(ra).filter(it=>it.k==='B'&&/supervis/i.test(it.d||'')&&/logistic/i.test(it.d||''));return a.length?a[0].id:null}
+/* The fixed man power line items: the manpower section (MANP service numbers) that sits above the group
+   holding the Supervision & Logistic item, so identical service numbers in other groups never count. */
+function manItemIds(ra){
+ const arr=itemsFor98(ra);
+ const si=arr.findIndex(it=>it.k==='B'&&/supervis/i.test(it.d||'')&&/logistic/i.test(it.d||''));
+ let gs=0;if(si>=0){for(let i=si;i>=0;i--){if(arr[i].k==='G'){gs=i;break}}}
+ const out=[],end=si<0?arr.length:gs;
+ for(let i=0;i<end;i++){const it=arr[i];if(it.k==='B'&&MANP.includes(+it.s))out.push(it.id)}
+ return out;
+}
+function manValueOf(ra){const ids=manItemIds(ra);let s=0;itemsFor98(ra).forEach(it=>{if(!ids.includes(it.id))return;const r=+ra.rate[it.id]||0,q=+ra.qty[it.id]||0;s+=it.nr?r*q:ru2(r*q)});return s}
+function raOverlap(a,b){return !!(a&&b&&a.t&&b.t&&a.t.start&&b.t.start&&a.t.start<=b.t.end&&b.t.start<=a.t.end)}
+function supBaseOf(ra){
+ const t=ra.billType||'man',bills=[];
+ if(t==='expense'){
+  for(const k in DB.ras){const o=DB.ras[k];if(o===ra)continue;if((o.billType||'man')==='expense')continue;if(!raOverlap(o,ra))continue;const v=manValueOf(o);if(v>0)bills.push({k,no:o.t.raNo,start:o.t.start,end:o.t.end,v})}
+ }else{const v=manValueOf(ra);if(v>0)bills.push({k:raKey(ra),no:ra.t.raNo,start:ra.t.start,end:ra.t.end,v,self:true})}
+ bills.sort((a,b)=>String(a.start).localeCompare(String(b.start)));
+ return {base:bills.reduce((s,x)=>s+x.v,0),bills};
+}
+function supClaimsOf(ra){
+ const out=[],me=+ra.t.raNo;
+ for(const k in DB.ras){const o=DB.ras[k];if(o===ra)continue;if(!(+o.t.raNo<me))continue;if(!raOverlap(o,ra))continue;const sid=supItemId(o);if(sid==null)continue;const q=+((o.qty||{})[sid])||0;const on=!!((o.sup||{}).on);if(q>0||on)out.push({k,no:o.t.raNo,type:o.billType||'man',q})}
+ return out;
+}
+function supState(ra){
+ const id=supItemId(ra),s=ra.sup||{};
+ const {base,bills}=supBaseOf(ra);
+ const dup=supClaimsOf(ra);
+ const rate=id==null?0:(+ra.rate[id]||0);
+ const exact=Math.round(base*supPct())/100;
+ const qty=rate>0?Math.round((exact/rate)*1e6)/1e6:0;
+ const amt=rate>0?rate*qty:exact;
+ return {id,s,base,bills,dup,rate,amt,qty,on:!!s.on&&!dup.length&&!s.manual};
+}
+/* Bills made before this rule keep the quantity they already carry: only a bill whose checkbox has been
+   touched (ra.sup exists) is managed here. */
+function supSync(ra){
+ const st=supState(ra);if(st.id==null)return;
+ if(!ra.sup)return;
+ if(st.on){ra.qty[st.id]=st.qty;return}
+ if(!st.s.manual)ra.qty[st.id]=0;
+}
+const fq6=n=>{n=+n||0;return Number(n.toFixed(6)).toLocaleString('en-IN',{maximumFractionDigits:6})};
+function supCardHTML(ra){
+ const st=supState(ra);if(st.id==null)return '';
+ const on=!!((ra.sup||{}).on),man=!!((ra.sup||{}).manual),bt=ra.billType||'man';
+ const inQty=+((ra.qty||{})[st.id])||0,inAmt=st.rate>0?st.rate*inQty:0;
+ const list=st.bills.length?st.bills.map(b=>'RA-'+esc(b.no)+' ('+fd(b.start)+' to '+fd(b.end)+')').join(', '):'';
+ const dup=st.dup.map(d=>'Already claimed in '+(d.type==='expense'?'Expense Bill':'Man Power Bill')+' RA-'+esc(d.no)+' for this period - not added again.').join(' ');
+ const noBase=(bt==='expense')?'No man power bill found for this period yet.':'No man power quantity in this bill yet.';
+ let status='';
+ if(dup)status=`<div class="warn" style="margin-top:10px">${dup}</div>`;
+ else if(!st.base)status=`<div class="warn" style="margin-top:10px">${noBase}</div>`;
+ else if(man||(!ra.sup&&inQty>0))status=`<div class="hint" style="margin-top:10px">Quantity in this bill${man?' (entered by you)':''}: <b>${fq6(inQty)} LS</b> &#183; <b>&#8377; ${money(inAmt)}</b></div>`;
+ else if(st.on)status=`<div class="hint" style="margin-top:10px;color:#1a7f37;font-weight:700">Added to this bill</div>`;
+ else status=`<div class="hint" style="margin-top:10px">Not added to this bill</div>`;
+ const dim=st.on?'':'opacity:.55';
+ return `<div class="card" style="border:2px solid #0b4f9c;background:#f5f9fe">
+ <label style="display:flex;align-items:flex-start;gap:8px;font-weight:800;font-size:15px;line-height:1.3"><input type="checkbox" id="supon"${on?' checked':''} style="margin-top:3px;width:18px;height:18px;flex:0 0 auto"><span>Include Supervision &amp; Logistic Charges in this bill</span></label>
+ <div class="row" style="gap:22px;margin-top:10px;flex-wrap:wrap;align-items:flex-start;${dim}">
+  <div><div class="hint" style="margin:0">Man power charges for the period</div><div style="font-weight:800;font-size:15px">&#8377; ${money(st.base)}</div>${list?`<div class="hint" style="margin:2px 0 0">${list}</div>`:''}</div>
+  <div><div class="hint" style="margin:0">Supervision &amp; Logistic @ ${supPct()}% (without GST)</div><div style="font-weight:800;font-size:15px">&#8377; ${money(st.amt)}</div></div>
+  <div><div class="hint" style="margin:0">Quantity</div><div style="font-weight:800;font-size:15px">${fq6(st.qty)} LS</div></div>
+ </div>
+ ${status}
+ <div class="row" style="margin-top:8px"><label style="font-size:12.5px"><input type="checkbox" id="supman"${man?' checked':''}> Enter the quantity myself</label></div>
+</div>`;
+}
+
 function calc(ra){
- autoPrev(ra);
+ autoPrev(ra);supSync(ra);
  const rows=[];let prevT=0,thisT=0,uptoT=0,absT=0;
  itemsFor98(ra).forEach(it=>{
   if(it.k!=='B'){rows.push(null);return}
@@ -1034,7 +1114,7 @@ function newRA2(bt,first,wcNew){
  for(const k in n.ded){n.dedPrev[k]=(+n.dedPrev[k]||0)+(+n.ded[k]||0);n.ded[k]=0}
  const s=new Date(cur.t.end+'T00:00:00Z');s.setUTCDate(s.getUTCDate()+1);const st=s.toISOString().slice(0,10);
  n.t.start=st;const e=new Date(st+'T00:00:00Z');e.setUTCMonth(e.getUTCMonth()+2);e.setUTCDate(0);n.t.end=e.toISOString().slice(0,10);
- n.prevManual=false;n.rem={};n.t.measDate='';n.t.billDate='';n.t.invNo='';n.manp={};
+ n.prevManual=false;n.rem={};n.t.measDate='';n.t.billDate='';n.t.invNo='';n.manp={};n.sup={on:false,manual:false};
  n.t.adhocSD=cur.t.adhocSD;
  n.billType=bt;n.first=!!first;
  if(first){n.sub18=String(no);n.wcSub=String(no);n.bgSub=String(no)}
@@ -1069,7 +1149,7 @@ async function newRAGap(afterNo,confirmed,keepPerm){
  for(const k in n.ded){n.dedPrev[k]=(+n.dedPrev[k]||0)+(+n.ded[k]||0);n.ded[k]=0}
  const s=new Date(src.t.end+'T00:00:00Z');s.setUTCDate(s.getUTCDate()+1);const st=s.toISOString().slice(0,10);
  n.t.start=st;const e=new Date(st+'T00:00:00Z');e.setUTCMonth(e.getUTCMonth()+2);e.setUTCDate(0);n.t.end=e.toISOString().slice(0,10);
- n.prevManual=false;n.rem={};n.t.measDate='';n.t.billDate='';n.t.invNo='';n.manp={};
+ n.prevManual=false;n.rem={};n.t.measDate='';n.t.billDate='';n.t.invNo='';n.manp={};n.sup={on:false,manual:false};
  n.t.adhocSD=src.t.adhocSD;
  n.billType=src.billType||'man';n.first=false;
  n.sub18=src.sub18||'1';n.wcSub=src.wcSub||n.sub18;n.bgSub=src.bgSub||n.sub18;
@@ -1151,15 +1231,16 @@ function nextBanner(){
 function bindBanner(){const b=$('#nb2');if(b)b.onclick=()=>{newRA()};const pm=$('#pm');if(pm)pm.onchange=()=>{R().prevManual=pm.checked;save();drawMB()}}
 /* Measurement Book entry */
 let mbFilter='all',mbQ='';
+function supLocked(ra,id){return !!ra.sup&&id===supItemId(ra)&&!(ra.sup||{}).manual}
 function drawMB(){
- const ra=R();
- $('#tab-mb').innerHTML='<div class="cur77"><span class="cur77l">CURRENT BILL</span><b>RA '+esc(ra.t.raNo)+'</b><span class="cur77b">'+esc(billNo(ra))+'</span><span class="cur77d">'+fd(ra.t.start)+' to '+fd(ra.t.end)+'</span></div>'+nextBanner()+`<div class="card"><div class="row mbs105"><input id="mbs" type="search" placeholder="Search service no. or description..." style="flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:15px"><div class="mbf105"><button class="btn sm ${mbFilter==='all'?'':'sec'}" data-f="all">All items</button><button class="btn sm ${mbFilter==='q'?'':'sec'}" data-f="q">With quantity</button></div></div><p class="hint mbt105">Enter only <b>This bill qty</b>. Everything else (RA Part I &amp; II, Part III, abstract, recovery, invoice, summary) fills automatically. "Upto previous" is editable if you need to correct it.</p></div>
+ const ra=R();try{calc(ra)}catch(e){}
+ $('#tab-mb').innerHTML='<div class="cur77"><span class="cur77l">CURRENT BILL</span><b>RA '+esc(ra.t.raNo)+'</b><span class="cur77b">'+esc(billNo(ra))+'</span><span class="cur77d">'+fd(ra.t.start)+' to '+fd(ra.t.end)+'</span></div>'+supCardHTML(ra)+nextBanner()+`<div class="card"><div class="row mbs105"><input id="mbs" type="search" placeholder="Search service no. or description..." style="flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:15px"><div class="mbf105"><button class="btn sm ${mbFilter==='all'?'':'sec'}" data-f="all">All items</button><button class="btn sm ${mbFilter==='q'?'':'sec'}" data-f="q">With quantity</button></div></div><p class="hint mbt105">Enter only <b>This bill qty</b>. Everything else (RA Part I &amp; II, Part III, abstract, recovery, invoice, summary) fills automatically. "Upto previous" is editable if you need to correct it.</p></div>
  <div class="card" style="padding:6px"><table class="tbl mbt"><thead><tr><th>Svc</th><th>Description</th><th>Unit</th><th>Rate</th><th>Upto previous qty</th><th>This bill qty</th><th>Amount</th></tr></thead><tbody id="mbb"></tbody></table></div>`;
  const tb=$('#mbb');let h='';
  itemsFor98(ra).forEach((it,i)=>{
   if(it.k==='G')h+=`<tr class="g" data-i="${it.id}"><td colspan="7">${esc(it.s)} - ${esc(it.d)}</td></tr>`;
   else if(it.k==='H')h+=`<tr class="h" data-i="${it.id}"><td colspan="7">${esc(it.s)} &nbsp; ${esc((it.d||'').slice(0,160))}</td></tr>`;
-  else h+=`<tr data-i="${it.id}" data-b="1"><td data-l="Svc No"><b>${esc(it.s)}</b></td><td class="d"><div class="t">${esc(it.d)}</div></td><td data-l="Unit">${esc(it.u)}</td><td class="r" data-l="Rate">${money(ra.rate[it.id])}</td><td class="in"><span class="mlab" style="display:none">Upto previous</span><input class="p" inputmode="decimal" data-p="${it.id}" value="${ra.prev[it.id]||0}" ${autoOn(ra)?'readonly style="background:#eef3ee"':''}></td><td class="in"><span class="mlab" style="display:none">This bill qty</span><input class="q" inputmode="decimal" data-q="${it.id}" value="${ra.qty[it.id]||0}" placeholder="0" onfocus="this.select()"></td><td class="r am" data-l="Amount"></td></tr>`;
+  else h+=`<tr data-i="${it.id}" data-b="1"><td data-l="Svc No"><b>${esc(it.s)}</b></td><td class="d"><div class="t">${esc(it.d)}</div></td><td data-l="Unit">${esc(it.u)}</td><td class="r" data-l="Rate">${money(ra.rate[it.id])}</td><td class="in"><span class="mlab" style="display:none">Upto previous</span><input class="p" inputmode="decimal" data-p="${it.id}" value="${ra.prev[it.id]||0}" ${autoOn(ra)?'readonly style="background:#eef3ee"':''}></td><td class="in"><span class="mlab" style="display:none">This bill qty</span><input class="q" inputmode="decimal" data-q="${it.id}" value="${ra.qty[it.id]||0}" placeholder="0" onfocus="this.select()"${supLocked(ra,it.id)?' readonly style="background:#eef3ee"':''}></td><td class="r am" data-l="Amount"></td></tr>`;
  });
  tb.innerHTML=h;
  const st=document.createElement('style');st.textContent='@media(max-width:700px){.mbt .mlab{display:inline!important;font-size:12px;color:var(--mut)}}';tb.appendChild(st);
@@ -1169,7 +1250,10 @@ function drawMB(){
  const filt=()=>{const q=mbQ.toLowerCase();itemsFor98(ra).forEach(it=>{const tr=tb.querySelector(`tr[data-i="${it.id}"]`);let show=true;if(mbFilter==='q')show=it.k==='B'&&+ra.qty[it.id]>0;if(q&&show){show=((it.s+' '+(it.d||'')).toLowerCase().includes(q))}tr.style.display=show?'':'none'})};
  $('#mbs').value=mbQ;$('#mbs').oninput=e=>{mbQ=e.target.value;filt()};
  $$('[data-f]').forEach(b=>b.onclick=()=>{mbFilter=b.dataset.f;drawMB()});
- upd();filt();bindBanner();{const h=$('.mbh105');if(h&&h.scrollWidth>h.clientWidth+1){h.style.whiteSpace='normal';h.style.overflow='visible';h.style.fontSize='12px'}}
+ upd();filt();bindBanner();
+ {const so=$('#supon');if(so)so.onchange=()=>{const r=R();r.sup=Object.assign({},r.sup,{on:so.checked});save();drawMB()};
+  const sm=$('#supman');if(sm)sm.onchange=()=>{const r=R();r.sup=Object.assign({},r.sup,{manual:sm.checked});save();drawMB()};}
+ {const h=$('.mbh105');if(h&&h.scrollWidth>h.clientWidth+1){h.style.whiteSpace='normal';h.style.overflow='visible';h.style.fontSize='12px'}}
 }
 /* Items */
 function drawItems(){
@@ -1301,7 +1385,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.43',APP_REV='r11341';
+const APP_VER='v5.99.43',APP_REV='r11377';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
