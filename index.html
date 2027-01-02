@@ -702,12 +702,20 @@ function supSync(ra){
  if(!st.s.manual)ra.qty[st.id]=0;
 }
 const fq6=n=>{n=+n||0;return Number(n.toFixed(6)).toLocaleString('en-IN',{maximumFractionDigits:6})};
+/* r11378: one sentence that names every bill that already claimed it */
+function supClaimText(dup){
+ const g={man:[],expense:[]};dup.forEach(d=>{(d.type==='expense'?g.expense:g.man).push(esc(d.no))});
+ const grp=(a,l)=>a.length?l+' RA-'+a.join(' and RA-'):'';
+ const parts=[grp(g.man,'Man Power Bill'),grp(g.expense,'Expense Bill')].filter(Boolean);
+ const list=parts.length>1?parts.slice(0,-1).join(', ')+', and '+parts[parts.length-1]:parts[0];
+ return 'Already claimed in '+list+' for this period - not added again.';
+}
 function supCardHTML(ra){
  const st=supState(ra);if(st.id==null)return '';
  const on=!!((ra.sup||{}).on),man=!!((ra.sup||{}).manual),bt=ra.billType||'man';
  const inQty=+((ra.qty||{})[st.id])||0,inAmt=st.rate>0?st.rate*inQty:0;
  const list=st.bills.length?st.bills.map(b=>'RA-'+esc(b.no)+' ('+fd(b.start)+' to '+fd(b.end)+')').join(', '):'';
- const dup=st.dup.map(d=>'Already claimed in '+(d.type==='expense'?'Expense Bill':'Man Power Bill')+' RA-'+esc(d.no)+' for this period - not added again.').join(' ');
+ const dup=supClaimText(st.dup);
  const noBase=(bt==='expense')?'No man power bill found for this period yet.':'No man power quantity in this bill yet.';
  let status='';
  if(dup)status=`<div class="warn" style="margin-top:10px">${dup}</div>`;
@@ -1385,7 +1393,7 @@ window.omSigClean=function(img,c){/* c is a sized canvas; draws img on white, re
  const id=x.getImageData(0,0,w,h),bb=window.omSigCore(id.data,w,h);if(!bb)throw Error('No signature strokes found in this image. Use a clearer photo with dark ink on paper.');
  x.putImageData(id,0,0);const p=4,sx=Math.max(0,bb.x0-p),sy=Math.max(0,bb.y0-p),ex=Math.min(w-1,bb.x1+p),ey=Math.min(h-1,bb.y1+p),o=document.createElement('canvas');o.width=ex-sx+1;o.height=ey-sy+1;o.getContext('2d').putImageData(x.getImageData(sx,sy,o.width,o.height),0,0);return o.toDataURL('image/png')};
 window.omFillFile=function(inp,dataUrl,name){try{if(!inp)return;if(!dataUrl){inp.value='';return}const m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(!m)return;const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const dt=new DataTransfer();dt.items.add(new File([u],name||'file saved',{type:m[1]}));inp.files=dt.files}catch(e){}};
-const APP_VER='v5.99.43',APP_REV='r11377';
+const APP_VER='v5.99.43',APP_REV='r11378';
 const SC_KEY='ra_sync_cfg_v3';
 let SC=(()=>{try{return Object.assign({url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]},JSON.parse(localStorage.getItem(SC_KEY)||'{}'))}catch(e){return{url:'',key:'',last:'',err:'',h:{},ua:{},pdel:[]}}})();
 function scSave(){try{localStorage.setItem(SC_KEY,JSON.stringify(SC))}catch(e){}}
